@@ -1,0 +1,39 @@
+# Patchway masaüstü uygulaması
+
+Theia 1.77 ve Electron üzerinde Aşama 0 prototipi.
+
+## Gereksinimler
+
+Windows, Node.js 24, Python 3 ve Visual Studio 2022 Build Tools (“Desktop development with C++”).
+
+## Komutlar
+
+```powershell
+npm install
+node node_modules/electron/install.js   # Electron programını indirir
+npm run rebuild                         # yerel modülleri Electron için derler
+npm run build
+npm start -- "C:\yol\proje"             # klasör yolu isteğe bağlı
+npm test                                # uzantı kuralları
+npm run e2e                             # gerçek uygulamada Aşama 0 denemesi
+```
+
+## Yapı
+
+| Klasör | İçerik |
+|---|---|
+| `electron-app` | Theia bileşimi |
+| `patchway-ext/src/common` | Hook olayları ve ayar birleştirme kuralları (testli) |
+| `patchway-ext/src/browser` | Görevler paneli, tema, varsayılan yerleşim |
+| `e2e` | Playwright ile uçtan uca deneme |
+
+## Claude Code bağlantısı
+
+“Claude Code'u bağla” onaylanınca açık projeye `.claude/settings.local.json` (var olan ayarlar korunur), `.patchway/hook.mjs` ve `.patchway/.gitignore` yazılır. Görev metinleri ve ajanın son yanıtı `.patchway/events.jsonl` içinde yerelde kalır; dosya içerikleri kaydedilmez. Bağlantıyı kaldırmak için ayar dosyasındaki `hook.mjs` girdilerini ve `.patchway` klasörünü sil.
+
+## Bilinen sınırlar
+
+- Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
+- Sözdizimi renklendirme için dil eklentileri henüz eklenmedi.
+- Görev kaydı her değişiklikte baştan okunur.
+- Kurulum paketi, anlık görüntü, diff inceleme ve diğer ajanlar henüz yok.

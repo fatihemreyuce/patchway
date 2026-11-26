@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patchway tasarım taslakları</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono&family=Space+Grotesk:wght@600&family=Inter:wght@400;500;600&family=JetBrains+Mono&family=Newsreader:wght@500;600&family=Public+Sans:wght@400;500;600&family=Source+Code+Pro&display=swap">
+<style>
+/* A: Dikiş */
+body[data-t="a"]{--bg:#1c1815;--panel:#26201b;--side:#1c1815;--line:#4a4037;--text:#ede6dc;--dim:#b5a999;--accent:#f2b33d;--on:#1c1815;--sel:#38301f;--del:#46251f;--delt:#ffc2b3;--add:#22391f;--addt:#c4e8b4;--term:#1c1815;--termt:#ede6dc;--termd:#b5a999;--err:#ffa894;--ui:'IBM Plex Sans';--head:'Bricolage Grotesque';--code:'IBM Plex Mono';--r:6px;--style:dashed}
+/* B: Rota */
+body[data-t="b"]{--bg:#0e131c;--panel:#161d2a;--side:#161d2a;--line:#33415a;--text:#e3e9f2;--dim:#9aa7ba;--accent:#4fe0c0;--on:#0e131c;--sel:#1d3a3e;--del:#3d2230;--delt:#ffc0c8;--add:#143a33;--addt:#b4f2df;--term:#080c13;--termt:#e3e9f2;--termd:#9aa7ba;--err:#ff9e85;--ui:'Inter';--head:'Space Grotesk';--code:'JetBrains Mono';--r:10px;--style:solid}
+/* C: Defter */
+body[data-t="c"]{--bg:#ffffff;--panel:#ffffff;--side:#f3f4f7;--line:#c9cdd8;--text:#17191f;--dim:#555b6a;--accent:#1f45c4;--on:#ffffff;--sel:#e5ecff;--del:#fff0e0;--delt:#7a3a00;--add:#e5ecff;--addt:#132e8a;--term:#17191f;--termt:#edeff5;--termd:#aeb4c4;--err:#ffb27a;--ui:'Public Sans';--head:'Newsreader';--code:'Source Code Pro';--r:2px;--style:solid}
+
+*{box-sizing:border-box}
+body{margin:0;height:100vh;min-height:640px;min-width:1100px;display:flex;flex-direction:column;background:var(--bg);color:var(--text);font:13px var(--ui),sans-serif}
+button,input{font:inherit}
+button{min-height:44px;padding:0 14px;border:1px var(--style) var(--line);border-radius:var(--r);background:transparent;color:var(--text);cursor:pointer}
+button.primary,button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:600}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:6px 16px;border-bottom:1px var(--style) var(--line)}
+.logo{font:600 20px var(--head),sans-serif;color:var(--accent)}
+body[data-t="c"] .logo{color:var(--text)}
+.dim{color:var(--dim)}.grow{flex:1}
+.app{flex:1;min-height:0;display:grid;grid-template-columns:210px minmax(0,1fr) 330px;grid-template-rows:minmax(0,1fr) 190px;grid-template-areas:"tree code flow" "tree term flow"}
+nav{grid-area:tree;background:var(--side);border-right:1px solid var(--line);padding:16px;font:12px/32px var(--code),monospace}
+nav div{padding-left:8px;white-space:nowrap}nav .i1{padding-left:22px}nav .i2{padding-left:36px}
+nav .on{background:var(--sel);border-radius:var(--r)}
+main{grid-area:code;background:var(--panel);padding:16px 20px;overflow:auto;font:13px/27px var(--code),monospace}
+main pre{margin:0;font:inherit}
+.hunk{border:1px var(--style) var(--line);border-radius:var(--r);padding:8px 12px;margin-bottom:16px}
+.hunk label{display:flex;justify-content:space-between;align-items:center;min-height:40px;font:600 13px var(--ui),sans-serif}
+.hunk input{width:18px;height:18px;accent-color:var(--accent)}
+.del{background:var(--del);color:var(--delt)}.add{background:var(--add);color:var(--addt)}
+.term{grid-area:term;background:var(--term);color:var(--termt);border-top:1px var(--style) var(--line);padding:12px 20px;font:12px/23px var(--code),monospace}
+.term .tabs{font-family:var(--ui),sans-serif;color:var(--termd);margin-bottom:6px}.term .tabs b{color:var(--termt);margin-right:20px}.term .tabs span{margin-right:20px}
+.err{color:var(--err)}.term .sum{color:var(--termd)}
+aside{grid-area:flow;border-left:1px solid var(--line);background:var(--bg);padding:18px;display:flex;flex-direction:column;gap:14px;overflow:auto}
+h2{margin:0;font:600 21px var(--head),sans-serif}
+ol{margin:0;padding:0;list-style:none}
+li b{display:block}li span{color:var(--dim)}
+li.now{background:var(--sel)}li.now b{color:var(--accent)}li.now span{color:var(--text)}
+aside input{min-height:46px;padding:0 12px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);color:var(--text)}
+
+/* A: dikiş çizgisi */
+body[data-t="a"] ol{border-left:2px dashed var(--accent);margin-left:6px;padding-left:16px}
+body[data-t="a"] li{padding:9px 12px;border-radius:var(--r)}
+
+/* B: yatay rota, üstte */
+body[data-t="b"] .app{grid-template-rows:92px minmax(0,1fr) 190px;grid-template-areas:"route route route" "tree code flow" "tree term flow"}
+body[data-t="b"] ol{position:fixed;left:16px;right:16px;top:66px;height:70px;display:flex;align-items:center;gap:12px;background:var(--panel);border-radius:var(--r);padding:0 16px}
+body[data-t="b"] li{flex:1;border-top:3px solid var(--accent);padding:8px 10px}
+body[data-t="b"] li.now{border:2px solid var(--accent);border-radius:24px;padding:6px 16px}
+body[data-t="b"] li.later{border-top:3px dotted var(--line)}
+
+/* C: numaralı kayıt */
+body[data-t="c"] header,body[data-t="c"] aside{border-color:var(--text);border-width:0}
+body[data-t="c"] header{border-bottom-width:2px}body[data-t="c"] aside{border-left-width:2px}
+body[data-t="c"] ol{counter-reset:s}
+body[data-t="c"] li{counter-increment:s;position:relative;padding:12px 8px 12px 34px;border-bottom:1px solid var(--line)}
+body[data-t="c"] li::before{content:counter(s);position:absolute;left:8px;top:10px;font:500 18px var(--head),serif}
+</style>
+</head>
+<body data-t="a">
+<header>
+  <span class="logo">Patchway</span>
+  <span class="dim">sepet-uygulamasi / main</span>
+  <span class="grow"></span>
+  <span class="dim">Taslak</span>
+  <button data-set="a" aria-pressed="true">A · Dikiş</button>
+  <button data-set="b" aria-pressed="false">B · Rota</button>
+  <button data-set="c" aria-pressed="false">C · Defter</button>
+</header>
+<div class="app">
+  <nav aria-label="Dosyalar">
+    <div class="dim">src</div><div class="i1">components</div><div class="i2">Cart.tsx</div><div class="i1">lib</div>
+    <div class="i2 on">cart.ts &nbsp;M</div><div class="i2">cart.test.ts</div><div class="i1">App.tsx</div><div>package.json</div>
+  </nav>
+  <main>
+    <div class="hunk">
+      <label><span>Bölüm 1 · adet çarpanı</span><span>Kalsın <input type="checkbox" checked></span></label>
+      <pre>export function total(items: Item[], tax = 0.2) {</pre>
+      <pre class="del">-  const sum = items.reduce((s, i) => s + i.price, 0);</pre>
+      <pre class="add">+  const sum = items.reduce((s, i) => s + i.price * i.qty, 0);</pre>
+      <pre>   return round(sum * (1 + tax));</pre>
+    </div>
+    <div class="hunk">
+      <label><span>Bölüm 2 · yuvarlama</span><span>Kalsın <input type="checkbox"></span></label>
+      <pre class="del">-const round = (n: number) => Math.round(n);</pre>
+      <pre class="add">+const round = (n: number) => Math.round(n * 100) / 100;</pre>
+    </div>
+  </main>
+  <section class="term" aria-label="Terminal">
+    <div class="tabs"><b>Terminal</b><span>Testler</span><span>Sorunlar</span></div>
+    <div>PS C:\projeler\sepet&gt; npm test</div>
+    <div class="err">FAIL src/lib/cart.test.ts &gt; adet toplama katılır</div>
+    <div class="err">expected 36, received 12</div>
+    <div class="sum">Tests: 1 failed, 7 passed · çıkış kodu 1</div>
+  </section>
+  <aside aria-label="Görev akışı">
+    <h2>Sepet toplamı yanlış</h2>
+    <div class="dim">Ajan: Claude Code (örnek)</div>
+    <ol>
+      <li><b>Hata yakalandı</b><span>1 test başarısız</span></li>
+      <li><b>Geri dönüş noktası</b><span>Anlık görüntü alındı</span></li>
+      <li><b>Ajan düzenledi</b><span>1 dosya, 2 bölüm</span></li>
+      <li class="now"><b>İnceleme sende</b><span>1 / 2 bölüm seçili</span></li>
+      <li class="later"><b>Doğrulama</b><span>Çalıştırılmadı</span></li>
+    </ol>
+    <button class="primary">Seçilenleri tut ve testi çalıştır</button>
+    <button>Tümünü geri al</button>
+    <span class="grow"></span>
+    <input type="text" aria-label="Ajana mesaj" placeholder="Soru sor veya bağlam ekle">
+  </aside>
+</div>
+<script>
+const buttons = document.querySelectorAll('[data-set]');
+function show(t) {
+  document.body.dataset.t = t;
+  buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.set === t)));
+}
+buttons.forEach(b => b.addEventListener('click', () => show(b.dataset.set)));
+if (['#a', '#b', '#c'].includes(location.hash)) show(location.hash.slice(1));
+</script>
+</body>
+</html>

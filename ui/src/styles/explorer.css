@@ -1,0 +1,26 @@
+.project { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+.project-head { display: flex; align-items: center; gap: 2px; flex: none; height: 36px; padding: 0 6px 0 14px; border-bottom: 1px solid var(--line); }
+.project-head h2 { margin-right: auto; font-size: 14px; }
+.project-head button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--dim); }
+.project-head button:hover { background: var(--raised); color: var(--text); }
+.tree { flex: 1; overflow: auto; padding: 4px 0 12px; }
+.tree-row { display: flex; align-items: center; gap: 6px; width: 100%; height: 26px; padding: 0 10px 0 6px; color: #cfcbdc; text-align: left; white-space: nowrap; }
+.tree-row:hover { background: #ffffff0a; }
+.tree-row[data-test] { background: #6fd0b40f; }
+.tree-row[aria-selected='true'] { background: #f4b86024; color: #fff; }
+.tree-row[data-mark='pending'] { color: var(--thread); }
+.tree-row[data-mark='new'] { color: var(--pass); }
+.tree-row small { overflow: hidden; color: var(--faint); font-size: 12px; text-overflow: ellipsis; }
+.guide { position: relative; flex: none; align-self: stretch; width: 15px; margin-right: -6px; }
+.guide::after { content: ''; position: absolute; left: 7px; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.chevron { display: flex; flex: none; width: 13px; color: var(--faint); }
+.file-icon { flex: none; }
+.file-icon[data-tone='folder'] { color: #9d97b8; }
+.file-icon[data-tone='source'], .file-icon[data-tone='ts'] { color: var(--info); }
+.file-icon[data-tone='react'], .file-icon[data-tone='test'] { color: var(--pass); }
+.file-icon[data-tone='json'] { color: var(--thread); }
+.file-icon[data-tone='npm'] { color: var(--fail); }
+.file-icon[data-tone='vite'] { color: var(--run); }
+.mark { flex: none; width: 10px; height: 10px; margin-left: auto; border-radius: 3px; }
+[data-mark='pending'] .mark { border: 2px dashed var(--thread); }
+[data-mark='kept'] .mark, [data-mark='new'] .mark { background: var(--pass); }

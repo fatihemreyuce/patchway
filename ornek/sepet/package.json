@@ -1,0 +1,6 @@
+{
+  "name": "sepet-ornegi",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}

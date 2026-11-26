@@ -1,0 +1,42 @@
+{
+  "name": "patchway-desktop",
+  "productName": "Patchway",
+  "private": true,
+  "version": "0.1.0",
+  "main": "lib/backend/electron-main.js",
+  "theia": {
+    "target": "electron",
+    "frontend": {
+      "config": {
+        "applicationName": "Patchway",
+        "defaultTheme": "patchway"
+      }
+    }
+  },
+  "dependencies": {
+    "@theia/core": "1.77.0",
+    "@theia/editor": "1.77.0",
+    "@theia/electron": "1.77.0",
+    "@theia/file-search": "1.77.0",
+    "@theia/filesystem": "1.77.0",
+    "@theia/markers": "1.77.0",
+    "@theia/messages": "1.77.0",
+    "@theia/monaco": "1.77.0",
+    "@theia/navigator": "1.77.0",
+    "@theia/preferences": "1.77.0",
+    "@theia/process": "1.77.0",
+    "@theia/search-in-workspace": "1.77.0",
+    "@theia/terminal": "1.77.0",
+    "@theia/workspace": "1.77.0",
+    "patchway-ext": "0.1.0"
+  },
+  "devDependencies": {
+    "@theia/cli": "1.77.0",
+    "electron": "44.9.1"
+  },
+  "scripts": {
+    "rebuild": "theia rebuild:electron --cacheRoot ..",
+    "build": "theia build --mode development",
+    "start": "theia start"
+  }
+}

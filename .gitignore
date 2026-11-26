@@ -1,0 +1,14 @@
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+dist/
+*.log
+
+# Yerel araç ve ajan verileri (görev metinleri ve kişisel ayarlar içerebilir)
+.env*
+.patchway/
+.claude/settings.local.json
+.playwright-mcp/
+.impeccable/
+
+# Ekran görüntüleri yeniden üretilebilir ve yerel yollar içerebilir
+design/*.png

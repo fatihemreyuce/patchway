@@ -1,0 +1,35 @@
+{
+  "name": "patchway-ext",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "keywords": [
+    "theia-extension"
+  ],
+  "files": [
+    "lib",
+    "src"
+  ],
+  "dependencies": {
+    "@theia/core": "1.77.0",
+    "@theia/filesystem": "1.77.0",
+    "@theia/monaco": "1.77.0",
+    "@theia/navigator": "1.77.0",
+    "@theia/terminal": "1.77.0",
+    "@theia/workspace": "1.77.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "~5.9.3"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "tsc -p . && node --test \"lib/**/*.spec.js\""
+  },
+  "theiaExtensions": [
+    {
+      "frontend": "lib/browser/patchway-frontend-module"
+    }
+  ]
+}

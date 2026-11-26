@@ -1,0 +1,22 @@
+{
+  "name": "patchway-workspace",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "patchway-ext",
+    "electron-app"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "npm test -w patchway-ext",
+    "e2e": "node e2e/asama0.mjs",
+    "rebuild": "npm run rebuild -w electron-app",
+    "build": "npm run build -w patchway-ext && npm run build -w electron-app",
+    "start": "npm run start -w electron-app"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
+  }
+}
