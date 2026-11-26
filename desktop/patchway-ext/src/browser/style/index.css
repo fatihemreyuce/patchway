@@ -22,5 +22,25 @@
 .pw-steps { display: grid; gap: 3px; margin-top: 8px; }
 .pw-steps li { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--theia-descriptionForeground); }
 .pw-steps code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--theia-foreground); }
-.pw-reply { display: -webkit-box; overflow: hidden; margin: 8px 0 0; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
+.pw-outdated { border-bottom: 1px solid var(--theia-sideBar-border); }
+/* Yanıt kendi kutusunda kalır; uzun olanı paneli kaplamaz, kutunun içinde kayar. */
+.pw-reply { margin-top: 8px; border: 1px solid #36324a; border-radius: 8px; background: var(--theia-editor-background); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.pw-reply .pw-markdown { max-height: min(340px, 45vh); overflow-y: auto; padding: 8px 10px; }
+.pw-reply[data-clamped] .pw-markdown { max-height: 90px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 55%, transparent); }
+.pw-markdown > :first-child { margin-top: 0; }
+.pw-markdown > :last-child { margin-bottom: 0; }
+.pw-markdown p, .pw-markdown ul, .pw-markdown ol, .pw-markdown table, .pw-markdown pre { margin: 0 0 8px; }
+.pw-markdown ul, .pw-markdown ol { padding-left: 18px; }
+.pw-markdown h1, .pw-markdown h2, .pw-markdown h3 { margin: 8px 0 4px; font-size: 12.5px; }
+.pw-markdown code { font-size: 11.5px; color: #8ec5ff; }
+.pw-markdown pre { overflow-x: auto; padding: 8px; border-radius: 6px; background: var(--theia-sideBar-background); }
+.pw-markdown table { display: table; width: 100%; border-collapse: collapse; }
+.pw-markdown th, .pw-markdown td { padding: 4px 10px 4px 0; border: 0; border-bottom: 1px solid #36324a; text-align: left; vertical-align: top; overflow-wrap: break-word; }
+/* Dar panelde ilk sütun (çoğunlukla uzun adlar) açıklamayı sıkıştırmasın. */
+.pw-markdown th:first-child, .pw-markdown td:first-child { width: 44%; }
+.pw-markdown td code { overflow-wrap: anywhere; }
+.pw-markdown th { color: var(--theia-descriptionForeground); font-weight: 600; }
+.pw-reply .pw-more { display: block; width: 100%; padding: 6px 10px; border: 0; border-top: 1px solid #36324a; border-radius: 0 0 7px 7px; background: none; color: #f4b860; font: inherit; text-align: left; cursor: pointer; outline: none; }
+.pw-reply .pw-more:hover { background: #ffffff0a; }
+.pw-reply .pw-more:focus-visible { outline: 1px solid #f4b860; outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .pw-task[data-status='running']::before { animation: none; } }

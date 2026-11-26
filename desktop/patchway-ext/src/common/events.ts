@@ -1,5 +1,11 @@
 export type TaskStatus = 'running' | 'review' | 'interrupted';
-export interface Step { verb: 'read' | 'edit'; file: string }
+export interface Step {
+    verb: 'mention' | 'read' | 'edit' | 'run';
+    /** Dosya yolu; komutlarda açıklama veya komutun kendisi. */
+    target: string;
+    /** Komutlarda çalıştırılan komut. */
+    detail?: string;
+}
 export interface Task {
     id: string;
     sessionId: string;
@@ -10,7 +16,31 @@ export interface Task {
     reply?: string;
 }
 
-const VERBS: Record<string, Step['verb']> = { Read: 'read', Edit: 'edit', Write: 'edit' };
+const FILE_VERBS: Record<string, Step['verb']> = { Read: 'read', Edit: 'edit', Write: 'edit' };
+const SHELLS = ['Bash', 'PowerShell'];
+const MENTION = /(?:^|\s)@(?:"([^"]+)"|([^\s"@]+))/g;
+
+/** `@dosya` ile bağlama eklenen dosyalar araç olayı üretmez; görev metninden okunur. */
+function mentions(text: string): string[] {
+    const found = [...text.matchAll(MENTION)]
+        // Türkçe ekleri ("@a.js'i") ve cümle noktalamasını ayır.
+        .map(match => match[1] ?? match[2].split(/['’]/)[0].replace(/[.,;:!?)\]}]+$/, ''))
+        .filter(path => /\.[a-z0-9]{1,8}$/i.test(path));
+    return [...new Set(found)];
+}
+
+function stepOf(tool: string, input: any): Step | undefined {
+    if (SHELLS.includes(tool) && typeof input?.command === 'string') {
+        return { verb: 'run', target: input.description || input.command, detail: input.command };
+    }
+    const verb = FILE_VERBS[tool];
+    return verb && typeof input?.file_path === 'string' ? { verb, target: input.file_path } : undefined;
+}
+
+/** Ajan yanıtındaki görseller uzak adreslere istek atmasın diye bağlantıya çevrilir. */
+export function withoutImages(markdown: string): string {
+    return markdown.replace(/!+(?=\[)/g, '');
+}
 
 function parse(line: string): any {
     try {
@@ -42,15 +72,15 @@ export function tasksFromLog(log: string): Task[] {
             }
             const task: Task = {
                 id: `${event.session_id}:${tasks.length}`, sessionId: event.session_id,
-                title, startedAt: String(event.at ?? ''), status: 'running', steps: [],
+                title, startedAt: String(event.at ?? ''), status: 'running',
+                steps: mentions(title).map(target => ({ verb: 'mention', target })),
             };
             tasks.push(task);
             open.set(event.session_id, task);
         } else if (current && event.hook_event_name === 'PostToolUse') {
-            const verb = VERBS[event.tool_name];
-            const file = event.tool_input?.file_path;
-            if (verb && typeof file === 'string' && !current.steps.some(s => s.verb === verb && s.file === file)) {
-                current.steps.push({ verb, file });
+            const step = stepOf(event.tool_name, event.tool_input);
+            if (step && !current.steps.some(s => s.verb === step.verb && s.target === step.target && s.detail === step.detail)) {
+                current.steps.push(step);
             }
         } else if (current && event.hook_event_name === 'Stop') {
             current.status = 'review';

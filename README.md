@@ -77,10 +77,11 @@ Depoda iki ayrı uygulama vardır:
 - Varsayılan terminal olarak Windows PowerShell
 - Dört bölgeli varsayılan yerleşim ve Patchway renk teması
 - Onayınla projeye Claude Code bağlantısı kurma
-- Görevlerin, okunan ve düzenlenen dosyaların ve ajanın son yanıtının panelde görünmesi
+- Görevlerin panelde canlı görünmesi: `@` ile eklenen, okunan ve düzenlenen dosyalar, çalıştırılan komutlar ve ajanın biçimlendirilmiş son yanıtı
+- Eski bir bağlantıyı onayınla güncelleme
 
 > [!NOTE]
-> Görev akışı, hook betiğine olayları elle vererek otomatik olarak denenmiştir. **Gerçek bir Claude Code oturumuyla uçtan uca doğrulama henüz tamamlanmadı.**
+> Görev akışı gerçek bir Claude Code 2.1.332 oturumuyla denendi: görev panelde çalışıyor durumundan incelemeye geçti, düzenlenen dosya ve yanıt göründü. Komut adımları, `@` eklemeleri ve biçimlendirilmiş yanıt sonradan eklendi; bunlar şimdilik hook olayları elle verilerek otomatik denendi.
 
 ### Yalnızca prototipte olanlar (planlanan)
 
@@ -102,6 +103,8 @@ Depoda iki ayrı uygulama vardır:
 - Menüler İngilizce, Patchway panelleri Türkçedir.
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
 - Görev kaydı her değişiklikte baştan okunur.
+- Yalnızca başarıyla biten araç kullanımları görünür; başarısız olan komutlar panelde yoktur.
+- Neyin değiştiği henüz panelden incelenemez.
 
 ## Kurulum
 
@@ -169,11 +172,12 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 | `.claude/settings.local.json` | Üç hook eklenir; mevcut ayarların korunur. Dosya okunamıyorsa değiştirilmez |
 | `.patchway/hook.mjs` | Olayları kaydeden küçük betik |
 | `.patchway/.gitignore` | Klasörün tamamını Git dışında tutar |
-| `.patchway/events.jsonl` | İlk olayla oluşur: görev metinleri, dosya yolları ve ajanın son yanıtı |
+| `.patchway/events.jsonl` | İlk olayla oluşur: görev metinleri, dosya yolları, çalıştırılan komutlar (ilk 300 karakter) ve ajanın son yanıtı |
 
 - Kayıtlar **bilgisayarında kalır**; Patchway bunları bir yere göndermez.
-- Hook betiği **dosya içeriklerini kaydetmez**.
-- Görev metinlerine parola veya anahtar yazarsan bunlar da `events.jsonl` içinde kalır.
+- Hook betiği **dosya içeriklerini ve komut çıktılarını kaydetmez**.
+- Görev metinlerinde veya komutlarda parola ya da anahtar geçerse bunlar da `events.jsonl` içinde kalır.
+- Panel, ajan yanıtındaki uzak görselleri yüklemez.
 - Ajanın kendi sağlayıcısına gönderdiği veriler o ajanın koşullarına tabidir.
 
 **Bağlantıyı kaldırmak için** `.claude/settings.local.json` içindeki `hook.mjs` geçen girdileri ve `.patchway` klasörünü sil, ardından ajanı yeniden başlat.
@@ -213,6 +217,7 @@ Prototipteki dosya ağacı, editör, terminal ve komut paleti masaüstüne yenid
 | `desktop` | `npm test` | Uzantı kurallarını derleyip dener |
 | `desktop` | `npm run build` | Uzantıyı ve uygulamayı derler |
 | `desktop` | `npm run e2e` | Uygulamayı açıp dosya, terminal, bağlantı ve görev akışını dener |
+| `desktop` | `npm run olcum` | Açılış, büyük projede arama ve terminal akıcılığını [ölçer](docs/olcumler.md) |
 | `ui` | `npm test` | Görev ve dosya ağacı kurallarını dener |
 | `ui` | `npm run build` | Tür denetimi ve üretim derlemesi |
 
@@ -222,18 +227,18 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir.
 
 ## Yol haritası
 
-| Aşama | Kapsam | Durum |
+| Sıra | Kapsam | Durum |
 |---|---|---|
-| **0. Teknik prototip** | Masaüstü kabuğu, gerçek dosya ve PowerShell, ajan bağlantısı denemesi | 🟡 Sürüyor: gerçek ajan doğrulaması ve performans ölçümleri açık |
-| **1. Projeler ve editör** | Dil özellikleri, proje araması, oturumu geri yükleme, tasarımın uygulanması | ⚪ Planlandı |
-| **2. Terminal ve kurulum** | Çoklu terminal profilleri, ilk Windows kurulum paketi | ⚪ Planlandı |
-| **3. Git ve test** | Git görünümü, test sonuçları, hata ayıklama | ⚪ Planlandı |
-| **4. İnceleme döngüsü** | Anlık görüntü, bölüm bölüm tut ve geri al, test karşılaştırması | ⚪ Planlandı |
-| **5. Daha fazla ajan** | Codex ve Antigravity bağlantısı | ⚪ Planlandı |
+| **1. Teknik prototip** | Masaüstü kabuğu, gerçek dosya ve PowerShell, gerçek ajan denemesi, [ilk ölçümler](docs/olcumler.md) | ✅ Tamamlandı |
+| **2. İnce inceleme döngüsü** | Görev öncesi anlık görüntü, diff, dosya bazında tut veya geri al; ardından bölüm bazında seçim | ⏭️ Sırada |
+| **3. Projeler ve editör** | Dil özellikleri, proje araması, oturumu geri yükleme, tasarımın uygulanması | ⚪ Planlandı |
+| **4. Terminal ve kurulum** | Çoklu terminal profilleri, ilk Windows kurulum paketi | ⚪ Planlandı |
+| **5. Git ve test** | Git görünümü, test sonuçları ve karşılaştırma, hata ayıklama | ⚪ Planlandı |
+| **6. Daha fazla ajan** | Codex ve Antigravity bağlantısı | ⚪ Planlandı |
 | **Sonrası** | Panel içi sohbet, API ve yerel modeller, WSL/SSH, diğer işletim sistemleri | ⚪ Değerlendirilecek |
 
 > [!NOTE]
-> [`TDD.md`](TDD.md) başlangıç tasarımıdır. İlk sürümde panel içi AI sohbeti yerine terminaldeki ajanlarla çalışma kararı sonradan alındı ve belge henüz güncellenmedi. Çelişen yerlerde bu README güncel yönü gösterir.
+> [`TDD.md`](TDD.md) başlangıç tasarımıdır. İlk sürümde panel içi AI sohbeti yerine terminaldeki ajanlarla çalışma ve inceleme döngüsünü öne alma kararları sonradan alındı; belge henüz güncellenmedi. Çelişen yerlerde bu README güncel yönü gösterir.
 
 ## Katkı
 

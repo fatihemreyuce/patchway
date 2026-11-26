@@ -5,13 +5,14 @@ import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { Task, tasksFromLog } from '../common/events.js';
 import { HOOK_SCRIPT } from '../common/hook-script.js';
-import { addPatchwayHooks, hasPatchwayHooks } from '../common/hook-settings.js';
+import { addPatchwayHooks, patchwayHookStatus } from '../common/hook-settings.js';
 
 export type TasksState =
     | { kind: 'loading' }
     | { kind: 'no-folder' }
     | { kind: 'disconnected' }
-    | { kind: 'connected'; tasks: Task[] };
+    /** `outdated`: projedeki ayar veya betik eski bir Patchway sürümünden kalma. */
+    | { kind: 'connected'; tasks: Task[]; outdated: boolean };
 
 @injectable()
 export class TasksService {
@@ -67,10 +68,7 @@ export class TasksService {
     async refresh(): Promise<void> {
         const generation = ++this.generation;
         try {
-            const connected = hasPatchwayHooks(await this.text(this.settings)) && await this.files.exists(this.script);
-            const state: TasksState = connected
-                ? { kind: 'connected', tasks: tasksFromLog(await this.text(this.log) ?? '') }
-                : { kind: 'disconnected' };
+            const state = await this.read();
             // Geç biten eski okuma yenisinin üzerine yazmasın.
             if (generation === this.generation) {
                 this.publish(state);
@@ -80,7 +78,20 @@ export class TasksService {
         }
     }
 
-    /** Projeye hook betiğini ve Claude Code ayarını yazar. Mevcut ayar okunamazsa hiçbir şey yazmaz. */
+    protected async read(): Promise<TasksState> {
+        const status = patchwayHookStatus(await this.text(this.settings));
+        if (status === 'none') {
+            return { kind: 'disconnected' };
+        }
+        const script = (await this.text(this.script))?.replace(/\r\n/g, '\n');
+        return {
+            kind: 'connected',
+            tasks: tasksFromLog(await this.text(this.log) ?? ''),
+            outdated: status === 'outdated' || script !== HOOK_SCRIPT,
+        };
+    }
+
+    /** Hook betiğini ve Claude Code ayarını yazar veya günceller. Mevcut ayar okunamazsa hiçbir şey yazmaz. */
     async connect(): Promise<void> {
         if (!this.root) {
             return;

@@ -1,30 +1,22 @@
 // Aşama 0 kabul denemesi: gerçek Electron uygulaması, gerçek dosya ve gerçek PowerShell.
 // Claude Code çalıştırılmaz; hook olayları betiğe elle verilir.
 // Kullanım: npm run e2e -- [ekran görüntüsü klasörü]
-import { _electron as electron } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { enter, makeTemp, openProject, ready, startApp, until } from './ortak.mjs';
 
-const root = resolve(import.meta.dirname, '..');
-// Windows'un kısa (8.3) yolu dosya izleme olaylarıyla eşleşmez; uzun yol kullanılır.
-const temp = realpathSync.native(mkdtempSync(join(tmpdir(), 'patchway-')));
+const temp = makeTemp();
 const project = join(temp, 'örnek proje çğş');
 const shots = resolve(process.argv[2] ?? join(temp, 'goruntu'));
 mkdirSync(project, { recursive: true });
 mkdirSync(shots, { recursive: true });
 const source = join(project, 'merhaba.ts');
+const settings = join(project, '.claude/settings.local.json');
 writeFileSync(source, 'export const selam = "merhaba";\r\n');
 
-const app = await electron.launch({
-    executablePath: join(root, 'node_modules/electron/dist/electron.exe'),
-    args: [`--user-data-dir=${join(temp, 'userdata')}`, join(root, 'electron-app')],
-    env: { ...process.env, THEIA_CONFIG_DIR: join(temp, 'config') },
-});
+const { app, page, errors } = await startApp(temp);
 const results = [];
-const errors = [];
-let page;
 
 async function step(name, run) {
     try {
@@ -32,41 +24,17 @@ async function step(name, run) {
         results.push(`PASS ${name}${detail ? ` (${detail})` : ''}`);
     } catch (error) {
         results.push(`FAIL ${name}: ${error.message.split('\n')[0]}`);
-        await page?.screenshot({ path: join(shots, `hata-${results.length}.png`) });
+        await page.screenshot({ path: join(shots, `hata-${results.length}.png`) });
     }
 }
-async function until(check, message, timeout = 20000) {
-    const end = Date.now() + timeout;
-    while (!check()) {
-        if (Date.now() > end) {
-            throw new Error(message);
-        }
-        await new Promise(done => setTimeout(done, 200));
-    }
-}
-const ready = async () => {
-    await page.locator('#theia-app-shell').waitFor({ timeout: 60000 });
-    await page.locator('.theia-preload').waitFor({ state: 'hidden', timeout: 60000 });
-};
-async function trust() {
-    const yes = page.getByRole('button', { name: /^(Yes|Trust)/ });
-    if (await yes.first().isVisible().catch(() => false)) {
-        await yes.first().click();
-    }
-}
+const file = name => join(project, name);
+const text = name => readFileSync(file(name), 'utf8').trim();
+const written = name => () => existsSync(file(name)) && text(name).length > 0;
 
 try {
-    page = await app.firstWindow();
-    page.on('pageerror', error => errors.push(error.message));
-    page.setDefaultTimeout(15000);
-
     await step('klasör açılır', async () => {
-        await ready();
-        await page.evaluate(path => { location.hash = encodeURI(path); }, project);
-        await page.reload();
-        await ready();
-        await page.waitForTimeout(3000);
-        await trust();
+        await ready(page);
+        await openProject(page, project);
         await page.locator('.theia-TreeNode', { hasText: 'merhaba.ts' }).first().waitFor();
     });
 
@@ -98,15 +66,34 @@ try {
 
     await step('gerçek PowerShell komut çalıştırır', async () => {
         await page.locator('.xterm').first().click();
-        await page.keyboard.type('Set-Content -Path kanit.txt -Encoding utf8 -Value "$($PSVersionTable.PSEdition)|$((Get-Location).Path)"');
-        await page.keyboard.press('Enter');
-        const proof = join(project, 'kanit.txt');
-        await until(() => existsSync(proof) && readFileSync(proof, 'utf8').trim().length > 0, 'kanit.txt oluşmadı');
-        const text = readFileSync(proof, 'utf8').trim();
-        if (!text.endsWith('örnek proje çğş')) {
-            throw new Error(`çalışma klasörü yanlış: ${text}`);
+        await enter(page, 'Set-Content -Path kanit.txt -Encoding utf8 -Value "$($PSVersionTable.PSEdition)|$((Get-Location).Path)"');
+        await until(written('kanit.txt'), 'kanit.txt oluşmadı');
+        if (!text('kanit.txt').endsWith('örnek proje çğş')) {
+            throw new Error(`çalışma klasörü yanlış: ${text('kanit.txt')}`);
         }
-        return `PowerShell ${text.split('|')[0]}`;
+        return `PowerShell ${text('kanit.txt').split('|')[0]}`;
+    });
+
+    await step('Ctrl+C uzun süren komutu durdurur', async () => {
+        await enter(page, 'Start-Sleep -Seconds 120; Set-Content -Path kesilmedi.txt -Value 1');
+        await page.waitForTimeout(2000);
+        await page.keyboard.press('Control+c');
+        await page.waitForTimeout(1000);
+        await enter(page, 'Set-Content -Path kesildi.txt -Value 1');
+        await until(written('kesildi.txt'), 'Ctrl+C sonrası yeni komut çalışmadı');
+        if (existsSync(file('kesilmedi.txt'))) {
+            throw new Error('kesilen komutun devamı çalıştı');
+        }
+    });
+
+    await step('etkileşimli istem yanıt alır', async () => {
+        await enter(page, '$ad = Read-Host "adin"; Set-Content -Path istem.txt -Encoding utf8 -Value $ad');
+        await page.waitForTimeout(2000);
+        await enter(page, 'Ayşe Çığ');
+        await until(written('istem.txt'), 'istem yanıtlanmadı');
+        if (!text('istem.txt').endsWith('Ayşe Çığ')) {
+            throw new Error(`yanıt bozuldu: ${text('istem.txt')}`);
+        }
     });
     await page.screenshot({ path: join(shots, 'desktop-baglanmadan.png') });
 
@@ -118,19 +105,20 @@ try {
         if (await tabs.count() !== 3) {
             throw new Error(`yeni sekme açılmadı: ${(await tabs.allInnerTexts()).join(', ')}`);
         }
-        await page.keyboard.type('Set-Content -Path ikinci.txt -Encoding utf8 -Value $PSVersionTable.PSVersion.Major');
-        await page.keyboard.press('Enter');
-        await until(() => existsSync(join(project, 'ikinci.txt')), 'yeni terminal PowerShell komutunu çalıştırmadı');
+        await enter(page, 'Set-Content -Path ikinci.txt -Encoding utf8 -Value $PSVersionTable.PSVersion.Major');
+        await until(written('ikinci.txt'), 'yeni terminal PowerShell komutunu çalıştırmadı');
     });
 
+    const panel = page.locator('#patchway-tasks');
+    const confirm = name => page.locator('.dialogBlock').getByRole('button', { name, exact: true }).click();
+
     await step('Claude Code bağlantısı onayla kurulur', async () => {
-        const panel = page.locator('#patchway-tasks');
         await panel.getByRole('button', { name: 'Claude Code’u bağla' }).click();
         if (existsSync(join(project, '.claude'))) {
             throw new Error('onaydan önce dosya yazıldı');
         }
-        await page.locator('.dialogBlock').getByRole('button', { name: 'Bağla', exact: true }).click();
-        await until(() => existsSync(join(project, '.claude/settings.local.json')), 'ayar yazılmadı');
+        await confirm('Bağla');
+        await until(() => existsSync(settings), 'ayar yazılmadı');
         await panel.getByText('Bağlı.').waitFor();
         await page.waitForTimeout(1500);
     });
@@ -143,19 +131,47 @@ try {
             throw new Error(`hook betiği: ${result.status} ${result.stderr}`);
         }
     };
+    const reply = [
+        '`merhaba.ts` dosyasını güncelledim ve testleri çalıştırdım.', '',
+        '| İşlev | Ne yapar |', '|---|---|', '| `selam` | Selam metnini verir |', '',
+        '![iz](https://patchway.invalid/iz.png)', '',
+        'Bu paragraf, yanıtın kısaltılmasını sağlayacak kadar uzun tutuldu; devamı düğmeyle açılır.',
+    ].join('\n');
 
     await step('hook olayları panele canlı yansır', async () => {
-        const panel = page.locator('#patchway-tasks');
-        hook({ hook_event_name: 'UserPromptSubmit', prompt: 'selam metnini düzelt' });
+        hook({ hook_event_name: 'UserPromptSubmit', prompt: 'selam metnini düzelt @merhaba.ts' });
         await panel.getByText('selam metnini düzelt').waitFor();
         await panel.getByText('Çalışıyor').waitFor();
         hook({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: source } });
-        await panel.getByText('merhaba.ts').waitFor();
-        hook({ hook_event_name: 'Stop', last_assistant_message: 'Metni güncelledim.' });
+        hook({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'npm test', description: 'Testleri çalıştırır' } });
+        for (const [label, target] of [['Eklendi', 'merhaba.ts'], ['Düzenledi', 'merhaba.ts'], ['Çalıştırdı', 'Testleri çalıştırır']]) {
+            await panel.locator('.pw-steps li', { hasText: label }).filter({ hasText: target }).waitFor();
+        }
+        hook({ hook_event_name: 'Stop', last_assistant_message: reply });
         await panel.getByText('İnceleme bekliyor').waitFor();
-        await panel.getByText('Metni güncelledim.').waitFor();
+    });
+
+    await step('yanıt biçimlendirilir, görsel yüklenmez', async () => {
+        await panel.locator('.pw-markdown table td', { hasText: 'Selam metnini verir' }).waitFor();
+        if (await panel.locator('.pw-markdown img').count()) {
+            throw new Error('görsel eklendi');
+        }
+        if ((await panel.innerText()).includes('|---|')) {
+            throw new Error('ham Markdown görünüyor');
+        }
+        await panel.getByRole('button', { name: 'Tamamını göster' }).click();
+        await panel.getByRole('button', { name: 'Kısalt' }).waitFor();
     });
     await page.screenshot({ path: join(shots, 'desktop-gorev.png') });
+
+    await step('eski bağlantı onayla güncellenir', async () => {
+        const current = readFileSync(settings, 'utf8');
+        writeFileSync(settings, current.replace('Read|Edit|Write|Bash|PowerShell', 'Read|Edit|Write'));
+        await panel.getByRole('button', { name: 'Bağlantıyı güncelle' }).click();
+        await confirm('Güncelle');
+        await until(() => readFileSync(settings, 'utf8') === current, 'ayar güncellenmedi');
+        await panel.getByRole('button', { name: 'Bağlantıyı güncelle' }).waitFor({ state: 'detached' });
+    });
 } finally {
     await app.close();
 }

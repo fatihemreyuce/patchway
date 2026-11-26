@@ -1,11 +1,19 @@
 import * as assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { tasksFromLog } from './events.js';
+import { tasksFromLog, withoutImages } from './events.js';
+
+describe('withoutImages', () => {
+    it('görselleri bağlantıya çevirir, diğer metne dokunmaz', () => {
+        assert.equal(withoutImages('Bak: ![iz](https://x.test/a.png) ve !![b][r]. Harika!'),
+            'Bak: [iz](https://x.test/a.png) ve [b][r]. Harika!');
+    });
+});
 
 const line = (event: object, at = '2026-11-26T17:00:00.000Z') => JSON.stringify({ at, ...event });
 const prompt = (text: string, session = 's1') => line({ hook_event_name: 'UserPromptSubmit', session_id: session, prompt: text });
-const tool = (name: string, file: string, session = 's1') =>
-    line({ hook_event_name: 'PostToolUse', session_id: session, tool_name: name, tool_input: { file_path: file } });
+const use = (name: string, input: object, session = 's1') =>
+    line({ hook_event_name: 'PostToolUse', session_id: session, tool_name: name, tool_input: input });
+const tool = (name: string, file: string, session = 's1') => use(name, { file_path: file }, session);
 const stop = (message = 'Bitti.', session = 's1') =>
     line({ hook_event_name: 'Stop', session_id: session, last_assistant_message: message });
 
@@ -23,11 +31,37 @@ describe('tasksFromLog', () => {
             tool('Edit', 'C:\\p\\cart.ts'), tool('Write', 'C:\\p\\new.ts'),
         ].join('\n'));
         assert.deepEqual(task.steps, [
-            { verb: 'read', file: 'C:\\p\\cart.ts' },
-            { verb: 'edit', file: 'C:\\p\\cart.ts' },
-            { verb: 'edit', file: 'C:\\p\\new.ts' },
+            { verb: 'read', target: 'C:\\p\\cart.ts' },
+            { verb: 'edit', target: 'C:\\p\\cart.ts' },
+            { verb: 'edit', target: 'C:\\p\\new.ts' },
         ]);
     });
+
+    it('çalıştırılan komutu açıklamasıyla, açıklama yoksa kendisiyle gösterir', () => {
+        const [task] = tasksFromLog([
+            prompt('a'),
+            use('Bash', { command: 'npm test', description: 'Testleri çalıştırır' }),
+            use('PowerShell', { command: 'Get-ChildItem' }),
+            use('Bash', { description: 'komutsuz' }),
+        ].join('\n'));
+        assert.deepEqual(task.steps, [
+            { verb: 'run', target: 'Testleri çalıştırır', detail: 'npm test' },
+            { verb: 'run', target: 'Get-ChildItem', detail: 'Get-ChildItem' },
+        ]);
+    });
+
+    const mentions: [string, string[]][] = [
+        ['@sepet.js i daha kapsamlı yaz', ['sepet.js']],
+        ["@sepet.js'i düzelt, @src/lib/cart.ts, sonra yine @sepet.js.", ['sepet.js', 'src/lib/cart.ts']],
+        ['şuna bak @"örnek klasör/not dosyası.md" lütfen', ['örnek klasör/not dosyası.md']],
+        ['ali@ornek.com adresi ve @types/react paketi', []],
+    ];
+    for (const [text, expected] of mentions) {
+        it(`görev metninde anılan dosyaları ekler: ${text}`, () => {
+            const [task] = tasksFromLog(prompt(text));
+            assert.deepEqual(task.steps, expected.map(target => ({ verb: 'mention', target })));
+        });
+    }
 
     it('ajan durunca görevi incelemeye alır ve yanıtı saklar', () => {
         const [task] = tasksFromLog([prompt('a'), stop('Düzelttim.')].join('\n'));
@@ -56,7 +90,7 @@ describe('tasksFromLog', () => {
 
     it('bozuk, yarım ve ilgisiz satırları atlar', () => {
         const log = ['{yarım', '', 'null', '42', line({ hook_event_name: 'Notification' }),
-            tool('Edit', 'sahipsiz.ts'), prompt('a'), tool('Bash', 'x'), line({ hook_event_name: 'PostToolUse', session_id: 's1' })];
+            tool('Edit', 'sahipsiz.ts'), prompt('a'), tool('Glob', 'x'), line({ hook_event_name: 'PostToolUse', session_id: 's1' })];
         const tasks = tasksFromLog(log.join('\r\n'));
         assert.equal(tasks.length, 1);
         assert.deepEqual(tasks[0].steps, []);

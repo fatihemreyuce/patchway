@@ -1,6 +1,6 @@
 # Patchway masaüstü uygulaması
 
-Theia 1.77 ve Electron üzerinde Aşama 0 prototipi.
+Theia 1.77 ve Electron üzerinde masaüstü prototipi.
 
 ## Gereksinimler
 
@@ -15,7 +15,8 @@ npm run rebuild                         # yerel modülleri Electron için derler
 npm run build
 npm start -- "C:\yol\proje"             # klasör yolu isteğe bağlı
 npm test                                # uzantı kuralları
-npm run e2e                             # gerçek uygulamada Aşama 0 denemesi
+npm run e2e                             # gerçek uygulamada uçtan uca deneme
+npm run olcum                           # açılış, arama ve terminal ölçümleri
 ```
 
 ## Yapı
@@ -29,11 +30,12 @@ npm run e2e                             # gerçek uygulamada Aşama 0 denemesi
 
 ## Claude Code bağlantısı
 
-“Claude Code'u bağla” onaylanınca açık projeye `.claude/settings.local.json` (var olan ayarlar korunur), `.patchway/hook.mjs` ve `.patchway/.gitignore` yazılır. Görev metinleri ve ajanın son yanıtı `.patchway/events.jsonl` içinde yerelde kalır; dosya içerikleri kaydedilmez. Bağlantıyı kaldırmak için ayar dosyasındaki `hook.mjs` girdilerini ve `.patchway` klasörünü sil.
+“Claude Code'u bağla” onaylanınca açık projeye `.claude/settings.local.json` (var olan ayarlar korunur), `.patchway/hook.mjs` ve `.patchway/.gitignore` yazılır. Görev metinleri, dosya yolları, komutlar ve ajanın son yanıtı `.patchway/events.jsonl` içinde yerelde kalır; dosya içerikleri ve komut çıktıları kaydedilmez. Bağlantıyı kaldırmak için ayar dosyasındaki `hook.mjs` girdilerini ve `.patchway` klasörünü sil.
 
 ## Bilinen sınırlar
 
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
 - Sözdizimi renklendirme için dil eklentileri henüz eklenmedi.
 - Görev kaydı her değişiklikte baştan okunur.
+- Başarısız araç kullanımları panelde görünmez.
 - Kurulum paketi, anlık görüntü, diff inceleme ve diğer ajanlar henüz yok.

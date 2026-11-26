@@ -35,6 +35,18 @@ describe('hook betiği', () => {
         assert.ok(!log.includes('gizli'));
     });
 
+    it('komutu ve açıklamasını kısaltarak kaydeder, çıktısını kaydetmez', () => {
+        const { log } = run(JSON.stringify({
+            hook_event_name: 'PostToolUse', session_id: 's', tool_name: 'Bash',
+            tool_input: { command: 'echo ' + 'a'.repeat(900), description: 'Yazdırır' },
+            tool_response: { stdout: 'gizli çıktı' },
+        }));
+        const event = JSON.parse(log);
+        assert.equal(event.tool_input.description, 'Yazdırır');
+        assert.equal(event.tool_input.command.length, 300);
+        assert.ok(!log.includes('gizli çıktı'));
+    });
+
     it('bozuk girdide ajanı engellemez', () => {
         const { result, log } = run('bu json değil');
         assert.equal(result.status, 0);

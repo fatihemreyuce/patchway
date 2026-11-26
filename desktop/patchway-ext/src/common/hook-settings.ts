@@ -1,9 +1,11 @@
 const SCRIPT = '${CLAUDE_PROJECT_DIR}/.patchway/hook.mjs';
 const EVENTS: { name: string; matcher?: string }[] = [
     { name: 'UserPromptSubmit' },
-    { name: 'PostToolUse', matcher: 'Read|Edit|Write' },
+    { name: 'PostToolUse', matcher: 'Read|Edit|Write|Bash|PowerShell' },
     { name: 'Stop' },
 ];
+
+export type HookStatus = 'none' | 'outdated' | 'current';
 
 const isObject = (value: unknown): value is Record<string, any> =>
     typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -25,28 +27,44 @@ function read(text: string | undefined): Record<string, any> {
     return settings;
 }
 
-const isOurs = (group: any): boolean =>
-    Array.isArray(group?.hooks) && group.hooks.some((hook: any) => hook?.args?.includes?.(SCRIPT));
+const isOurHook = (hook: any): boolean => !!hook?.args?.includes?.(SCRIPT);
+const isOurs = (group: any): boolean => Array.isArray(group?.hooks) && group.hooks.some(isOurHook);
+const isCurrent = (group: any, matcher: string | undefined): boolean => isOurs(group) && group.matcher === matcher;
 
-/** `.claude/settings.local.json` içeriğine Patchway hook'larını ekler, var olan ayarlara dokunmaz. */
+/**
+ * `.claude/settings.local.json` içeriğine Patchway hook'larını ekler veya eskisini günceller.
+ * Kullanıcının kendi ayarlarına ve hook'larına dokunmaz.
+ */
 export function addPatchwayHooks(text: string | undefined): string {
     const settings = read(text);
     const hooks: Record<string, any[]> = { ...settings.hooks };
     for (const { name, matcher } of EVENTS) {
         const groups = hooks[name] ?? [];
-        if (!groups.some(isOurs)) {
-            const hook = { type: 'command', command: 'node', args: [SCRIPT], timeout: 10 };
-            hooks[name] = [...groups, { ...(matcher ? { matcher } : {}), hooks: [hook] }];
+        if (groups.some(group => isCurrent(group, matcher))) {
+            continue;
         }
+        const others = groups.flatMap(group => {
+            if (!isOurs(group)) {
+                return [group];
+            }
+            const rest = group.hooks.filter((hook: any) => !isOurHook(hook));
+            return rest.length ? [{ ...group, hooks: rest }] : [];
+        });
+        const hook = { type: 'command', command: 'node', args: [SCRIPT], timeout: 10 };
+        hooks[name] = [...others, { ...(matcher ? { matcher } : {}), hooks: [hook] }];
     }
     return JSON.stringify({ ...settings, hooks }, undefined, 2) + '\n';
 }
 
-export function hasPatchwayHooks(text: string | undefined): boolean {
+export function patchwayHookStatus(text: string | undefined): HookStatus {
     try {
         const settings = read(text);
-        return EVENTS.every(({ name }) => settings.hooks?.[name]?.some(isOurs));
+        const groups = (name: string): any[] => settings.hooks?.[name] ?? [];
+        if (EVENTS.every(({ name, matcher }) => groups(name).some(group => isCurrent(group, matcher)))) {
+            return 'current';
+        }
+        return EVENTS.some(({ name }) => groups(name).some(isOurs)) ? 'outdated' : 'none';
     } catch {
-        return false;
+        return 'none';
     }
 }
