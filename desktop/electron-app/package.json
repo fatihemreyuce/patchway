@@ -1,5 +1,6 @@
 {
   "name": "patchway-desktop",
+  "license": "Apache-2.0",
   "productName": "Patchway",
   "private": true,
   "version": "0.1.0",

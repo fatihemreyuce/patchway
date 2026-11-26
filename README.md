@@ -1,0 +1,246 @@
+# Patchway
+
+**Ajan yazar, neyin kalacağına sen karar verirsin.**
+
+Patchway, terminalde çalışan yapay zekâ kodlama ajanlarının yaptığı işi **görünür, incelenebilir ve geri alınabilir** hale getirmeyi amaçlayan açık kaynak bir Windows IDE'sidir. Kendi ajanını (Claude Code, Codex, Antigravity) kendi hesabınla terminalde kullanırsın; Patchway sana neyin değiştiğini gösterir ve sonucu doğrulamana yardım eder.
+
+> [!IMPORTANT]
+> Patchway **erken geliştirme aşamasındadır** ve günlük kullanıma hazır değildir. Kurulum paketi yoktur; kaynaktan derlenir. Aşağıda neyin çalıştığı, neyin henüz tasarım olduğu ayrı ayrı belirtilmiştir.
+
+![Patchway tasarım prototipi: dosya ağacı, bölüm bölüm inceleme, terminal ve görev yolu](docs/images/inceleme.png)
+
+<sub>Tasarım prototipinden (`ui/`) bir görüntü. Verileri örnektir; masaüstü uygulaması bu görünümün tamamına henüz sahip değildir.</sub>
+
+## İçindekiler
+
+- [Neden Patchway?](#neden-patchway)
+- [Nasıl çalışır?](#nasıl-çalışır)
+- [Güncel durum](#güncel-durum)
+- [Kurulum](#kurulum)
+- [İlk deneme](#ilk-deneme)
+- [Gizlilik ve güvenlik](#gizlilik-ve-güvenlik)
+- [Mimari](#mimari)
+- [Geliştirme](#geliştirme)
+- [Yol haritası](#yol-haritası)
+- [Lisans](#lisans)
+
+## Neden Patchway?
+
+Terminaldeki bir ajana “testi düzelt” dediğinde iş birkaç dosyaya yayılabilir. Hangi satırların değiştiğini, neyi tutmak istediğini ve düzeltmenin gerçekten işe yarayıp yaramadığını takip etmek sana kalır. Patchway bu döngüyü tek bir yerde toplamayı hedefler:
+
+1. **Görev ver.** Her zamanki gibi ajanın terminaline yaz.
+2. **İncele.** Değişiklikleri bölüm bölüm gör; tut veya geri al.
+3. **Doğrula.** Aynı testi tekrar çalıştır; önceki ve sonraki sonucu yan yana gör.
+
+Temel ilkeler:
+
+- **Ajan senin.** Giriş ve sohbet ajanın kendi programında kalır. Patchway ayrı bir AI aboneliği, sohbet paneli veya API anahtarı istemez.
+- **Kimlik bilgisi saklanmaz.** Patchway hesabına gerek yoktur.
+- **Kanıt gerçek kayda dayanır.** Çalıştırılmayan test “geçti” sayılmaz.
+- **Yerel IDE önce gelir.** Editör, dosyalar ve terminal ajan olmadan da çalışır.
+
+## Nasıl çalışır?
+
+Claude Code, belirli anlarda dışarıya haber veren bir [hook mekanizmasına](https://code.claude.com/docs/en/hooks) sahiptir. Patchway terminal yazısını tahmin ederek okumaz; bu olayları dinler.
+
+```mermaid
+flowchart LR
+    A[Terminalde claude] -- görev, dosya, bitiş olayları --> B[.patchway/hook.mjs]
+    B -- satır ekler --> C[.patchway/events.jsonl]
+    C -- dosya izleyici --> D[Görevler paneli]
+```
+
+Sağdaki **Görevler** panelinde her iş bir durak olarak görünür. Görsel dil terzilikten gelir:
+
+| Görünüm | Anlamı | Masaüstünde |
+|---|---|---|
+| Kesikli amber dikiş | Karar bekliyor (teyel) | ✅ |
+| Yürüyen mor dikiş | Ajan çalışıyor | ✅ |
+| Noktalı çizgi | Görev yarıda kaldı | ✅ |
+| Düz yeşil iplik | Tutuldu | Yalnızca prototipte |
+| Yoldan ayrılan sapak | Geri alındı | Yalnızca prototipte |
+
+## Güncel durum
+
+Depoda iki ayrı uygulama vardır:
+
+| | `desktop/` | `ui/` |
+|---|---|---|
+| Nedir? | Theia ve Electron üzerinde gerçek masaüstü uygulaması | Hedef tasarımın React ile tıklanabilir prototipi |
+| Veriler | Gerçek dosyalar ve gerçek PowerShell | Tamamı örnek veri |
+| Amaç | Teknik doğrulama (Aşama 0) | Arayüz ve etkileşim kararları |
+
+### Masaüstü uygulamasında çalışanlar
+
+- Klasör açma, dosya ağacı, editörde düzenleme ve kaydetme
+- Türkçe karakterli ve boşluklu proje yolları, CRLF satır sonlarının korunması
+- Varsayılan terminal olarak Windows PowerShell
+- Dört bölgeli varsayılan yerleşim ve Patchway renk teması
+- Onayınla projeye Claude Code bağlantısı kurma
+- Görevlerin, okunan ve düzenlenen dosyaların ve ajanın son yanıtının panelde görünmesi
+
+> [!NOTE]
+> Görev akışı, hook betiğine olayları elle vererek otomatik olarak denenmiştir. **Gerçek bir Claude Code oturumuyla uçtan uca doğrulama henüz tamamlanmadı.**
+
+### Yalnızca prototipte olanlar (planlanan)
+
+- Diff bölümlerini tek tek tutma veya geri alma
+- Bir görevden öncesine dönme
+- Test sonucunu önce ve sonra karşılaştırma, hatayı ajana gönderme
+- Açılış ekranı, komut paleti ve JetBrains'ten esinlenen proje paneli
+
+![Patchway açılış ekranı tasarımı](docs/images/acilis.png)
+
+<sub>Açılış ekranı prototipi. Ajan algılama listesi örnektir.</sub>
+
+### Bilinen sınırlar
+
+- Yalnızca Windows hedeflenir; geliştirme ve denemeler Windows 11 üzerinde yapılmaktadır.
+- Kurulum paketi, otomatik güncelleme ve kod imzalama yoktur.
+- Kod renklendirme ve dil özellikleri için eklentiler henüz eklenmedi.
+- Codex ve Antigravity henüz panele bağlanmıyor.
+- Menüler İngilizce, Patchway panelleri Türkçedir.
+- Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
+- Görev kaydı her değişiklikte baştan okunur.
+
+## Kurulum
+
+### Gereksinimler
+
+| Araç | Not |
+|---|---|
+| Windows 11 | Diğer sürümler denenmedi |
+| [Node.js 24](https://nodejs.org/) | Claude Code hook betiği de Node.js ile çalışır |
+| Python 3 | Yerel modüllerin derlenmesi için |
+| [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/downloads/) | “Desktop development with C++” iş yükü |
+| Git | Depoyu indirmek için |
+| Bir kodlama ajanı | İsteğe bağlı; görev paneli için şimdilik [Claude Code](https://code.claude.com/docs/en/overview) |
+
+### Masaüstü uygulaması
+
+```powershell
+git clone https://github.com/fatihemreyuce/patchway.git
+cd patchway\desktop
+
+npm install
+node node_modules\electron\install.js   # Electron programını indirir
+npm run rebuild                         # yerel modülleri Electron için derler
+npm run build
+npm start -- "C:\yol\projen"            # klasör yolu isteğe bağlıdır
+```
+
+`npm install` sırasında bazı paketlerin kurulum betikleriyle ilgili uyarı görebilirsin. Kullandığın npm sürümü bu betikleri engellerse `npm approve-scripts --allow-scripts-pending` ile listeyi inceleyip onaylaman gerekir.
+
+### Tasarım prototipi
+
+Derleme araçları gerektirmez; yalnızca Node.js yeterlidir.
+
+```powershell
+cd patchway\ui
+npm install
+npm run dev
+```
+
+Ardından terminalde yazan adresi tarayıcıda aç.
+
+## İlk deneme
+
+`ornek/sepet`, **bilerek başarısız** bir testi olan küçük bir projedir.
+
+1. `desktop` klasöründe projeyi aç:
+   ```powershell
+   npm start -- "$((Resolve-Path ..\ornek\sepet).Path)"
+   ```
+2. Sağdaki **Görevler** panelinde **Claude Code'u bağla** düğmesine bas ve onayla.
+3. Alttaki PowerShell'de `npm test` çalıştır; testin başarısız olduğunu gör.
+4. `claude` yaz, gerekiyorsa giriş yap ve klasöre güven.
+5. Bir görev ver: `sepet testi kırılıyor, düzelt`
+6. Görevin panelde **Çalışıyor** durumundan **İnceleme bekliyor** durumuna geçmesini izle.
+7. `npm test` ile sonucu doğrula.
+
+Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
+
+## Gizlilik ve güvenlik
+
+**Claude Code'u bağla** onaylanmadan projene hiçbir dosya yazılmaz. Onaylanınca:
+
+| Dosya | İçerik |
+|---|---|
+| `.claude/settings.local.json` | Üç hook eklenir; mevcut ayarların korunur. Dosya okunamıyorsa değiştirilmez |
+| `.patchway/hook.mjs` | Olayları kaydeden küçük betik |
+| `.patchway/.gitignore` | Klasörün tamamını Git dışında tutar |
+| `.patchway/events.jsonl` | İlk olayla oluşur: görev metinleri, dosya yolları ve ajanın son yanıtı |
+
+- Kayıtlar **bilgisayarında kalır**; Patchway bunları bir yere göndermez.
+- Hook betiği **dosya içeriklerini kaydetmez**.
+- Görev metinlerine parola veya anahtar yazarsan bunlar da `events.jsonl` içinde kalır.
+- Ajanın kendi sağlayıcısına gönderdiği veriler o ajanın koşullarına tabidir.
+
+**Bağlantıyı kaldırmak için** `.claude/settings.local.json` içindeki `hook.mjs` geçen girdileri ve `.patchway` klasörünü sil, ardından ajanı yeniden başlat.
+
+## Mimari
+
+```text
+patchway/
+├── desktop/                    Masaüstü uygulaması
+│   ├── electron-app/           Theia bileşimi ve Electron ayarları
+│   ├── patchway-ext/           Patchway uzantısı
+│   │   └── src/
+│   │       ├── common/         Hook olayları ve ayar birleştirme kuralları (testli)
+│   │       └── browser/        Görevler paneli, tema, varsayılan yerleşim
+│   └── e2e/                    Gerçek uygulamada Playwright denemesi
+├── ui/                         React tasarım prototipi
+│   └── src/
+│       ├── state/              Görev ve dosya ağacı kuralları (testli)
+│       └── components/         Arayüz parçaları
+├── design/                     İlk HTML taslakları
+├── ornek/sepet/                Deneme projesi
+└── TDD.md                      Teknik tasarım dokümanı
+```
+
+| Katman | Teknoloji |
+|---|---|
+| Masaüstü | [Eclipse Theia](https://theia-ide.org/) 1.77, Electron 44, TypeScript |
+| Prototip | React 19, Vite, Radix, cmdk, sonner, Lucide |
+| Testler | Node.js test çalıştırıcısı, Vitest, Playwright |
+
+Prototipteki dosya ağacı, editör, terminal ve komut paleti masaüstüne yeniden yazılmayacak; Theia'nın kendi parçaları bu görünüme göre temalandırılacaktır. Görevler paneli ve inceleme akışı Patchway'e özgü uzantı olarak geliştirilir.
+
+## Geliştirme
+
+| Klasör | Komut | Ne yapar? |
+|---|---|---|
+| `desktop` | `npm test` | Uzantı kurallarını derleyip dener |
+| `desktop` | `npm run build` | Uzantıyı ve uygulamayı derler |
+| `desktop` | `npm run e2e` | Uygulamayı açıp dosya, terminal, bağlantı ve görev akışını dener |
+| `ui` | `npm test` | Görev ve dosya ağacı kurallarını dener |
+| `ui` | `npm run build` | Tür denetimi ve üretim derlemesi |
+
+`npm run e2e` pencereyi gerçekten açar; çalışırken klavye ve fareye dokunma. Claude Code'u çalıştırmaz.
+
+Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir.
+
+## Yol haritası
+
+| Aşama | Kapsam | Durum |
+|---|---|---|
+| **0. Teknik prototip** | Masaüstü kabuğu, gerçek dosya ve PowerShell, ajan bağlantısı denemesi | 🟡 Sürüyor: gerçek ajan doğrulaması ve performans ölçümleri açık |
+| **1. Projeler ve editör** | Dil özellikleri, proje araması, oturumu geri yükleme, tasarımın uygulanması | ⚪ Planlandı |
+| **2. Terminal ve kurulum** | Çoklu terminal profilleri, ilk Windows kurulum paketi | ⚪ Planlandı |
+| **3. Git ve test** | Git görünümü, test sonuçları, hata ayıklama | ⚪ Planlandı |
+| **4. İnceleme döngüsü** | Anlık görüntü, bölüm bölüm tut ve geri al, test karşılaştırması | ⚪ Planlandı |
+| **5. Daha fazla ajan** | Codex ve Antigravity bağlantısı | ⚪ Planlandı |
+| **Sonrası** | Panel içi sohbet, API ve yerel modeller, WSL/SSH, diğer işletim sistemleri | ⚪ Değerlendirilecek |
+
+> [!NOTE]
+> [`TDD.md`](TDD.md) başlangıç tasarımıdır. İlk sürümde panel içi AI sohbeti yerine terminaldeki ajanlarla çalışma kararı sonradan alındı ve belge henüz güncellenmedi. Çelişen yerlerde bu README güncel yönü gösterir.
+
+## Katkı
+
+Proje tek kişilik bir öğrenme ve merak projesi olarak başladı. Fikirler ve hata bildirimleri için [issue açabilirsin](https://github.com/fatihemreyuce/patchway/issues). Büyük bir değişiklik göndermeden önce konuyu bir issue'da konuşmak iyi olur.
+
+## Lisans
+
+Patchway'in kaynak kodu [Apache License 2.0](LICENSE) ile lisanslanmıştır. Eclipse Theia, Electron ve diğer bağımlılıklar kendi lisanslarına tabidir.
+
+Patchway bağımsız bir projedir; Anthropic, OpenAI, Google veya JetBrains ile bağlantılı değildir ve onlar tarafından onaylanmamıştır. Ürün adları ve markalar sahiplerine aittir.
