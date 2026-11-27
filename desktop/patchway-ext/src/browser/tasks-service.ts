@@ -3,7 +3,7 @@ import URI from '@theia/core/lib/common/uri';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
-import { Task, tasksFromLog } from '../common/events.js';
+import { MANUAL_SESSION, Task, tasksFromLog } from '../common/events.js';
 import { HOOK_SCRIPT } from '../common/hook-script.js';
 import { addPatchwayHooks, patchwayHookStatus } from '../common/hook-settings.js';
 import { Review, ReviewService } from './review-service.js';
@@ -14,8 +14,11 @@ export type TasksState =
     | { kind: 'loading' }
     | { kind: 'no-folder' }
     | { kind: 'disconnected' }
-    /** `outdated`: projedeki ayar veya betik eski bir Patchway sürümünden kalma. */
-    | { kind: 'connected'; tasks: Task[]; reviews: Record<string, Review>; outdated: boolean };
+    /**
+     * Görev kaydı olan veya Claude Code'a bağlı proje. `claude`: hook'lar kurulu.
+     * `outdated`: projedeki ayar veya betik eski bir Patchway sürümünden kalma.
+     */
+    | { kind: 'connected'; tasks: Task[]; reviews: Record<string, Review>; claude: boolean; outdated: boolean };
 
 @injectable()
 export class TasksService {
@@ -28,6 +31,29 @@ export class TasksService {
 
     /** İlk dosya kopyaları arka planda hazırlanıyor. */
     preparing = false;
+    /** Elle başlatma veya bitirme sırasında kopya alınıyor. */
+    marking = false;
+
+    /** Sınırı kullanıcının verdiği, henüz bitmemiş görev. */
+    get manualTask(): Task | undefined {
+        return this.state.kind === 'connected'
+            ? this.state.tasks.find(task => task.sessionId === MANUAL_SESSION && task.status === 'running') : undefined;
+    }
+
+    async mark(action: 'start' | 'stop', title = ''): Promise<void> {
+        if (!this.root || this.marking) {
+            return;
+        }
+        this.marking = true;
+        this.changed.fire();
+        try {
+            await this.maintenance.manual(this.root.path.fsPath(), action, title);
+            await this.watch();
+        } finally {
+            this.marking = false;
+            await this.refresh();
+        }
+    }
 
     protected readonly changed = new Emitter<void>();
     readonly onDidChange = this.changed.event;
@@ -107,16 +133,19 @@ export class TasksService {
 
     protected async read(): Promise<TasksState> {
         const status = patchwayHookStatus(await this.text(this.settings));
-        if (status === 'none') {
+        const log = await this.text(this.log);
+        const claude = status !== 'none';
+        if (!claude && log === undefined) {
             return { kind: 'disconnected' };
         }
-        const script = (await this.text(this.script))?.replace(/\r\n/g, '\n');
-        const tasks = tasksFromLog(await this.text(this.log) ?? '');
+        const script = claude ? (await this.text(this.script))?.replace(/\r\n/g, '\n') : undefined;
+        const tasks = tasksFromLog(log ?? '');
         return {
             kind: 'connected',
             tasks,
             reviews: await this.review.reviews(this.root!, tasks),
-            outdated: status === 'outdated' || script !== HOOK_SCRIPT,
+            claude,
+            outdated: claude && (status === 'outdated' || script !== HOOK_SCRIPT),
         };
     }
 

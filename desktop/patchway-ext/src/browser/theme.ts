@@ -3,19 +3,25 @@ interface Palette {
     editor: string; panel: string; raised: string; line: string; text: string; dim: string; faint: string;
     accent: string; fill: string; select: string; hover: string; add: string; del: string; green: string; red: string;
     keyword: string; string: string; number: string; call: string; type: string; comment: string;
+    /** Terminal renkleri; `TERMINAL_COLORS` sırasıyla. */
+    ansi: string[];
 }
+
+const TERMINAL_COLORS = ['Black', 'Red', 'Green', 'Yellow', 'Blue', 'Magenta', 'Cyan', 'White', 'BrightBlack', 'BrightRed', 'BrightGreen', 'BrightYellow', 'BrightBlue', 'BrightMagenta', 'BrightCyan', 'BrightWhite'];
 
 const DARK: Palette = {
     editor: '#1e1f22', panel: '#2b2d30', raised: '#35373b', line: '#393b40', text: '#dfe1e5', dim: '#a0a4ad', faint: '#8b9098',
     accent: '#7aa9ff', fill: '#3566d0', select: '#2e436e', hover: '#35373b', add: '#243a2b', del: '#42292b',
     green: '#6cc47a', red: '#f07b7b',
     keyword: '#d89a7a', string: '#7fbf88', number: '#5fd0da', call: '#8ac4ff', type: '#c3a6ff', comment: '#8b9098',
+    ansi: ['#43454a', '#f07b7b', '#6cc47a', '#e0b65c', '#6ea2f5', '#c3a6ff', '#5fd0da', '#c9ccd3', '#8b9098', '#ff9a9a', '#8fdc9b', '#f2cd7d', '#96bdff', '#d7c2ff', '#86e4ec', '#f2f3f5'],
 };
 const LIGHT: Palette = {
     editor: '#ffffff', panel: '#f7f8fa', raised: '#ffffff', line: '#e4e5ea', text: '#1e1f22', dim: '#5a5e6b', faint: '#6a6e7a',
     accent: '#2557c4', fill: '#2f66d9', select: '#d4e2ff', hover: '#ebecf0', add: '#e4f5e5', del: '#fdebea',
     green: '#1e7a2e', red: '#b3261e',
     keyword: '#0033b3', string: '#067d17', number: '#1750eb', call: '#00627a', type: '#6f3dad', comment: '#6a6e7a',
+    ansi: ['#1e1f22', '#b3261e', '#1e7a2e', '#8a5a00', '#2557c4', '#7a3fb0', '#00707c', '#5a5e6b', '#6a6e7a', '#c9362d', '#25883a', '#9c6a00', '#2f66d9', '#8c4fc4', '#00808d', '#3a3d45'],
 };
 
 function theme(id: string, label: string, type: 'dark' | 'light', p: Palette) {
@@ -49,6 +55,7 @@ function theme(id: string, label: string, type: 'dark' | 'light', p: Palette) {
                 'panel.background': p.editor, 'panel.border': p.line, 'panelTitle.activeForeground': p.text,
                 'panelTitle.inactiveForeground': p.dim, 'panelTitle.activeBorder': p.accent,
                 'terminal.background': p.editor, 'terminal.foreground': p.text, 'terminalCursor.foreground': p.text,
+                ...Object.fromEntries(TERMINAL_COLORS.map((color, i) => [`terminal.ansi${color}`, p.ansi[i]])),
                 'statusBar.background': p.panel, 'statusBar.foreground': p.dim, 'statusBar.border': p.line,
                 'statusBar.noFolderBackground': p.panel,
                 'button.background': p.fill, 'button.foreground': '#ffffff', 'button.hoverBackground': p.fill,

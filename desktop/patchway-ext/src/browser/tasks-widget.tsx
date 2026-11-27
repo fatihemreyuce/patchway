@@ -5,6 +5,7 @@ import { inject, injectable, postConstruct } from '@theia/core/shared/inversify'
 import * as React from '@theia/core/shared/react';
 import { Task, TaskStatus } from '../common/events.js';
 import { Hunk } from '../common/hunks.js';
+import { ManualTask } from './manual-task.js';
 import { ReviewActions } from './review-actions.js';
 import { Review, ReviewedFile, ReviewService } from './review-service.js';
 import { TasksService } from './tasks-service.js';
@@ -32,6 +33,7 @@ export class TasksWidget extends ReactWidget {
     @inject(ReviewService) protected readonly review: ReviewService;
     @inject(ReviewActions) protected readonly actions: ReviewActions;
     @inject(TestService) protected readonly tests: TestService;
+    @inject(ManualTask) protected readonly manual: ManualTask;
 
     /** Kullanıcı seçim yapmadıysa en yeni görev açıktır. */
     protected chosen: string | undefined;
@@ -90,8 +92,9 @@ export class TasksWidget extends ReactWidget {
         }
         if (state.kind === 'disconnected') {
             return <div className="pw-empty">
-                <p>Ajanın değiştirdiklerini incelemek ve geri alabilmek için bu projeyi bağla.</p>
+                <p>Ajanın değiştirdiklerini incelemek ve geri alabilmek için Claude Code’u bağla; diğer ajanlarda görevi kendin başlat.</p>
                 <button className="theia-button" onClick={this.connect}>Claude Code’u bağla</button>
+                {this.renderManual()}
             </div>;
         }
         const open = this.chosen ?? state.tasks[0]?.id;
@@ -100,11 +103,25 @@ export class TasksWidget extends ReactWidget {
                 <p>Bu projedeki bağlantı eski. Bazı değişiklikler görünmeyebilir.</p>
                 <button className="theia-button" onClick={this.connect}>Bağlantıyı güncelle</button>
             </div>}
+            <div className="pw-start">
+                {this.renderManual()}
+                {!state.claude && <button className="pw-link" onClick={this.connect}>Claude Code’u bağla</button>}
+            </div>
             {this.tasks.preparing && <p className="pw-empty" role="status">Dosyaların ilk kopyası hazırlanıyor…</p>}
             {state.tasks.length
                 ? <ol className="pw-list">{state.tasks.map(task => this.renderTask(task, state.reviews[task.id], task.id === open))}</ol>
-                : <p className="pw-empty">Bağlı. Sağda bir ajan başlatıp görev ver.</p>}
+                : <p className="pw-empty">Henüz görev yok. Sağda bir ajan başlatıp görev ver.</p>}
         </React.Fragment>;
+    }
+
+    /** Hook'u olmayan ajanlar için görev sınırı düğmesi. */
+    protected renderManual(): React.ReactNode {
+        const running = !!this.tasks.manualTask;
+        const busy = this.tasks.marking;
+        return <button className={`theia-button pw-manual ${running ? '' : 'secondary'}`} disabled={busy} onClick={this.manual.toggle}>
+            <span className={`codicon codicon-${running ? 'debug-stop' : 'record'}`} aria-hidden="true" />
+            {busy ? 'Kopya alınıyor…' : running ? 'Görevi bitir' : 'Görevi başlat'}
+        </button>;
     }
 
     protected renderTask(task: Task, review: Review | undefined, open: boolean): React.ReactNode {

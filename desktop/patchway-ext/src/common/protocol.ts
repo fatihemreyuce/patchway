@@ -13,4 +13,8 @@ export const Maintenance = Symbol('PatchwayMaintenance');
 export interface Maintenance {
     /** İlk dosya kopyalarını hazırlar ve eski görüntüleri temizler. @param root projenin dosya yolu */
     prepare(root: string): Promise<void>;
+    /** Elle görev sınırı: proje dosyalarının kopyasını alıp görevi başlatır veya bitirir. */
+    manual(root: string, action: 'start' | 'stop', title: string): Promise<void>;
+    /** Bu bilgisayarda PATH içinde bulunan komutlar ve yolları. */
+    commands(names: string[]): Promise<Record<string, string>>;
 }

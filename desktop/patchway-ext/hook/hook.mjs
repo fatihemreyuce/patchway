@@ -1,5 +1,6 @@
 // Patchway: Claude Code olaylarını events.jsonl dosyasına ekler ve görev başında/sonunda
 // proje dosyalarının anlık görüntüsünü alır. Hiçbir şey yazdırmaz, ajanı engellemez.
+// Hook'u olmayan ajanlar için görev sınırı uygulamadan elle de verilebilir.
 import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import {
@@ -12,11 +13,15 @@ import { fileURLToPath } from 'node:url';
 // `--warm <proje>`: uygulama ilk kopyayı arka planda hazırlar ve eskileri temizler.
 const warmIndex = process.argv.indexOf('--warm');
 const warm = warmIndex >= 0;
-const store = warm ? join(process.argv[warmIndex + 1], '.patchway') : dirname(fileURLToPath(import.meta.url));
+// `--manual <proje> <start|stop> [başlık]`
+const manualIndex = process.argv.indexOf('--manual');
+const manual = manualIndex >= 0;
+const given = warm ? process.argv[warmIndex + 1] : manual ? process.argv[manualIndex + 1] : undefined;
+const store = given ? join(given, '.patchway') : dirname(fileURLToPath(import.meta.url));
 const root = dirname(store);
 const MAX_FILE = 5 * 1024 * 1024;
 /** Hook'ta Claude Code'un zaman aşımından (30 sn) önce vazgeçilir; ön hazırlık bekletmez. */
-const BUDGET = warm ? 10 * 60 * 1000 : 25000;
+const BUDGET = warm || manual ? 10 * 60 * 1000 : 25000;
 /** Yaklaşık son 30 görevin görüntüsü saklanır. */
 const KEEP_SNAPSHOTS = 60;
 /** Yeni kopyalar ve geri alma yedekleri en az bu kadar durur. */
@@ -190,35 +195,57 @@ const attempt = run => {
     }
 };
 
+/** Olayı kaydeder; görev başında ve sonunda görüntü alır. */
+function record(input) {
+    const { hook_event_name, session_id, prompt, tool_name, tool_input, last_assistant_message } = input;
+    const cut = (value, length) => typeof value === 'string' ? value.slice(0, length) : undefined;
+    // Olay kaydına dosya içerikleri ve komut çıktıları yazılmaz.
+    const event = {
+        at: new Date().toISOString(), hook_event_name, session_id, prompt, tool_name,
+        tool_input: tool_input && {
+            file_path: tool_input.file_path,
+            command: cut(tool_input.command, 300),
+            description: cut(tool_input.description, 200),
+        },
+        last_assistant_message,
+    };
+    if (hook_event_name === 'UserPromptSubmit' || hook_event_name === 'Stop') {
+        event.snapshot = attempt(() => whileBusy(takeSnapshot)) ?? null;
+    } else if (tool_name === 'Edit' || tool_name === 'Write') {
+        event.file_hash = attempt(() => hashOf(readFileSync(resolve(root, tool_input.file_path))));
+    }
+    // Elle verilen sınırda görüntü alınamadıysa görev yarım kaydedilmez; kullanıcıya hata döner.
+    if (manual && !event.snapshot) {
+        throw new Error('Proje dosyalarının kopyası alınamadı.');
+    }
+    appendFileSync(join(store, 'events.jsonl'), JSON.stringify(event) + '\n');
+}
+
 function handleEvent() {
     const chunks = [];
     process.stdin.on('data', chunk => chunks.push(chunk));
     process.stdin.on('end', () => {
-        attempt(() => {
-            const input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-            const { hook_event_name, session_id, prompt, tool_name, tool_input, last_assistant_message } = input;
-            const cut = (value, length) => typeof value === 'string' ? value.slice(0, length) : undefined;
-            // Olay kaydına dosya içerikleri ve komut çıktıları yazılmaz.
-            const event = {
-                at: new Date().toISOString(), hook_event_name, session_id, prompt, tool_name,
-                tool_input: tool_input && {
-                    file_path: tool_input.file_path,
-                    command: cut(tool_input.command, 300),
-                    description: cut(tool_input.description, 200),
-                },
-                last_assistant_message,
-            };
-            if (hook_event_name === 'UserPromptSubmit' || hook_event_name === 'Stop') {
-                event.snapshot = attempt(() => whileBusy(takeSnapshot)) ?? null;
-            } else if (tool_name === 'Edit' || tool_name === 'Write') {
-                event.file_hash = attempt(() => hashOf(readFileSync(resolve(root, tool_input.file_path))));
-            }
-            appendFileSync(join(store, 'events.jsonl'), JSON.stringify(event) + '\n');
-        });
+        attempt(() => record(JSON.parse(Buffer.concat(chunks).toString('utf8'))));
     });
 }
 
-if (!warm) {
+function handleManual() {
+    const [action, title] = process.argv.slice(manualIndex + 2);
+    const name = { start: 'UserPromptSubmit', stop: 'Stop' }[action];
+    if (!name || !existsSync(root)) {
+        throw new Error('Geçersiz istek.');
+    }
+    mkdirSync(store, { recursive: true });
+    const ignore = join(store, '.gitignore');
+    if (!existsSync(ignore)) {
+        writeFileSync(ignore, '*\n');
+    }
+    record({ hook_event_name: name, session_id: 'patchway-manual', prompt: title || 'Elle görev' });
+}
+
+if (manual) {
+    handleManual();
+} else if (!warm) {
     handleEvent();
 } else if (existsSync(store)) {
     attempt(() => whileBusy(() => takeSnapshot(false)));

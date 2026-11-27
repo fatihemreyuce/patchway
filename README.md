@@ -56,9 +56,11 @@ flowchart LR
 |---|---|
 | **Sol** | Proje ağacı; altında **Değişiklikler**: ajanın değiştirdiği dosyalar, Tut / Geri al ve testin önce / sonra sonucu |
 | **Orta** | Editör; karar bekleyen her bölümün üstünde eski satırlar ve **Geri al / Tut** |
-| **Sağ** | Tam boy **ajan terminali**: Claude Code, Codex ve Antigravity logolu başlatma listesi ve sekmeleri |
-| **Üst** | Test komutu, son sonuç, çalıştır düğmesi ve koyu / açık tema düğmesi |
+| **Sağ** | Tam boy **ajan terminali**: arama kutusu, kurulu ajanlar ve kendi komutların; katlı **Diğer ajanlar** altında Kimi, Grok, OpenCode, Hermes, Cursor, Qwen, Cline ve daha fazlası (kurulum komutunu terminale yazar) |
+| **Üst** | Test komutu, son sonuç, çalıştır düğmesi ve **Açık / Koyu** tema anahtarı |
 | **Alt** | PowerShell ve sorunlar; kapalı başlar (`Ctrl+J`) |
+
+Açık klasör yokken yalnızca **başlangıç ekranı** görünür: klasör aç, yeni proje oluştur veya son projelerden birine dön.
 
 ## Güncel durum
 
@@ -78,6 +80,8 @@ Depoda iki ayrı uygulama vardır:
 - Sağda ajan terminali olan varsayılan yerleşim; koyu ve açık Patchway teması
 - Onayınla projeye Claude Code bağlantısı kurma
 - Ajan bitince bildirim ve durum çubuğunda karar bekleyen dosya sayısı
+- Sade terminal; editörde `Alt+A` veya sağ tık **Ajana gönder** ile dosya ve satır başvurusu; sekmede çalışıyor / durdu noktası (terminal çıktısından tahmin)
+- Hook’u olmayan ajanlarda **Görevi başlat / Görevi bitir** ile aynı inceleme; görev sırasında senin yaptığın değişiklikler de listeye girer
 - VS Code'un yerleşik dil eklentileriyle kod renklendirme; TypeScript/JavaScript için hata gösterme, tamamlama ve tanıma gitme
 - Test komutunu bir kez tanımlayıp panelden çalıştırma veya iptal etme; görev kartında **önce / sonra** sonucu ve çıktısı
 - Eski bir bağlantıyı onayınla güncelleme

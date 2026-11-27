@@ -12,12 +12,15 @@ import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-servi
 import { ShellTerminalProfile } from '@theia/terminal/lib/browser/shell-terminal-profile';
 import { ContributedTerminalProfileStore, TerminalProfileService, TerminalProfileStore } from '@theia/terminal/lib/browser/terminal-profile-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
+import { MANUAL_SESSION } from '../common/events.js';
 import { AgentPanel } from './agent-panel.js';
+import { POWERSHELL } from './powershell.js';
 import { ExplorerContribution } from './explorer/explorer-contribution.js';
 import { RunBar, TOGGLE_THEME } from './run-bar.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 import { DARK_THEME, LIGHT_THEME } from './theme.js';
+import { WelcomeWidget } from './welcome-widget.js';
 
 /** Varsayılan yerleşim değiştiğinde artırılır; kayıtlı eski yerleşim bir kez yenilenir. */
 const LAYOUT = 2;
@@ -60,10 +63,16 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         await this.applyTheme();
         await this.preferPowerShell();
         await this.showIndentGuides();
+        await this.styleTerminal();
 
         const runBar = await this.widgets.getOrCreateWidget(RunBar.ID);
         await app.shell.addWidget(runBar, { area: 'top', rank: 900 });
 
+        await this.workspace.ready;
+        if (!this.workspace.opened) {
+            await this.welcome(app);
+            return;
+        }
         const fresh = await this.storage.getData<number>('patchway.layout') !== LAYOUT;
         await this.arrange(app, fresh);
         if (fresh) {
@@ -71,6 +80,18 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         }
         this.tasks.onDidChange(() => this.report());
         this.report();
+    }
+
+    /** Klasör yokken yan paneller kapanır ve ortada başlangıç ekranı durur. */
+    protected async welcome(app: FrontendApplication): Promise<void> {
+        const widget = await this.widgets.getOrCreateWidget(WelcomeWidget.ID);
+        if (!widget.isAttached) {
+            await app.shell.addWidget(widget, { area: 'main' });
+        }
+        for (const area of ['left', 'right', 'bottom'] as const) {
+            await app.shell.collapsePanel(area);
+        }
+        await app.shell.activateWidget(WelcomeWidget.ID);
     }
 
     /** Solda proje ve altında değişiklikler, sağda ajan terminali. */
@@ -91,8 +112,10 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         }
         await app.shell.revealWidget(FILE_NAVIGATOR_ID);
         await app.shell.revealWidget(AgentPanel.ID);
-        app.shell.resize(280, 'left');
-        app.shell.resize(Math.max(420, Math.round(window.innerWidth * 0.34)), 'right');
+        // Dar pencerede editöre yer kalsın diye yan paneller de daralır.
+        const share = (ratio: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, window.innerWidth * ratio)));
+        app.shell.resize(share(0.2, 220, 280), 'left');
+        app.shell.resize(share(0.32, 340, 600), 'right');
         await this.openPowerShell();
         await app.shell.collapsePanel('bottom');
     }
@@ -113,7 +136,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
             for (const task of finished.filter(candidate => !this.known!.has(candidate.id))) {
                 const count = state.reviews[task.id].files.length;
                 if (count) {
-                    this.messages.info(`Ajan bitirdi: ${count} dosya değişti.`, 'İncele')
+                    this.messages.info(`${task.sessionId === MANUAL_SESSION ? 'Görev bitti' : 'Ajan bitirdi'}: ${count} dosya değişti.`, 'İncele')
                         .then(action => action && this.app.shell.revealWidget(TasksWidget.ID));
                 }
             }
@@ -146,7 +169,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         }
         const id = 'Patchway PowerShell';
         this.profileStore.registerTerminalProfile(id, new ShellTerminalProfile(this.terminals, {
-            shellPath: 'powershell.exe', title: 'PowerShell', useServerTitle: false,
+            ...POWERSHELL, title: 'PowerShell',
         }));
         this.profiles.setDefaultProfile(id);
     }
@@ -159,12 +182,27 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         }
     }
 
+    /** Terminal yazısı ferah ve okunur başlar; kullanıcının ayarı korunur. */
+    protected async styleTerminal(): Promise<void> {
+        const defaults: [string, string | number][] = [
+            ['terminal.integrated.fontFamily', "'Cascadia Mono', 'JetBrains Mono', Consolas, monospace"],
+            ['terminal.integrated.fontSize', 13],
+            ['terminal.integrated.lineHeight', 1.2],
+        ];
+        for (const [key, value] of defaults) {
+            const chosen = this.preferences.inspect(key);
+            if (!chosen?.globalValue && !chosen?.workspaceValue) {
+                await this.preferences.set(key, value, PreferenceScope.User);
+            }
+        }
+    }
+
     /** Alt panelde Terminal modülünün açtığı ilk kabuk yerine PowerShell koyar. */
     protected async openPowerShell(): Promise<void> {
         const initial = this.terminals.all.filter(widget => this.app.shell.getAreaFor(widget) === 'bottom');
         const [root] = await this.workspace.roots;
         const terminal = await this.terminals.newTerminal({
-            title: 'PowerShell', useServerTitle: false, shellPath: 'powershell.exe', cwd: root?.resource.toString(),
+            ...POWERSHELL, title: 'PowerShell', cwd: root?.resource.toString(),
         });
         await terminal.start();
         await this.terminals.open(terminal, { widgetOptions: { area: 'bottom' }, mode: 'reveal' });

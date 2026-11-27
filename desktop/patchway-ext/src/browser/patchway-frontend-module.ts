@@ -13,6 +13,9 @@ import { MonacoThemingService } from '@theia/monaco/lib/browser/monaco-theming-s
 import { ThemeServiceWithDB } from '@theia/monaco/lib/browser/monaco-indexed-db';
 import { PatchwayThemeService, PatchwayThemingService } from './theming-service.js';
 import { AgentPanel } from './agent-panel.js';
+import { ManualTask } from './manual-task.js';
+import { SendToAgent } from './send-to-agent.js';
+import { WelcomeWidget } from './welcome-widget.js';
 import { InlineReview } from './inline-review.js';
 import { ReviewActions } from './review-actions.js';
 import { RunBar } from './run-bar.js';
@@ -35,12 +38,17 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(TasksService).toSelf().inSingletonScope();
     rebind(MonacoThemingService).to(PatchwayThemingService).inSingletonScope();
     rebind(ThemeServiceWithDB).to(PatchwayThemeService).inSingletonScope();
+    bind(ManualTask).toSelf().inSingletonScope();
+    bind(SendToAgent).toSelf().inSingletonScope();
+    for (const service of [CommandContribution, MenuContribution, KeybindingContribution]) {
+        bind(service).toService(SendToAgent);
+    }
     bind(ReviewActions).toSelf().inSingletonScope();
-    for (const widget of [TasksWidget, AgentPanel, RunBar]) {
+    for (const widget of [TasksWidget, AgentPanel, RunBar, WelcomeWidget]) {
         bind(widget).toSelf();
         bind(WidgetFactory).toDynamicValue(context => ({
             id: widget.ID,
-            createWidget: () => context.container.get<TasksWidget | AgentPanel | RunBar>(widget),
+            createWidget: () => context.container.get<TasksWidget | AgentPanel | RunBar | WelcomeWidget>(widget),
         })).inSingletonScope();
     }
     bind(InlineReview).toSelf().inSingletonScope();

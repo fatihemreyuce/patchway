@@ -5,7 +5,9 @@
 `desktop/patchway-ext/src/browser/style/agent-logos.css` içindeki çizimler
 [@lobehub/icons-static-svg](https://github.com/lobehub/lobe-icons) 1.106.0 paketinden alındı.
 
-Claude, Codex ve Antigravity adları ile logoları sahiplerinin (Anthropic, OpenAI, Google) ticari
+Burada gösterilen ajanların (Claude Code, Codex, Antigravity, Grok Build, OpenCode, Kimi Code,
+Hermes Agent, Cursor, GitHub Copilot, Qwen Code, Amp, Goose, Gemini CLI, Cline, Kilo Code,
+Kiro, Junie, Qoder, CodeBuddy, Pi, OpenClaw, Factory Droid, Crush, Auggie) adları ve logoları sahiplerinin ticari
 markalarıdır. Patchway bunları yalnızca ilgili aracı belirtmek için kullanır; bu şirketlerle bir
 bağlantısı veya onayı yoktur. Apache-2.0 lisansı bu markalar için hak vermez.
 

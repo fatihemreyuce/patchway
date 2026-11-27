@@ -15,7 +15,8 @@ const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([n
 export async function startApp(temp) {
     const app = await electron.launch({
         executablePath: join(root, 'node_modules/electron/dist/electron.exe'),
-        args: [`--user-data-dir=${join(temp, 'userdata')}`, join(root, 'electron-app')],
+        // Ekran ölçeği denemeyi etkilemesin.
+        args: [`--user-data-dir=${join(temp, 'userdata')}`, '--force-device-scale-factor=1', join(root, 'electron-app')],
         env: { ...cleanEnv(), THEIA_CONFIG_DIR: join(temp, 'config') },
     });
     const page = await app.firstWindow();

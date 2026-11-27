@@ -4,6 +4,10 @@
 .pw-empty p { margin: 0 0 10px; }
 .pw-empty .theia-button, .pw-all .theia-button, .pw-tests .theia-button { margin: 0; }
 .pw-outdated { border-bottom: 1px solid var(--pw-line); }
+.pw-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--pw-line); }
+.pw-empty .theia-button.pw-manual, .pw-start .theia-button { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
+.pw-empty > .pw-manual { margin: 8px 0 0 !important; }
+.pw-start .pw-link { padding: 0; border: 0; background: none; color: var(--pw-accent); font: inherit; cursor: pointer; }
 .pw-list, .pw-changes ul, .pw-hunks { list-style: none; margin: 0; padding: 0; }
 .pw-task { padding: 4px 0 8px; border-bottom: 1px solid var(--pw-line); }
 .pw-summary { display: flex; align-items: center; gap: 4px; width: 100%; height: 24px; padding: 0 8px; border: 0; background: none; color: var(--theia-foreground); font: inherit; text-align: left; cursor: pointer; }
@@ -41,7 +45,8 @@
 .pw-hunks code[data-sign='−'] { background: var(--pw-del); }
 .pw-hunks code[data-sign='+'] { background: var(--pw-add); }
 .pw-hunks > li[data-decision='reverted'] code[data-sign='+'] { opacity: .45; text-decoration: line-through; }
-.pw-all { display: flex; gap: 6px; padding: 8px 12px 0; }
+.pw-all { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+.pw-all .theia-button { white-space: nowrap; }
 .pw-note { margin: 2px 0 0; padding: 0 12px; font-size: 11.5px; color: var(--pw-dim); }
 
 /* Test sonuçları. */
@@ -73,35 +78,111 @@ div.pw-result { cursor: default; }
 #patchway-run .pw-result pre { position: absolute; top: 30px; right: 0; width: 520px; max-height: 360px; border: 1px solid var(--pw-line); border-radius: 6px; box-shadow: 0 10px 30px #0006; }
 
 /* Sağdaki ajan terminali. */
-.pw-agents { display: flex; flex-direction: column; background: var(--theia-terminal-background); }
+.pw-agents { min-width: 300px; container-type: inline-size; display: flex; flex-direction: column; background: var(--theia-terminal-background); }
 .pw-agents button { border: 0; background: none; color: var(--pw-dim); font: inherit; font-size: 12.5px; cursor: pointer; }
 .pw-agents button:hover { color: var(--theia-foreground); background: var(--pw-hover); }
 .pw-agents button:focus-visible { outline: 1px solid var(--pw-accent); outline-offset: -1px; }
 .pw-agent-bar { display: flex; flex: none; align-items: stretch; justify-content: space-between; gap: 8px; height: 36px; border-bottom: 1px solid var(--pw-line); background: var(--theia-sideBar-background); }
 .pw-agent-tabs { display: flex; min-width: 0; overflow-x: auto; }
-.pw-agent-tab { display: flex; align-items: center; border-right: 1px solid var(--pw-line); }
+.pw-agent-tab { display: flex; flex: 0 1 auto; align-items: center; min-width: 64px; border-right: 1px solid var(--pw-line); }
+.pw-agent-tab button:first-child { overflow: hidden; text-overflow: ellipsis; }
 .pw-agent-tab button:first-child { display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 4px 0 12px; white-space: nowrap; }
 .pw-agent-tab button:last-child { display: flex; margin-right: 6px; padding: 2px; border-radius: 4px; }
 .pw-agent-tab button:last-child .codicon { font-size: 14px; }
 .pw-agent-tab[data-active] { background: var(--theia-terminal-background); box-shadow: inset 0 -2px var(--pw-accent); }
 .pw-agent-tab[data-active] button { color: var(--theia-foreground); }
-.pw-agent-start { display: flex; flex: none; align-items: center; gap: 2px; margin-left: auto; padding-right: 6px; }
-.pw-agent-start button { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 6px; }
-.pw-agents > .terminal-container { flex: 1; min-height: 0; padding: 6px 0 0 10px; }
+.pw-agents .pw-agent-add { display: flex; flex: none; align-items: center; justify-content: center; width: 28px; height: 28px; margin: auto 6px auto 0; border-radius: 6px; }
+.pw-agents > .terminal-container { flex: 1; min-height: 0; padding: 12px 4px 4px 16px; }
+#theia-bottom-content-panel .terminal-container { padding: 8px 4px 0 14px; }
+/* Ajan durumu: mavi nokta çalışıyor, sarı nokta bakılmayı bekliyor. */
+.pw-agent-tab[data-state='busy'] button:first-child::after, .pw-agent-tab[data-state='waiting'] button:first-child::after { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--pw-accent); animation: pw-pulse 1.4s ease-in-out infinite; }
+.pw-agent-tab[data-state='waiting'] button:first-child::after { background: var(--pw-warn); animation: none; }
+@keyframes pw-pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .pw-agent-tab button:first-child::after { animation: none !important; } }
 .pw-agent-empty { display: flex; flex: 1; min-height: 0; overflow: auto; padding: 24px 20px; }
-.pw-agent-chooser { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 360px; margin: auto; }
-.pw-agent-chooser h3 { margin: 0; font-size: 15px; font-weight: 600; color: var(--theia-foreground); }
-.pw-agent-chooser ul { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--pw-line); border-radius: 10px; list-style: none; }
-.pw-agent-chooser li + li { border-top: 1px solid var(--pw-line); }
-.pw-agent-chooser li button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 14px; text-align: left; }
-.pw-agent-chooser .pw-logo { width: 28px; height: 28px; }
-.pw-agent-chooser li span { display: grid; flex: 1; min-width: 0; gap: 2px; }
-.pw-agent-chooser b { font-size: 13px; font-weight: 600; color: var(--theia-foreground); }
-.pw-agent-chooser small { font-size: 11.5px; line-height: 1.4; }
-.pw-agent-chooser code { flex: none; padding: 0; background: none; color: var(--pw-dim); font: 11.5px var(--theia-code-font-family); }
-.pw-agents .pw-agent-shell { display: flex; align-items: center; gap: 8px; align-self: flex-start; padding: 6px 8px; border-radius: 6px; }
-.pw-agent-chooser p { margin: 0; font-size: 11.5px; color: var(--pw-dim); }
+.pw-agent-chooser { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 360px; height: max-content; margin: 0 auto; padding-top: 8vh; }
+.pw-agent-search { box-sizing: border-box; width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--pw-line); border-radius: 10px; outline: none; background: var(--theia-sideBar-background); color: var(--theia-foreground); font: inherit; font-size: 13px; }
+.pw-agent-search:focus { border-color: var(--pw-accent); }
+.pw-agent-search::placeholder { color: var(--pw-dim); }
+.pw-agent-list { margin: 0; padding: 0; list-style: none; }
+.pw-agent-list li { position: relative; }
+.pw-agents .pw-agent-row, .pw-agents .pw-agent-toggle { display: flex; align-items: center; gap: 12px; width: 100%; height: 36px; padding: 0 10px; border-radius: 8px; text-align: left; }
+.pw-agents .pw-agent-row { color: var(--theia-foreground); font-size: 13px; }
+.pw-agents .pw-agent-row:focus-visible, .pw-agents .pw-agent-toggle:focus-visible { background: var(--pw-hover); outline: 1px solid var(--pw-accent); }
+.pw-agent-row .pw-logo, .pw-agent-row .pw-monogram, .pw-agent-row > .codicon { flex: none; width: 18px; height: 18px; }
+.pw-agent-row > .codicon { font-size: 16px; text-align: center; color: var(--pw-dim); }
+.pw-agent-row > span:not(.codicon) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-agent-row code { max-width: 40%; overflow: hidden; padding: 0; background: none; color: var(--pw-dim); font: 11.5px var(--theia-code-font-family); text-overflow: ellipsis; white-space: nowrap; opacity: 0; }
+.pw-agent-row:hover code, .pw-agent-row:focus-visible code { opacity: 1; }
+.pw-agents .pw-agent-more .pw-agent-row { color: var(--pw-dim); }
+.pw-agents .pw-agent-more .pw-agent-row:hover { color: var(--theia-foreground); }
+.pw-agent-more .pw-agent-row code { font-family: inherit; color: var(--pw-accent); }
+.pw-monogram { display: flex; align-items: center; justify-content: center; border-radius: 5px; background: var(--pw-line); color: var(--theia-foreground); font-size: 10.5px; font-style: normal; font-weight: 700; }
+.pw-agents .pw-agent-toggle { margin-top: 6px; }
+.pw-agent-toggle > .codicon { width: 18px; text-align: center; }
+.pw-agent-toggle > span:not(.codicon):not(.pw-agent-stack) { flex: 1; }
+.pw-agent-stack { display: flex; gap: 8px; }
+.pw-agent-stack .pw-logo, .pw-agent-stack .pw-monogram { width: 14px; height: 14px; opacity: .7; }
+.pw-agent-toggle small { font-size: 11.5px; }
+.pw-agents .pw-agent-remove { position: absolute; top: 8px; right: 6px; display: flex; padding: 2px; border-radius: 5px; background: var(--theia-sideBar-background); opacity: 0; }
+.pw-agent-list li:hover .pw-agent-remove, .pw-agent-list li:focus-within .pw-agent-remove { opacity: 1; }
+.pw-agent-list li:has(.pw-agent-remove) .pw-agent-row { padding-right: 34px; }
+.pw-agent-footer { display: flex; flex-wrap: wrap; justify-content: space-between; padding-top: 10px; border-top: 1px solid var(--pw-line); }
+.pw-agents .pw-agent-footer button { white-space: nowrap; display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 6px; font-size: 12px; }
+.pw-agents .pw-agent-mark { display: flex; flex: none; align-items: center; gap: 6px; height: 24px; margin: auto 0 auto auto; padding: 0 10px; border: 1px solid var(--pw-line); border-radius: 999px; font-size: 11.5px; white-space: nowrap; }
+.pw-agents .pw-agent-mark[data-running] { border-color: var(--pw-red); color: var(--theia-foreground); }
+.pw-agents .pw-agent-mark[data-running] .codicon { color: var(--pw-red); }
+.pw-agents .pw-agent-mark[hidden] { display: none; }
+.pw-agents .pw-agent-mark[hidden] + .pw-agent-add { margin-left: auto; }
 .pw-agents > .lm-mod-hidden { display: none !important; }
+
+/* Dar ajan panelinde görev düğmesi yalnızca simge olur. */
+@container (max-width: 420px) {
+    .pw-agents .pw-agent-mark { font-size: 0; gap: 0; width: 26px; padding: 0; justify-content: center; }
+    .pw-agents .pw-agent-mark .codicon { font-size: 14px; }
+}
+.patchway-tasks { min-width: 200px; }
+
+/* Tema anahtarı: hangi modda olunduğu yazıyla okunur. */
+#patchway-run .pw-theme { display: flex; gap: 2px; margin-left: 6px; padding: 2px; border: 1px solid var(--pw-line); border-radius: 8px; }
+#patchway-run .pw-theme button { display: flex; align-items: center; gap: 5px; height: 20px; padding: 0 8px; border-radius: 6px; font-size: 11.5px; color: var(--pw-dim); }
+#patchway-run .pw-theme button[aria-pressed='true'] { background: var(--theia-editor-background); box-shadow: 0 0 0 1px var(--pw-line); color: var(--theia-titleBar-activeForeground); }
+#patchway-run .pw-theme button[aria-pressed='true'] svg { color: var(--pw-accent); }
+.pw-theme svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Başlangıç ekranı: ortada tek sütun, çevresinde boş çubuk yok. */
+body.pw-welcoming :is(#theia-left-content-panel, #theia-right-content-panel, #theia-statusBar) { visibility: hidden; }
+body.pw-welcoming #theia-app-shell { background: var(--theia-editor-background); }
+.pw-welcome:focus, .pw-welcome:focus-visible { outline: none !important; }
+body.pw-welcoming #theia-main-content-panel .lm-TabBar { visibility: hidden; }
+body.pw-welcoming #theia-main-content-panel, body.pw-welcoming #theia-bottom-split-panel { background: var(--theia-editor-background); }
+.pw-welcome { display: flex; overflow: auto; background: var(--theia-editor-background); }
+.pw-welcome-body { display: flex; flex-direction: column; gap: 28px; box-sizing: border-box; width: 100%; max-width: 640px; margin: auto; padding: 32px 32px 64px; font-size: 13px; }
+.pw-welcome header { display: flex; align-items: center; gap: 16px; }
+.pw-mark { flex: none; width: 48px; height: 48px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2040%2040'%3E%3Crect%20width%3D'40'%20height%3D'40'%20rx%3D'10'%20fill%3D'%233566d0'%2F%3E%3Cpath%20d%3D'M13%2010v12M7%2016h12M21%2029h12'%20stroke%3D'%23fff'%20stroke-width%3D'3.6'%20stroke-linecap%3D'round'%20fill%3D'none'%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; }
+.pw-welcome h1 { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; }
+.pw-welcome header p { margin: 4px 0 0; color: var(--pw-dim); }
+.pw-welcome button { border: 0; background: none; color: var(--theia-foreground); font: inherit; cursor: pointer; }
+.pw-welcome button:focus-visible { outline: 1px solid var(--pw-accent); outline-offset: 1px; }
+.pw-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.pw-welcome .pw-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 16px; border: 1px solid var(--pw-line); border-radius: 12px; background: var(--theia-sideBar-background); font-weight: 600; text-align: left; transition: border-color .12s, background-color .12s; }
+.pw-welcome .pw-card:hover { border-color: var(--pw-accent); background: var(--pw-hover); }
+.pw-card .codicon { font-size: 20px; color: var(--pw-dim); }
+.pw-card:hover .codicon { color: var(--pw-accent); }
+.pw-recent-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.pw-welcome h2 { margin: 0; font-size: 12px; font-weight: 600; color: var(--pw-dim); }
+.pw-welcome .pw-recent-head button { padding: 0; font-size: 12px; color: var(--pw-dim); }
+.pw-welcome .pw-recent-head button:hover { color: var(--theia-foreground); }
+.pw-welcome-note { margin: 0; color: var(--pw-dim); }
+.pw-recent { margin: 0 -10px; padding: 0; list-style: none; }
+.pw-recent li { position: relative; display: flex; align-items: center; border-radius: 8px; }
+.pw-recent li:hover, .pw-recent li:focus-within { background: var(--pw-hover); }
+.pw-welcome .pw-recent-open { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 24px; min-width: 0; height: 34px; padding: 0 34px 0 10px; text-align: left; border-radius: 8px; }
+.pw-recent-open b { flex: none; max-width: 55%; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+.pw-recent-open small { min-width: 0; overflow: hidden; direction: rtl; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; color: var(--pw-dim); }
+.pw-welcome .pw-recent-remove { position: absolute; right: 6px; display: flex; padding: 4px; border-radius: 5px; opacity: 0; }
+.pw-recent li:hover .pw-recent-remove, .pw-recent li:focus-within .pw-recent-remove { opacity: 1; }
+.pw-welcome .pw-recent-remove:hover { background: var(--pw-line); }
 
 /* Koda gömülü inceleme. */
 .monaco-editor .pw-line-added { background: var(--pw-add); }

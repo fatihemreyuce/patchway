@@ -1,18 +1,29 @@
-import { BaseWidget, Message, PanelLayout, Widget } from '@theia/core/lib/browser';
+import { ApplicationShell, BaseWidget, ConfirmDialog, Message, PanelLayout, SingleTextInputDialog, Widget } from '@theia/core/lib/browser';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-service';
 import { TerminalWidget } from '@theia/terminal/lib/browser/base/terminal-widget';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
+import { Activity } from '../common/activity.js';
+import { Agent, AGENTS, installedAgents, matchesAgent } from '../common/agents.js';
+import { Maintenance } from '../common/protocol.js';
+import { ManualTask } from './manual-task.js';
+import { POWERSHELL } from './powershell.js';
+import { TasksService } from './tasks-service.js';
 
-/** Ajanlar kendi komutlarıyla ve kendi girişleriyle çalışır; Patchway yalnızca terminal açar. */
-const AGENTS = [
-    { command: 'claude', name: 'Claude Code', note: 'Değişiklikler incelenip geri alınabilir' },
-    { command: 'codex', name: 'Codex', note: 'Yalnızca terminal; inceleme henüz yok' },
-    { command: 'agy', name: 'Antigravity', note: 'Yalnızca terminal; inceleme henüz yok' },
-];
+/** Kullanıcının kendi eklediği komutlar bu anahtarda saklanır. */
+const CUSTOM = 'patchway.agents.custom';
 
-interface Tab { name: string; terminal: TerminalWidget; button: HTMLElement }
+interface Tab {
+    name: string;
+    logo?: string;
+    terminal: TerminalWidget;
+    button: HTMLElement;
+    /** Yalnızca ajan sekmelerinde: çalışıyor mu, durdu mu. */
+    activity?: Activity;
+    /** Kullanıcı bakmıyorken durdu. */
+    waiting?: boolean;
+}
 
 /** Sağ taraftaki tam boy ajan terminali. */
 @injectable()
@@ -23,12 +34,25 @@ export class AgentPanel extends BaseWidget {
     @inject(TerminalService) protected readonly terminals: TerminalService;
     @inject(WorkspaceService) protected readonly workspace: WorkspaceService;
     @inject(MessageService) protected readonly messages: MessageService;
+    @inject(Maintenance) protected readonly maintenance: Maintenance;
+    @inject(TasksService) protected readonly tasks: TasksService;
+    @inject(ManualTask) protected readonly manual: ManualTask;
+    @inject(ApplicationShell) protected readonly shell: ApplicationShell;
 
     protected readonly bar = new Widget();
     protected readonly open = document.createElement('div');
     protected readonly empty = new Widget();
+    protected readonly mark = document.createElement('button');
     protected readonly tabs: Tab[] = [];
     protected current: Tab | undefined;
+    /** Kurulu ajanların çalıştırılacak komutları; taranana kadar tanımsızdır. */
+    protected installed: Record<string, string> | undefined;
+    protected readonly search = document.createElement('input');
+    protected readonly results = document.createElement('div');
+    /** Kurulu olmayan ajanların listesi açık. */
+    protected expanded = false;
+    /** Enter basılıyken hedeflenen satır. */
+    protected pressed: HTMLButtonElement | undefined;
 
     @postConstruct()
     protected init(): void {
@@ -44,54 +68,295 @@ export class AgentPanel extends BaseWidget {
         this.bar.addClass('pw-agent-bar');
         this.open.className = 'pw-agent-tabs';
         this.open.setAttribute('role', 'tablist');
-        const start = document.createElement('div');
-        start.className = 'pw-agent-start';
-        for (const agent of AGENTS) {
-            const button = this.button(`${agent.command} başlat`, () => this.start(agent.command));
-            button.appendChild(this.logo(agent.command));
-            start.appendChild(button);
-        }
-        const shell = this.button('Boş PowerShell', () => this.start());
-        shell.appendChild(this.icon('terminal'));
-        start.appendChild(shell);
-        this.bar.node.append(this.open, start);
+        const add = this.button('Yeni ajan veya terminal', () => this.display(undefined));
+        add.className = 'pw-agent-add';
+        add.appendChild(this.icon('add'));
+        this.mark.type = 'button';
+        this.mark.className = 'pw-agent-mark';
+        this.mark.addEventListener('click', this.manual.toggle);
+        this.bar.node.append(this.open, this.mark, add);
+        this.toDispose.push(this.tasks.onDidChange(() => this.updateMark()));
 
         this.empty.addClass('pw-agent-empty');
-        this.empty.node.appendChild(this.chooser());
         this.bar.setHidden(true);
         layout.addWidget(this.bar);
         layout.addWidget(this.empty);
+        this.buildChooser();
+        this.scan();
+        const timer = window.setInterval(() => this.watchAgents(Date.now()), 1000);
+        this.toDispose.push({ dispose: () => window.clearInterval(timer) });
     }
 
-    /** Henüz terminal yokken gösterilen ajan listesi. */
-    protected chooser(): HTMLElement {
-        const box = document.createElement('div');
-        box.className = 'pw-agent-chooser';
-        const heading = document.createElement('h3');
-        heading.textContent = 'Ajan başlat';
-        const list = document.createElement('ul');
-        for (const agent of AGENTS) {
-            const row = this.button(`${agent.command} başlat`, () => this.start(agent.command));
-            const text = document.createElement('span');
-            const name = document.createElement('b');
-            name.textContent = agent.name;
-            const note = document.createElement('small');
-            note.textContent = agent.note;
-            text.append(name, note);
-            const command = document.createElement('code');
-            command.textContent = agent.command;
-            row.append(this.logo(agent.command), text, command);
-            const item = document.createElement('li');
-            item.appendChild(row);
-            list.appendChild(item);
+    get hasTerminal(): boolean {
+        return !!this.current || this.tabs.length > 0;
+    }
+
+    /** Açık sekmeye, yoksa son açılana metin yazar. */
+    send(text: string): void {
+        const tab = this.current ?? this.tabs.at(-1);
+        if (tab) {
+            this.display(tab);
+            tab.terminal.sendText(text);
         }
-        const shell = this.button('Boş PowerShell', () => this.start());
-        shell.className = 'pw-agent-shell';
-        shell.append(this.icon('terminal'), 'Boş PowerShell aç');
-        const hint = document.createElement('p');
-        hint.textContent = 'Giriş, ajanın kendi terminalinde yapılır.';
-        box.append(heading, list, shell, hint);
-        return box;
+    }
+
+    /** Sekmelerdeki durum noktasını günceller; bakılmayan bir ajan durunca haber verir. */
+    protected watchAgents(now: number): void {
+        for (const tab of this.tabs) {
+            if (!tab.activity) {
+                continue;
+            }
+            if (tab.activity.finished(now) && !(tab === this.current && this.isVisible && document.hasFocus())) {
+                tab.waiting = true;
+                this.messages.info(`${tab.name} durdu; senden yanıt bekliyor olabilir.`, 'Göster').then(async action => {
+                    if (action && !tab.terminal.isDisposed) {
+                        await this.shell.revealWidget(AgentPanel.ID);
+                        this.display(tab);
+                    }
+                });
+            }
+            const busy = tab.activity.busy(now);
+            tab.waiting &&= !busy;
+            const state = busy ? 'busy' : tab.waiting ? 'waiting' : '';
+            if (tab.button.dataset.state !== state) {
+                tab.button.dataset.state = state;
+                tab.button.firstElementChild!.setAttribute('title',
+                    busy ? `${tab.name}: çalışıyor` : tab.waiting ? `${tab.name}: durdu` : tab.name);
+            }
+        }
+    }
+
+    /** Arama kutusu bir kez kurulur; yazarken yalnızca sonuçlar yeniden çizilir. */
+    protected buildChooser(): void {
+        const box = this.element('div', 'pw-agent-chooser');
+        this.search.type = 'text';
+        this.search.className = 'pw-agent-search';
+        this.search.placeholder = 'Ajan ara veya komut yaz';
+        this.search.spellcheck = false;
+        this.search.setAttribute('aria-label', 'Ajan ara veya komut yaz');
+        this.search.addEventListener('input', () => this.draw());
+        this.results.className = 'pw-agent-results';
+        box.addEventListener('keydown', event => this.navigate(event));
+        box.addEventListener('keyup', event => this.release(event));
+        const footer = this.element('div', 'pw-agent-footer');
+        footer.append(
+            this.action('add', 'Özel komut ekle', () => this.addCustom()),
+            this.action('refresh', 'Yeniden tara', () => this.scan()),
+        );
+        box.append(this.search, this.results, footer);
+        this.empty.node.appendChild(box);
+        this.draw();
+    }
+
+    /** Enter'ın hedefi: arama kutusunda ilk sonuç, bir satırdaysa o satır. */
+    protected enterTarget(event: KeyboardEvent): HTMLButtonElement | undefined {
+        const row = event.target === this.search
+            ? this.results.querySelector<HTMLButtonElement>('.pw-agent-row')
+            : (event.target as HTMLElement).closest<HTMLButtonElement>('.pw-agent-row');
+        return row ?? undefined;
+    }
+
+    /**
+     * Satır tuş bırakılınca çalışır. Basılınca çalışsaydı açılan onay penceresi aynı tuşun
+     * bırakılışını kendi onayı sayardı.
+     */
+    protected release(event: KeyboardEvent): void {
+        if (event.key === 'Enter' && this.pressed && this.pressed === this.enterTarget(event)) {
+            this.pressed.click();
+        }
+        this.pressed = undefined;
+    }
+
+    /** Oklar satırlar arasında gezer; Esc aramayı temizler. */
+    protected navigate(event: KeyboardEvent): void {
+        const rows = [...this.results.querySelectorAll<HTMLButtonElement>('.pw-agent-row')];
+        const index = rows.indexOf(document.activeElement as HTMLButtonElement);
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+            (next < 0 ? this.search : rows[Math.min(next, rows.length - 1)])?.focus();
+        } else if (event.key === 'Enter' && this.enterTarget(event)) {
+            event.preventDefault();
+            this.pressed = event.repeat ? undefined : this.enterTarget(event);
+        } else if (event.key === 'Escape' && this.search.value) {
+            event.stopPropagation();
+            this.search.value = '';
+            this.draw();
+            this.search.focus();
+        }
+    }
+
+    /** PATH yeniden taranır; yeni kurulan ajan uygulama kapatılmadan görünür. */
+    protected async scan(): Promise<void> {
+        try {
+            this.installed = installedAgents(await this.maintenance.commands(AGENTS.flatMap(agent => agent.commands)));
+        } catch (error) {
+            console.error('Ajanlar taranamadı', error);
+            this.installed = {};
+        }
+        if (!this.isDisposed) {
+            this.draw();
+        }
+    }
+
+    /** Aramasızken kurulu olanlar ve terminal görünür; diğerleri katlıdır. Arama hepsini tarar. */
+    protected draw(): void {
+        const query = this.search.value.trim();
+        this.results.setAttribute('aria-busy', String(!this.installed));
+        const ready = this.element('ul', 'pw-agent-list');
+        const others: Agent[] = [];
+        if (this.installed) {
+            for (const agent of AGENTS.filter(candidate => matchesAgent(candidate, query))) {
+                const command = this.installed[agent.id];
+                if (command) {
+                    ready.appendChild(this.row(agent.name, `${command} başlat`, this.agentLogo(agent), command,
+                        () => this.start(command, agent.name, agent.id)));
+                } else {
+                    others.push(agent);
+                }
+            }
+            for (const command of this.custom().filter(candidate => candidate.toLowerCase().includes(query.toLowerCase()))) {
+                ready.appendChild(this.customRow(command));
+            }
+        }
+        if (!query || 'terminal powershell'.includes(query.toLowerCase())) {
+            ready.appendChild(this.row('Terminal', 'Boş PowerShell', this.icon('terminal'), 'powershell', () => this.start()));
+        }
+        this.results.replaceChildren(ready);
+
+        if (others.length) {
+            if (!query) {
+                this.results.appendChild(this.disclosure(others));
+            }
+            if (query || this.expanded) {
+                const list = this.element('ul', 'pw-agent-list pw-agent-more');
+                list.append(...others.map(agent =>
+                    this.row(agent.name, `${agent.name} kur`, this.agentLogo(agent), 'Kur', () => this.install(agent))));
+                this.results.appendChild(list);
+            }
+        }
+        if (query && !this.results.querySelector('.pw-agent-row')) {
+            const list = this.element('ul', 'pw-agent-list');
+            list.appendChild(this.row(`“${query}” komutunu çalıştır`, `${query} komutunu çalıştır`, this.icon('play'), 'Enter', () => {
+                this.search.value = '';
+                this.saveCustom([...new Set([...this.custom(), query])]);
+                this.start(query, query.split(' ')[0]);
+            }));
+            this.results.appendChild(list);
+        }
+    }
+
+    /** "Diğer ajanlar" satırı: birkaç logo ve kalan sayı. */
+    protected disclosure(others: Agent[]): HTMLElement {
+        const button = this.button('Diğer ajanlar', () => {
+            this.expanded = !this.expanded;
+            this.draw();
+            this.results.querySelector<HTMLElement>('.pw-agent-toggle')?.focus();
+        });
+        button.className = 'pw-agent-toggle';
+        button.setAttribute('aria-expanded', String(this.expanded));
+        const stack = this.element('span', 'pw-agent-stack');
+        if (!this.expanded) {
+            stack.append(...others.slice(0, 5).map(agent => this.agentLogo(agent)));
+        }
+        button.append(this.icon(this.expanded ? 'chevron-down' : 'chevron-right'),
+            this.element('span', '', 'Diğer ajanlar'), stack, this.element('small', '', String(others.length)));
+        return button;
+    }
+
+    protected agentLogo(agent: Agent): HTMLElement {
+        return agent.monogram ? this.element('i', 'pw-monogram', agent.name.replace('Factory ', '')[0]) : this.logo(agent.id);
+    }
+
+    /** Kurulu olmayan ajan: onayla kurulum komutu yeni terminale yazılır, Enter'a kullanıcı basar. */
+    protected async install(agent: Agent): Promise<void> {
+        if (!agent.install) {
+            this.messages.info(`${agent.name}: ${agent.commands[0]} komutu bulunamadı. Kurduktan sonra yeniden tara.`);
+            return;
+        }
+        const confirmed = await new ConfirmDialog({
+            title: `${agent.name} kurulsun mu?`,
+            msg: `Şu komut yeni bir terminale yazılacak; çalıştırmak için Enter'a sen basacaksın: ${agent.install}`,
+            ok: 'Terminale yaz',
+            cancel: 'Vazgeç',
+        }).open();
+        if (confirmed) {
+            const terminal = await this.start(undefined, `${agent.name} kurulumu`);
+            terminal?.sendText(agent.install);
+        }
+    }
+
+    protected row(name: string, label: string, logo: HTMLElement, hint: string, run: () => void): HTMLElement {
+        const button = this.button(label, run);
+        button.className = 'pw-agent-row';
+        button.append(logo, this.element('span', '', name), this.element('code', '', hint));
+        const item = this.element('li', '');
+        item.appendChild(button);
+        return item;
+    }
+
+    protected customRow(command: string): HTMLElement {
+        const name = command.split(' ')[0];
+        const item = this.row(name, `${command} başlat`, this.icon('terminal'), command, () => this.start(command, name));
+        const remove = this.button(`${command} komutunu listeden kaldır`, () => {
+            this.saveCustom(this.custom().filter(other => other !== command));
+        });
+        remove.className = 'pw-agent-remove';
+        remove.appendChild(this.icon('close'));
+        item.appendChild(remove);
+        return item;
+    }
+
+    /** Açık sekme kendi görevini bildiriyorsa elle başlatma düğmesi gösterilmez. */
+    protected updateMark(): void {
+        const running = !!this.tasks.manualTask;
+        const claude = this.tasks.state.kind === 'connected' && this.tasks.state.claude;
+        this.mark.hidden = !running && claude && this.current?.logo === 'claude';
+        this.mark.disabled = this.tasks.marking;
+        this.mark.toggleAttribute('data-running', running);
+        this.mark.replaceChildren(this.icon(running ? 'debug-stop' : 'record'),
+            this.tasks.marking ? 'Kopya alınıyor…' : running ? 'Görevi bitir' : 'Görevi başlat');
+        this.mark.title = running ? 'Görevi bitirip değişiklikleri incele'
+            : 'Ajana görev vermeden önce bas; sonunda değişiklikleri inceleyebilirsin';
+    }
+
+    protected custom(): string[] {
+        try {
+            const saved = JSON.parse(window.localStorage.getItem(CUSTOM) ?? '[]');
+            return Array.isArray(saved) ? saved.filter(command => typeof command === 'string') : [];
+        } catch {
+            return [];
+        }
+    }
+
+    protected saveCustom(commands: string[]): void {
+        window.localStorage.setItem(CUSTOM, JSON.stringify(commands));
+        this.draw();
+    }
+
+    protected async addCustom(): Promise<void> {
+        const command = await new SingleTextInputDialog({
+            title: 'Özel komut', placeholder: 'Terminalde yazdığın komut, ör. aider --model sonnet',
+            confirmButtonLabel: 'Ekle', validate: input => !!input.trim(),
+        }).open();
+        if (command) {
+            this.saveCustom([...new Set([...this.custom(), command.trim()])]);
+        }
+    }
+
+    protected element(tag: string, className: string, text?: string): HTMLElement {
+        const element = document.createElement(tag);
+        element.className = className;
+        if (text) {
+            element.textContent = text;
+        }
+        return element;
+    }
+
+    protected action(icon: string, label: string, run: () => void): HTMLElement {
+        const button = this.button(label, run);
+        button.append(this.icon(icon), label);
+        return button;
     }
 
     protected button(label: string, run: () => void): HTMLButtonElement {
@@ -118,46 +383,57 @@ export class AgentPanel extends BaseWidget {
     }
 
     /** Yeni bir PowerShell sekmesi açar; ajan adı verilirse komutunu da çalıştırır. */
-    async start(agent?: string): Promise<void> {
+    async start(command?: string, title?: string, logo?: string): Promise<TerminalWidget | undefined> {
         try {
             const [root] = await this.workspace.roots;
-            const name = agent ?? 'PowerShell';
+            const name = title ?? 'PowerShell';
             const terminal = await this.terminals.newTerminal({
-                title: name, useServerTitle: false, shellPath: 'powershell.exe', cwd: root?.resource.toString(),
+                ...POWERSHELL, title: name, cwd: root?.resource.toString(),
             });
             await terminal.start();
             const button = document.createElement('div');
             button.className = 'pw-agent-tab';
             const select = this.button(name, () => this.display(tab));
-            select.append(agent ? this.logo(agent) : this.icon('terminal'), name);
+            select.append(logo ? this.logo(logo) : this.icon('terminal'), name);
             select.setAttribute('role', 'tab');
             const close = this.button(`${name} terminalini kapat`, () => terminal.dispose());
             close.appendChild(this.icon('close'));
             button.append(select, close);
-            const tab: Tab = { name, terminal, button };
+            const tab: Tab = { name, logo, terminal, button, activity: command ? new Activity() : undefined };
+            terminal.onData(() => {
+                tab.activity?.typed(Date.now());
+                tab.waiting = false;
+            });
+            terminal.onOutput(() => tab.activity?.output(Date.now()));
             this.tabs.push(tab);
             this.open.appendChild(button);
             terminal.disposed.connect(() => this.remove(tab));
             (this.layout as PanelLayout).addWidget(terminal);
             this.display(tab);
-            if (agent) {
-                terminal.sendText(`${agent}\r`);
+            if (command) {
+                terminal.sendText(`${command}\r`);
             }
+            return terminal;
         } catch (error) {
             this.messages.error(`Terminal açılamadı: ${error instanceof Error ? error.message : error}`);
+            return undefined;
         }
     }
 
     protected display(tab: Tab | undefined): void {
         this.current = tab;
+        if (tab) {
+            tab.waiting = false;
+        }
         for (const other of this.tabs) {
             const active = other === tab;
             other.button.toggleAttribute('data-active', active);
             other.button.firstElementChild!.setAttribute('aria-selected', String(active));
             other.terminal.setHidden(!active);
         }
+        this.updateMark();
         this.empty.setHidden(!!tab);
-        this.bar.setHidden(!tab);
+        this.bar.setHidden(!this.tabs.length);
         if (tab) {
             this.resize();
             tab.terminal.activate();

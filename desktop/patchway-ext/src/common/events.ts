@@ -1,3 +1,6 @@
+/** Sınırı kullanıcının verdiği görevlerin oturum kimliği; hook betiğindekiyle aynıdır. */
+export const MANUAL_SESSION = 'patchway-manual';
+
 export type TaskStatus = 'running' | 'review' | 'interrupted';
 export interface Step {
     verb: 'mention' | 'read' | 'edit' | 'run';
