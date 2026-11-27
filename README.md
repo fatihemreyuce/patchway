@@ -78,6 +78,7 @@ Depoda iki ayrı uygulama vardır:
 - Dört bölgeli varsayılan yerleşim ve Patchway renk teması
 - Onayınla projeye Claude Code bağlantısı kurma
 - Görevlerin panelde canlı görünmesi: `@` ile eklenen, okunan ve düzenlenen dosyalar, çalıştırılan komutlar ve ajanın biçimlendirilmiş son yanıtı
+- VS Code'un yerleşik dil eklentileriyle kod renklendirme; TypeScript/JavaScript için hata gösterme, tamamlama ve tanıma gitme
 - Eski bir bağlantıyı onayınla güncelleme
 - JetBrains'ten esinlenen proje paneli: özgün “yama” dosya simgeleri, `Alt+Insert` ile tek **Yeni** penceresi (iç içe yol, türü addan anlama, React iskeleti), `Shift+F6` ile yeniden adlandırma
 - Ajanın değiştirip karar bekleyen dosyaları ağaçta işaretleme
@@ -101,7 +102,8 @@ Depoda iki ayrı uygulama vardır:
 
 - Yalnızca Windows hedeflenir; geliştirme ve denemeler Windows 11 üzerinde yapılmaktadır.
 - Kurulum paketi, otomatik güncelleme ve kod imzalama yoktur.
-- Kod renklendirme ve dil özellikleri için eklentiler henüz eklenmedi.
+- Kaynak kontrolü, çalıştırma ve test simgeleri görünür ama Git eklentisi ve hata ayıklayıcı henüz eklenmedi.
+- Dil eklentileri Windows sertifika deposunu okumaz; özel kök sertifika kullanan kurumsal ağlarda eklentilerin ağ istekleri başarısız olabilir.
 - Codex ve Antigravity henüz panele bağlanmıyor.
 - Menüler İngilizce, Patchway panelleri Türkçedir.
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
@@ -136,6 +138,7 @@ cd patchway\desktop
 npm install
 node node_modules\electron\install.js   # Electron programını indirir
 npm run rebuild                         # yerel modülleri Electron için derler
+npm run plugins                         # dil eklentilerini indirir (yaklaşık 40 MB)
 npm run build
 npm start -- "C:\yol\projen"            # klasör yolu isteğe bağlıdır
 ```

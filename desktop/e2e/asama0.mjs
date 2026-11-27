@@ -117,6 +117,25 @@ try {
     const panel = page.locator('#patchway-tasks');
     const confirm = name => page.locator('.dialogBlock').getByRole('button', { name, exact: true }).click();
 
+    await step('TypeScript renklendirilir, hata bulunur ve tanıma gidilir', async () => {
+        writeFileSync(file('tanim.ts'), 'export function topla(a: number, b: number): number {\r\n  return a + b;\r\n}\r\n');
+        writeFileSync(file('kullanim.ts'), "import { topla } from './tanim';\r\n\r\nexport const yanlis: string = topla(1, 2);\r\n");
+        await page.locator('#files .theia-TreeNode', { hasText: 'kullanim.ts' }).first().dblclick();
+        await page.locator('#theia-statusBar', { hasText: 'TypeScript' }).waitFor({ timeout: 90000 });
+        const editor = page.locator('.monaco-editor:visible').filter({ hasText: 'yanlis' }).first();
+        // Tür hatası dil sunucusundan gelir.
+        await editor.locator('.squiggly-error').first().waitFor({ timeout: 90000 });
+        const colors = await editor.locator('.view-line span span').evaluateAll(
+            spans => new Set(spans.map(span => getComputedStyle(span).color)).size);
+        if (colors < 3) {
+            throw new Error(`yalnızca ${colors} renk`);
+        }
+        await page.screenshot({ path: join(shots, 'desktop-dil.png') });
+        await editor.locator('.view-line span span', { hasText: 'topla' }).last().click();
+        await page.keyboard.press('F12');
+        await page.locator('.lm-TabBar-tab.lm-mod-current .lm-TabBar-tabLabel', { hasText: 'tanim.ts' }).waitFor({ timeout: 30000 });
+    });
+
     const tree = page.locator('#files');
     const node = label => tree.locator('.theia-TreeNode', { hasText: label }).first();
     const newDialog = page.locator('.pw-new');

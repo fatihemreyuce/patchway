@@ -61,12 +61,13 @@ export class PatchwayContribution extends AbstractViewContribution<TasksWidget> 
         await this.openPowerShell();
     }
 
-    /** Theia, ayarlar hazır olmadan varsayılan temayı kaçırabiliyor. Kullanıcının seçimi korunur. */
+    /** Eklentiler yüklenirken varsayılan tema değişebildiği için seçim ayara yazılır. Kullanıcının seçimi korunur. */
     protected async applyTheme(): Promise<void> {
         await this.preferences.ready;
         const chosen = this.preferences.inspect('workbench.colorTheme');
         if (!chosen?.globalValue && !chosen?.workspaceValue) {
             this.themes.setCurrentTheme(PATCHWAY_THEME.id, false);
+            await this.preferences.set('workbench.colorTheme', PATCHWAY_THEME.id, PreferenceScope.User);
         }
     }
 

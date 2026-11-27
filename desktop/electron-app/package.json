@@ -4,7 +4,7 @@
   "productName": "Patchway",
   "private": true,
   "version": "0.1.0",
-  "main": "lib/backend/electron-main.js",
+  "main": "scripts/electron-main.mjs",
   "theia": {
     "target": "electron",
     "frontend": {
@@ -24,6 +24,8 @@
     "@theia/messages": "1.77.0",
     "@theia/monaco": "1.77.0",
     "@theia/navigator": "1.77.0",
+    "@theia/plugin-ext": "1.77.0",
+    "@theia/plugin-ext-vscode": "1.77.0",
     "@theia/preferences": "1.77.0",
     "@theia/process": "1.77.0",
     "@theia/search-in-workspace": "1.77.0",
@@ -38,6 +40,26 @@
   "scripts": {
     "rebuild": "theia rebuild:electron --cacheRoot ..",
     "build": "theia build --mode development",
-    "start": "theia start"
-  }
+    "start": "theia start",
+    "plugins": "theia download:plugins"
+  },
+  "theiaPluginsDir": "../plugins",
+  "theiaPlugins": {
+    "vscode-builtin-extensions": "https://github.com/eclipse-theia/vscode-builtin-extensions/releases/download/1.108.2/vscode-builtin-extensions-1.108.2.tar.gz"
+  },
+  "theiaPluginsExcludeIds": [
+    "vscode.git",
+    "vscode.git-base",
+    "vscode.github",
+    "vscode.github-authentication",
+    "vscode.microsoft-authentication",
+    "vscode.tunnel-forwarding",
+    "ms-vscode.js-debug",
+    "ms-vscode.js-debug-companion",
+    "ms-vscode.vscode-js-profile-table",
+    "vscode.debug-auto-launch",
+    "vscode.debug-server-ready",
+    "vscode.mermaid-chat-features",
+    "vscode.extension-editing"
+  ]
 }

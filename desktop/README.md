@@ -12,6 +12,7 @@ Windows, Node.js 24, Python 3 ve Visual Studio 2022 Build Tools (“Desktop deve
 npm install
 node node_modules/electron/install.js   # Electron programını indirir
 npm run rebuild                         # yerel modülleri Electron için derler
+npm run plugins                         # yerleşik dil eklentilerini plugins/ klasörüne indirir
 npm run build
 npm start -- "C:\yol\proje"             # klasör yolu isteğe bağlı
 npm test                                # uzantı kuralları
@@ -35,7 +36,8 @@ npm run olcum                           # açılış, arama ve terminal ölçüm
 ## Bilinen sınırlar
 
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
-- Sözdizimi renklendirme için dil eklentileri henüz eklenmedi.
+- `npm run plugins` “fetch failed” verirse Node.js GitHub'a bağlanamıyordur; arşivi `electron-app/package.json` içindeki adresten tarayıcıyla indirip erişilebilen bir adresten sunman gerekir.
+- `@vscode/windows-ca-certs` yerine `electron-app/scripts/windows-ca-certs.cjs` kullanılır; gerçek modül Visual Studio'nun “Spectre-mitigated libs” bileşenini ister.
 - Görev kaydı her değişiklikte baştan okunur.
 - Başarısız araç kullanımları panelde görünmez.
 - Kurulum paketi ve diğer ajanlar henüz yok.

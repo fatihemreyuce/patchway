@@ -16,7 +16,8 @@
     "rebuild": "npm run rebuild -w electron-app",
     "build": "npm run build -w patchway-ext && npm run build -w electron-app",
     "start": "npm run start -w electron-app",
-    "olcum": "node e2e/olcum.mjs"
+    "olcum": "node e2e/olcum.mjs",
+    "plugins": "npm run plugins -w electron-app"
   },
   "devDependencies": {
     "playwright-core": "^1.65.1"

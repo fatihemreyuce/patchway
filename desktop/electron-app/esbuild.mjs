@@ -6,6 +6,14 @@ import { browserOptions, watch } from './gen-esbuild.browser.mjs';
 import { nodeOptions } from './gen-esbuild.node.mjs';
 import { electronOptions } from './gen-esbuild.electron.mjs';
 import esbuild from 'esbuild';
+import { join } from 'node:path';
+
+// Theia'nın eklentisinden önce çalışmalıdır.
+nodeOptions.plugins.unshift({
+    name: 'patchway-windows-ca-certs',
+    setup: build => build.onResolve({ filter: /^@vscode\/windows-ca-certs$/ },
+        () => ({ path: join(import.meta.dirname, 'scripts/windows-ca-certs.cjs') })),
+});
 
 const browserContext = await esbuild.context(browserOptions);
 const nodeContext = await esbuild.context(nodeOptions);
