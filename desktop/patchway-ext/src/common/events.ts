@@ -14,6 +14,13 @@ export interface Task {
     status: TaskStatus;
     steps: Step[];
     reply?: string;
+    /** Görev başındaki ve sonundaki anlık görüntülerin kimlikleri. */
+    before?: string;
+    after?: string;
+    /** Bitiş görüntüsü yok; sonraki görevin başlangıcı kullanılıyor. */
+    uncertain?: boolean;
+    /** Ajanın yazdığı dosyalar: mutlak yol -> son yazdığı andaki içerik özeti. */
+    written: Record<string, string>;
 }
 
 const FILE_VERBS: Record<string, Step['verb']> = { Read: 'read', Edit: 'edit', Write: 'edit' };
@@ -55,6 +62,7 @@ function parse(line: string): any {
 export function tasksFromLog(log: string): Task[] {
     const tasks: Task[] = [];
     const open = new Map<string, Task>();
+    const text = (value: unknown) => typeof value === 'string' ? value : undefined;
     for (const line of log.split('\n')) {
         const event = parse(line.trim());
         if (!event || typeof event.session_id !== 'string') {
@@ -69,21 +77,30 @@ export function tasksFromLog(log: string): Task[] {
             // Durma olayı gelmeden yeni görev geldiyse öncekisi yarıda kalmıştır.
             if (current) {
                 current.status = 'interrupted';
+                if (text(event.snapshot)) {
+                    current.after = event.snapshot;
+                    current.uncertain = true;
+                }
             }
             const task: Task = {
                 id: `${event.session_id}:${tasks.length}`, sessionId: event.session_id,
                 title, startedAt: String(event.at ?? ''), status: 'running',
                 steps: mentions(title).map(target => ({ verb: 'mention', target })),
+                before: text(event.snapshot), written: {},
             };
             tasks.push(task);
             open.set(event.session_id, task);
         } else if (current && event.hook_event_name === 'PostToolUse') {
+            if (text(event.file_hash) && text(event.tool_input?.file_path)) {
+                current.written[event.tool_input.file_path] = event.file_hash;
+            }
             const step = stepOf(event.tool_name, event.tool_input);
             if (step && !current.steps.some(s => s.verb === step.verb && s.target === step.target && s.detail === step.detail)) {
                 current.steps.push(step);
             }
         } else if (current && event.hook_event_name === 'Stop') {
             current.status = 'review';
+            current.after = text(event.snapshot);
             if (typeof event.last_assistant_message === 'string') {
                 current.reply = event.last_assistant_message;
             }

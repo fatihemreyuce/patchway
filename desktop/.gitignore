@@ -5,3 +5,4 @@ gen-webpack*.js
 gen-esbuild*.mjs
 .browser_modules/
 *.log
+patchway-ext/src/common/hook-script.ts

@@ -9,10 +9,12 @@
   ],
   "files": [
     "lib",
-    "src"
+    "src",
+    "hook"
   ],
   "dependencies": {
     "@theia/core": "1.77.0",
+    "@theia/editor": "1.77.0",
     "@theia/filesystem": "1.77.0",
     "@theia/monaco": "1.77.0",
     "@theia/navigator": "1.77.0",
@@ -25,8 +27,9 @@
     "typescript": "~5.9.3"
   },
   "scripts": {
-    "build": "tsc -p .",
-    "test": "tsc -p . && node --test \"lib/**/*.spec.js\""
+    "embed": "node scripts/embed-hook.mjs",
+    "build": "npm run embed && tsc -p .",
+    "test": "npm run build && node --test \"lib/**/*.spec.js\""
   },
   "theiaExtensions": [
     {

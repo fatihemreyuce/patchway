@@ -1,4 +1,6 @@
 const SCRIPT = '${CLAUDE_PROJECT_DIR}/.patchway/hook.mjs';
+/** Anlık görüntü büyük projede zaman alabilir. */
+const TIMEOUT = 30;
 const EVENTS: { name: string; matcher?: string }[] = [
     { name: 'UserPromptSubmit' },
     { name: 'PostToolUse', matcher: 'Read|Edit|Write|Bash|PowerShell' },
@@ -29,7 +31,8 @@ function read(text: string | undefined): Record<string, any> {
 
 const isOurHook = (hook: any): boolean => !!hook?.args?.includes?.(SCRIPT);
 const isOurs = (group: any): boolean => Array.isArray(group?.hooks) && group.hooks.some(isOurHook);
-const isCurrent = (group: any, matcher: string | undefined): boolean => isOurs(group) && group.matcher === matcher;
+const isCurrent = (group: any, matcher: string | undefined): boolean =>
+    isOurs(group) && group.matcher === matcher && group.hooks.some((hook: any) => isOurHook(hook) && hook.timeout === TIMEOUT);
 
 /**
  * `.claude/settings.local.json` içeriğine Patchway hook'larını ekler veya eskisini günceller.
@@ -50,7 +53,7 @@ export function addPatchwayHooks(text: string | undefined): string {
             const rest = group.hooks.filter((hook: any) => !isOurHook(hook));
             return rest.length ? [{ ...group, hooks: rest }] : [];
         });
-        const hook = { type: 'command', command: 'node', args: [SCRIPT], timeout: 10 };
+        const hook = { type: 'command', command: 'node', args: [SCRIPT], timeout: TIMEOUT };
         hooks[name] = [...others, { ...(matcher ? { matcher } : {}), hooks: [hook] }];
     }
     return JSON.stringify({ ...settings, hooks }, undefined, 2) + '\n';

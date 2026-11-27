@@ -40,6 +40,12 @@ describe('addPatchwayHooks', () => {
         assert.equal(patchwayHookStatus(addPatchwayHooks(undefined)), 'current');
     });
 
+    it('kısa zaman aşımlı eski kurulumu güncel saymaz', () => {
+        const old = addPatchwayHooks(undefined).replace(/"timeout": 30/g, '"timeout": 10');
+        assert.equal(patchwayHookStatus(old), 'outdated');
+        assert.equal(addPatchwayHooks(old), addPatchwayHooks(undefined));
+    });
+
     it('eski bağlantıyı kullanıcının hook’larını koruyarak günceller', () => {
         const old = JSON.parse(addPatchwayHooks(undefined));
         const ours = old.hooks.PostToolUse[0].hooks[0];

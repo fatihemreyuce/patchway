@@ -6,10 +6,22 @@ import { MessageService } from '@theia/core/lib/common/message-service';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import * as React from '@theia/core/shared/react';
 import { Step, Task, TaskStatus, withoutImages } from '../common/events.js';
+import { RevertDialog } from './revert-dialog.js';
+import { Review, ReviewedFile, ReviewService } from './review-service.js';
 import { TasksService } from './tasks-service.js';
+import { RevertCheck } from '../common/review.js';
 
 const LABEL: Record<TaskStatus, string> = {
     running: 'Çalışıyor', review: 'İnceleme bekliyor', interrupted: 'Yarıda kaldı',
+};
+const RESULT = { kept: 'Tutuldu', undone: 'Geri alındı' };
+const KIND = {
+    added: { mark: '+', label: 'Eklendi' }, modified: { mark: '•', label: 'Değişti' }, deleted: { mark: '−', label: 'Silindi' },
+};
+const RISK: Record<Exclude<RevertCheck, 'safe' | 'already'>, string> = {
+    'changed-later': 'görev bittikten sonra yeniden değişmiş. Geri alırsan bu sonraki değişiklikler de gider.',
+    'changed-during': 'görev sürerken ajandan sonra bir kez daha yazılmış. Bu senin değişikliğin olabilir.',
+    uncertain: 'için görevin sınırı net değil. Görevden olmayan değişiklikler de gidebilir.',
 };
 const STEP: Record<Step['verb'], { label: string; icon: string }> = {
     mention: { label: 'Eklendi', icon: 'mention' },
@@ -29,7 +41,10 @@ export class TasksWidget extends ReactWidget {
     @inject(MessageService) protected readonly messages: MessageService;
     @inject(MarkdownRenderer) protected readonly markdown: MarkdownRenderer;
 
+    @inject(ReviewService) protected readonly review: ReviewService;
+
     protected readonly expanded = new Set<string>();
+    protected busy = false;
 
     @postConstruct()
     protected init(): void {
@@ -56,7 +71,8 @@ export class TasksWidget extends ReactWidget {
             msg: 'Bu projede üç dosya yazılacak: .claude/settings.local.json (hook ekleri), ' +
                 '.patchway/hook.mjs ve .patchway/.gitignore. Yazdığın görevler, ajanın okuduğu ve ' +
                 'düzenlediği dosya yolları, çalıştırdığı komutlar ve son yanıtı .patchway/events.jsonl ' +
-                'dosyasında bu bilgisayarda saklanır. Node.js gerekir.',
+                'dosyasında; her görevin başındaki ve sonundaki proje dosyalarının kopyaları da .patchway ' +
+                'klasöründe bu bilgisayarda saklanır. Node.js gerekir.',
             ok: update ? 'Güncelle' : 'Bağla',
             cancel: 'Vazgeç',
         }).open();
@@ -91,18 +107,19 @@ export class TasksWidget extends ReactWidget {
                 <button className="theia-button" onClick={this.connect}>Bağlantıyı güncelle</button>
             </div>}
             {state.tasks.length
-                ? <ol className="pw-list">{state.tasks.map(task => this.renderTask(task))}</ol>
+                ? <ol className="pw-list">{state.tasks.map(task => this.renderTask(task, state.reviews[task.id]))}</ol>
                 : <p className="pw-empty">Bağlı. Terminalde <code>claude</code> yazıp bir görev ver.</p>}
         </React.Fragment>;
     }
 
-    protected renderTask(task: Task): React.ReactNode {
+    protected renderTask(task: Task, review: Review | undefined): React.ReactNode {
         const started = new Date(task.startedAt);
-        return <li key={task.id} className="pw-task" data-status={task.status}>
+        const result = review?.result;
+        return <li key={task.id} className="pw-task" data-status={result ?? task.status}>
             <i className="pw-node" aria-hidden="true" />
             <b className="pw-title" title={task.title}>{task.title}</b>
             <span className="pw-meta">
-                <em>{LABEL[task.status]}</em>
+                <em>{result ? RESULT[result] : LABEL[task.status]}</em>
                 {!isNaN(started.getTime()) && <time>{started.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</time>}
             </span>
             {task.steps.length > 0 && <ul className="pw-steps">
@@ -112,8 +129,59 @@ export class TasksWidget extends ReactWidget {
                     <code>{step.verb === 'run' ? step.target : step.target.split(/[\\/]/).pop()}</code>
                 </li>)}
             </ul>}
+            {task.status !== 'running' && this.renderChanges(task, review)}
             {task.reply && this.renderReply(task.id, task.reply)}
         </li>;
+    }
+
+    protected renderChanges(task: Task, review: Review | undefined): React.ReactNode {
+        if (!review) {
+            return <p className="pw-note">{task.status === 'interrupted' && task.before
+                ? 'Görev yarıda kaldı. Değişiklikler sonraki görev başlayınca listelenir.'
+                : 'Anlık görüntü yok; bu görevin değişiklikleri geri alınamaz.'}</p>;
+        }
+        return <div className="pw-changes">
+            <h4>{review.files.length ? `Değişen dosyalar (${review.files.length})` : 'Dosya değişmedi'}</h4>
+            {task.uncertain && <p className="pw-note">Görev yarıda kaldı; liste sonraki görevin başına kadarki her değişikliği içerir.</p>}
+            <ul>{review.files.map(file => this.renderFile(task, review, file))}</ul>
+            {review.skipped > 0 && <p className="pw-note">{review.skipped} büyük veya okunamayan dosya izlenmiyor.</p>}
+        </div>;
+    }
+
+    protected renderFile(task: Task, review: Review, file: ReviewedFile): React.ReactNode {
+        const root = this.tasks.root!;
+        const ask = (check: keyof typeof RISK) =>
+            new RevertDialog(`${file.path} ${RISK[check]} Şimdiki hali .patchway klasöründe yedeklenir.`).open();
+        return <li key={file.path} data-kind={file.kind} data-decision={file.decision}>
+            <span className="pw-kind" title={KIND[file.kind].label} aria-label={KIND[file.kind].label}>{KIND[file.kind].mark}</span>
+            <button className="pw-file" title={`${file.path}: farkı göster`}
+                onClick={() => this.act(() => this.review.showDiff(root, file))}>{file.path.split('/').pop()}</button>
+            {file.decision
+                ? <em>{file.decision === 'kept' ? RESULT.kept : RESULT.undone}</em>
+                : <span className="pw-decide">
+                    <button disabled={this.busy} onClick={() => this.act(() => this.review.keep(root, task, file))}>Tut</button>
+                    <button disabled={this.busy}
+                        onClick={() => this.act(() => this.review.revert(root, task, review, file, ask))}>Geri al</button>
+                </span>}
+        </li>;
+    }
+
+    /** Aynı anda tek işlem yürür; hata kullanıcıya gösterilir. */
+    protected async act(run: () => Promise<void>): Promise<void> {
+        if (this.busy) {
+            return;
+        }
+        this.busy = true;
+        this.update();
+        try {
+            await run();
+            await this.tasks.refresh();
+        } catch (error) {
+            this.messages.error(error instanceof Error ? error.message : String(error));
+        } finally {
+            this.busy = false;
+            this.update();
+        }
     }
 
     protected renderReply(id: string, reply: string): React.ReactNode {

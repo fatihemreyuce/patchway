@@ -96,6 +96,28 @@ describe('tasksFromLog', () => {
         assert.deepEqual(tasks[0].steps, []);
     });
 
+    const send = (text: string, snapshot: string) =>
+        line({ hook_event_name: 'UserPromptSubmit', session_id: 's1', prompt: text, snapshot });
+    const wrote = (hash: string) =>
+        line({ hook_event_name: 'PostToolUse', session_id: 's1', tool_name: 'Edit', tool_input: { file_path: 'a.ts' }, file_hash: hash });
+
+    it('görevin başlangıç ve bitiş görüntülerini ve ajanın son yazdığı özeti taşır', () => {
+        const [task] = tasksFromLog([
+            send('a', 'on'), wrote('h1'), wrote('h2'),
+            line({ hook_event_name: 'Stop', session_id: 's1', snapshot: 'son' }),
+        ].join('\n'));
+        assert.equal(task.before, 'on');
+        assert.equal(task.after, 'son');
+        assert.equal(task.uncertain, undefined);
+        assert.deepEqual(task.written, { 'a.ts': 'h2' });
+    });
+
+    it('yarıda kalan görevde sonraki görevin başlangıcını kesin olmayan bitiş sayar', () => {
+        const [, old] = tasksFromLog([send('a', 'bir'), send('b', 'iki')].join('\n'));
+        assert.equal(old.after, 'iki');
+        assert.equal(old.uncertain, true);
+    });
+
     it('boş görev metnini göreve çevirmez', () => {
         assert.deepEqual(tasksFromLog(prompt('   ')), []);
     });

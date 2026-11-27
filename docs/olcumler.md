@@ -34,3 +34,14 @@
 - Sentetik proje küçük dosyalardan oluşur; gerçek bir projede `node_modules` ve büyük dosyalar sonucu değiştirir.
 - Kare aralığı arayüzün akıcılığını gösterir, tuşa basma gecikmesini ölçmez.
 - Üretim derlemesi ve kurulum paketi ölçülmedi.
+
+## Anlık görüntü süresi
+
+Ajan, her görevin başında ve sonunda bu süre kadar bekler. 27 Kasım 2026, aynı sistem, küçük dosyalardan oluşan sentetik projeler; süre Node.js'in açılışını içerir.
+
+| Dosya sayısı | İlk görüntü | Sonrakiler |
+|---|---|---|
+| 1.000 (Git) | 1,5 sn | 0,2 sn |
+| 5.000 (Git) | 7,7 sn | 0,7 sn |
+| 5.000 (Git'siz) | 10,4 sn | 0,8 sn |
+| 20.000 (Git) | 25 sn'de vazgeçildi | ikinci 8,1 sn, sonra 2,5 sn |

@@ -57,8 +57,8 @@ Sağdaki **Görevler** panelinde her iş bir durak olarak görünür. Görsel di
 | Kesikli amber dikiş | Karar bekliyor (teyel) | ✅ |
 | Yürüyen mor dikiş | Ajan çalışıyor | ✅ |
 | Noktalı çizgi | Görev yarıda kaldı | ✅ |
-| Düz yeşil iplik | Tutuldu | Yalnızca prototipte |
-| Yoldan ayrılan sapak | Geri alındı | Yalnızca prototipte |
+| Düz yeşil iplik | Tutuldu | ✅ |
+| Noktalı sapak | Geri alındı | ✅ |
 
 ## Güncel durum
 
@@ -79,6 +79,8 @@ Depoda iki ayrı uygulama vardır:
 - Onayınla projeye Claude Code bağlantısı kurma
 - Görevlerin panelde canlı görünmesi: `@` ile eklenen, okunan ve düzenlenen dosyalar, çalıştırılan komutlar ve ajanın biçimlendirilmiş son yanıtı
 - Eski bir bağlantıyı onayınla güncelleme
+- Her görevin değiştirdiği, eklediği ve sildiği dosyaları listeleme; farkı editörde açma
+- Dosya bazında **Tut** veya **Geri al**; sonradan değiştirilmiş dosyada uyarı, geri almadan önce yedek
 
 > [!NOTE]
 > Görev akışı gerçek bir Claude Code 2.1.332 oturumuyla denendi: görev panelde çalışıyor durumundan incelemeye geçti, düzenlenen dosya ve yanıt göründü. Komut adımları, `@` eklemeleri ve biçimlendirilmiş yanıt sonradan eklendi; bunlar şimdilik hook olayları elle verilerek otomatik denendi.
@@ -86,7 +88,7 @@ Depoda iki ayrı uygulama vardır:
 ### Yalnızca prototipte olanlar (planlanan)
 
 - Diff bölümlerini tek tek tutma veya geri alma
-- Bir görevden öncesine dönme
+- Tek adımda bir görevden öncesine dönme
 - Test sonucunu önce ve sonra karşılaştırma, hatayı ajana gönderme
 - Açılış ekranı, komut paleti ve JetBrains'ten esinlenen proje paneli
 
@@ -104,7 +106,11 @@ Depoda iki ayrı uygulama vardır:
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
 - Görev kaydı her değişiklikte baştan okunur.
 - Yalnızca başarıyla biten araç kullanımları görünür; başarısız olan komutlar panelde yoktur.
-- Neyin değiştiği henüz panelden incelenemez.
+- İlk anlık görüntü büyük projede yavaştır; 25 saniyeyi aşarsa o görev geri alınamaz ([ölçümler](docs/olcumler.md)).
+- 5 MB üzerindeki dosyalar, `.env*` dosyaları, `node_modules` ve Git'in yok saydığı dosyalar izlenmez.
+- Görev sürerken senin veya ikinci bir ajanın yaptığı değişiklikler o görevin listesine girer. Uyarı yalnızca ajanın düzenleme aracıyla yazdığı dosyalar için çıkabilir.
+- Eski anlık görüntüler silinmez; `.patchway` klasörü zamanla büyür.
+- Geri alınan bir dosya panelden yeniden uygulanamaz; yedeği `.patchway/blobs` içindedir.
 
 ## Kurulum
 
@@ -170,12 +176,15 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 | Dosya | İçerik |
 |---|---|
 | `.claude/settings.local.json` | Üç hook eklenir; mevcut ayarların korunur. Dosya okunamıyorsa değiştirilmez |
-| `.patchway/hook.mjs` | Olayları kaydeden küçük betik |
+| `.patchway/hook.mjs` | Olayları kaydeden ve anlık görüntü alan betik |
+| `.patchway/blobs`, `snapshots` | Her görevin başındaki ve sonundaki proje dosyalarının **kopyaları** |
+| `.patchway/decisions.json` | Tut ve geri al kararların |
 | `.patchway/.gitignore` | Klasörün tamamını Git dışında tutar |
 | `.patchway/events.jsonl` | İlk olayla oluşur: görev metinleri, dosya yolları, çalıştırılan komutlar (ilk 300 karakter) ve ajanın son yanıtı |
 
 - Kayıtlar **bilgisayarında kalır**; Patchway bunları bir yere göndermez.
-- Hook betiği **dosya içeriklerini ve komut çıktılarını kaydetmez**.
+- Olay kaydı (`events.jsonl`) **dosya içeriklerini ve komut çıktılarını içermez**; dosya kopyaları ayrı tutulur ve bilgisayarında kalır.
+- `.env*` ve Git'in yok saydığı dosyalar kopyalanmaz.
 - Görev metinlerinde veya komutlarda parola ya da anahtar geçerse bunlar da `events.jsonl` içinde kalır.
 - Panel, ajan yanıtındaki uzak görselleri yüklemez.
 - Ajanın kendi sağlayıcısına gönderdiği veriler o ajanın koşullarına tabidir.
@@ -230,7 +239,7 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir.
 | Sıra | Kapsam | Durum |
 |---|---|---|
 | **1. Teknik prototip** | Masaüstü kabuğu, gerçek dosya ve PowerShell, gerçek ajan denemesi, [ilk ölçümler](docs/olcumler.md) | ✅ Tamamlandı |
-| **2. İnce inceleme döngüsü** | Görev öncesi anlık görüntü, diff, dosya bazında tut veya geri al; ardından bölüm bazında seçim | ⏭️ Sırada |
+| **2. İnce inceleme döngüsü** | Görev öncesi anlık görüntü, diff, dosya bazında tut veya geri al; ardından bölüm bazında seçim | 🟡 Dosya bazında çalışıyor; bölüm bazında seçim açık |
 | **3. Projeler ve editör** | Dil özellikleri, proje araması, oturumu geri yükleme, tasarımın uygulanması | ⚪ Planlandı |
 | **4. Terminal ve kurulum** | Çoklu terminal profilleri, ilk Windows kurulum paketi | ⚪ Planlandı |
 | **5. Git ve test** | Git görünümü, test sonuçları ve karşılaştırma, hata ayıklama | ⚪ Planlandı |

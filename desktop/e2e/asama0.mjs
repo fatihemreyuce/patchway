@@ -2,7 +2,8 @@
 // Claude Code çalıştırılmaz; hook olayları betiğe elle verilir.
 // Kullanım: npm run e2e -- [ekran görüntüsü klasörü]
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { enter, makeTemp, openProject, ready, startApp, until } from './ortak.mjs';
 
@@ -163,6 +164,94 @@ try {
         await panel.getByRole('button', { name: 'Kısalt' }).waitFor();
     });
     await page.screenshot({ path: join(shots, 'desktop-gorev.png') });
+
+    // İnceleme döngüsü: görev başı görüntüsü, "ajanın" değişiklikleri, görev sonu görüntüsü.
+    const review = panel.locator('.pw-task', { hasText: 'inceleme görevi' });
+    const row = name => review.locator('.pw-changes li', { hasText: name });
+    const press = (name, button) => row(name).getByRole('button', { name: button, exact: true }).click();
+    const raw = name => readFileSync(file(name), 'utf8');
+    const task = (title, change) => {
+        hook({ session_id: title, hook_event_name: 'UserPromptSubmit', prompt: title });
+        change();
+        hook({ session_id: title, hook_event_name: 'Stop', last_assistant_message: 'Tamam.' });
+    };
+
+    await step('görevin değiştirdiği dosyalar listelenir', async () => {
+        writeFileSync(file('degisen.txt'), 'eski satır\r\n');
+        writeFileSync(file('silinen.txt'), 'silinecek');
+        task('inceleme görevi', () => {
+            writeFileSync(file('degisen.txt'), 'ajan satırı\r\n');
+            writeFileSync(file('eklenen.txt'), 'ajan ekledi');
+            rmSync(file('silinen.txt'));
+        });
+        await review.getByText('Değişen dosyalar (3)').waitFor();
+    });
+
+    await step('dosyaya tıklayınca fark açılır', async () => {
+        await review.locator('.pw-file', { hasText: 'degisen.txt' }).click();
+        await page.locator('.theia-diff-editor, .monaco-diff-editor').first().waitFor();
+        await page.locator('.lm-TabBar-tabLabel', { hasText: 'görev öncesi' }).waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-fark.png') });
+    });
+
+    await step('geri al dosyayı bayt bayt eski haline döndürür', async () => {
+        await press('degisen.txt', 'Geri al');
+        await until(() => raw('degisen.txt') === 'eski satır\r\n', 'dosya dönmedi');
+        await row('degisen.txt').getByText('Geri alındı').waitFor();
+    });
+
+    await step('sonradan değiştirilen dosyada sorulur, sessizce silinmez', async () => {
+        writeFileSync(file('eklenen.txt'), 'benim sonradan yazdığım');
+        for (const choice of ['Vazgeç', 'Farkı göster']) {
+            await press('eklenen.txt', 'Geri al');
+            await page.locator('.dialogBlock', { hasText: 'yeniden değişmiş' }).waitFor();
+            await confirm(choice);
+            await page.locator('.dialogBlock').waitFor({ state: 'detached' });
+            await page.waitForTimeout(500);
+            if (raw('eklenen.txt') !== 'benim sonradan yazdığım') {
+                throw new Error(`${choice} dosyayı değiştirdi`);
+            }
+        }
+        await press('eklenen.txt', 'Geri al');
+        await page.locator('.dialogBlock').waitFor();
+        await page.keyboard.press('Enter');
+        await page.locator('.dialogBlock').waitFor({ state: 'detached' });
+        if (!existsSync(file('eklenen.txt'))) {
+            throw new Error('Enter tuşu dosyayı sildi');
+        }
+        await press('eklenen.txt', 'Geri al');
+        await confirm('Yine de geri al');
+        await until(() => !existsSync(file('eklenen.txt')), 'eklenen dosya kaldırılmadı');
+        const backup = createHash('sha256').update('benim sonradan yazdığım').digest('hex');
+        if (!existsSync(join(project, '.patchway/blobs', backup))) {
+            throw new Error('yedek yok');
+        }
+    });
+
+    await step('tut dosyaya dokunmaz ve görevi sonuçlandırır', async () => {
+        await press('silinen.txt', 'Tut');
+        await review.locator('.pw-meta', { hasText: 'Tutuldu' }).waitFor();
+        if (existsSync(file('silinen.txt'))) {
+            throw new Error('tutulan silme geri geldi');
+        }
+    });
+    await page.screenshot({ path: join(shots, 'desktop-inceleme.png') });
+
+    await step('kaydedilmemiş editör içeriği ezilmez', async () => {
+        writeFileSync(file('kirli.txt'), 'bir');
+        task('kirli görev', () => writeFileSync(file('kirli.txt'), 'iki'));
+        const dirty = panel.locator('.pw-task', { hasText: 'kirli görev' });
+        await dirty.getByText('Değişen dosyalar (1)').waitFor();
+        await page.locator('.theia-TreeNode', { hasText: 'kirli.txt' }).first().dblclick();
+        await page.locator('.monaco-editor:visible .view-lines', { hasText: 'iki' }).first().click();
+        await page.keyboard.press('End');
+        await page.keyboard.type(' kaydedilmedi');
+        await dirty.getByRole('button', { name: 'Geri al', exact: true }).click();
+        await page.getByText('editörde kaydedilmemiş').first().waitFor();
+        if (raw('kirli.txt') !== 'iki') {
+            throw new Error('dosya değişti');
+        }
+    });
 
     await step('eski bağlantı onayla güncellenir', async () => {
         const current = readFileSync(settings, 'utf8');

@@ -6,19 +6,21 @@ import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { Task, tasksFromLog } from '../common/events.js';
 import { HOOK_SCRIPT } from '../common/hook-script.js';
 import { addPatchwayHooks, patchwayHookStatus } from '../common/hook-settings.js';
+import { Review, ReviewService } from './review-service.js';
 
 export type TasksState =
     | { kind: 'loading' }
     | { kind: 'no-folder' }
     | { kind: 'disconnected' }
     /** `outdated`: projedeki ayar veya betik eski bir Patchway sürümünden kalma. */
-    | { kind: 'connected'; tasks: Task[]; outdated: boolean };
+    | { kind: 'connected'; tasks: Task[]; reviews: Record<string, Review>; outdated: boolean };
 
 @injectable()
 export class TasksService {
 
     @inject(FileService) protected readonly files: FileService;
     @inject(WorkspaceService) protected readonly workspace: WorkspaceService;
+    @inject(ReviewService) protected readonly review: ReviewService;
 
     protected readonly changed = new Emitter<void>();
     readonly onDidChange = this.changed.event;
@@ -40,7 +42,7 @@ export class TasksService {
             return this.publish({ kind: 'no-folder' });
         }
         this.files.onDidFilesChange(event => {
-            if ([this.log, this.script, this.settings].some(uri => event.contains(uri))) {
+            if ([this.log, this.script, this.settings, this.root!.resolve('.patchway/decisions.json')].some(uri => event.contains(uri))) {
                 this.refresh();
             }
         });
@@ -84,9 +86,11 @@ export class TasksService {
             return { kind: 'disconnected' };
         }
         const script = (await this.text(this.script))?.replace(/\r\n/g, '\n');
+        const tasks = tasksFromLog(await this.text(this.log) ?? '');
         return {
             kind: 'connected',
-            tasks: tasksFromLog(await this.text(this.log) ?? ''),
+            tasks,
+            reviews: await this.review.reviews(this.root!, tasks),
             outdated: status === 'outdated' || script !== HOOK_SCRIPT,
         };
     }
