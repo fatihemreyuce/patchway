@@ -43,7 +43,7 @@ export class PendingDecorations implements DecorationsProvider, FrontendApplicat
 
     provideDecorations(uri: URI): Decoration | undefined {
         return this.pending.has(uri.toString())
-            ? { letter: '◌', colorId: 'list.warningForeground', tooltip: 'Ajan değiştirdi, karar bekliyor', bubble: true }
+            ? { letter: '●', colorId: 'list.warningForeground', tooltip: 'Ajan değiştirdi, karar bekliyor', bubble: true }
             : undefined;
     }
 }

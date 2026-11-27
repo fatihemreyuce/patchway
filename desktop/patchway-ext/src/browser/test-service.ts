@@ -30,6 +30,11 @@ export class TestService {
     running: string | undefined;
     protected root: URI | undefined;
 
+    /** Bir proje yüklendi; komut tanımlanıp çalıştırılabilir. */
+    get ready(): boolean {
+        return !!this.root;
+    }
+
     async load(root: URI): Promise<void> {
         this.root = root;
         // Komut projeden değil kullanıcının kendi kayıtlarından okunur; indirilen bir proje komut dayatamaz.

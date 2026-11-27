@@ -50,10 +50,9 @@ export class ExplorerContribution implements FrontendApplicationContribution, Co
         }
     }
 
-    protected rename(container: ViewContainer): void {
-        // Ağaçta kök satırı olmadığından başlık açık projenin adını gösterir.
-        const label = this.workspace.tryGetRoots()[0]?.resource.path.base ?? 'Proje';
-        container.setTitleOptions({ label, iconClass: 'codicon codicon-files', closeable: true });
+    rename(container: ViewContainer): void {
+        // Proje adı ağacın bölüm başlığında görünür.
+        container.setTitleOptions({ label: 'Proje', iconClass: 'codicon codicon-files', closeable: true });
         container.getParts().find(part => part.wrapped instanceof OpenEditorsWidget)?.setHidden(true);
     }
 

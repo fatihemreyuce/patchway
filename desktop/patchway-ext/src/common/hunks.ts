@@ -61,11 +61,8 @@ export function compose(after: string, hunks: Hunk[], reverted: Set<number>): st
     return lines.join('');
 }
 
-/**
- * Dosya görevden sonra değiştiyse bölümü, çevresindeki satırlarla birlikte tam olarak bir yerde
- * bulabildiğinde geri alır. Bulamazsa veya birden fazla yer eşleşirse `undefined`.
- */
-export function revertInChanged(current: string, after: string, hunk: Hunk): string | undefined {
+/** Bölümü ve çevresini dosyada tam bir yerde bulursa aramanın başladığı satırı ve çevre uzunluğunu verir. */
+function match(current: string, after: string, hunk: Hunk): { lines: string[]; at: number } | undefined {
     const original = linesOf(after);
     const start = hunk.line - 1;
     const end = start + hunk.added.length;
@@ -81,9 +78,24 @@ export function revertInChanged(current: string, after: string, hunk: Hunk): str
             found.push(at);
         }
     }
-    if (found.length !== 1) {
+    return found.length === 1 ? { lines, at: found[0] + head.length } : undefined;
+}
+
+/** Bölümün şu anki dosyada başladığı satır (1'den); tek bir yer bulunamazsa `undefined`. */
+export function findHunk(current: string, after: string, hunk: Hunk): number | undefined {
+    const found = match(current, after, hunk);
+    return found && found.at + 1;
+}
+
+/**
+ * Dosya görevden sonra değiştiyse bölümü, çevresindeki satırlarla birlikte tam olarak bir yerde
+ * bulabildiğinde geri alır. Bulamazsa veya birden fazla yer eşleşirse `undefined`.
+ */
+export function revertInChanged(current: string, after: string, hunk: Hunk): string | undefined {
+    const found = match(current, after, hunk);
+    if (!found) {
         return undefined;
     }
-    lines.splice(found[0] + head.length, hunk.added.length, ...hunk.removed);
-    return lines.join('');
+    found.lines.splice(found.at, hunk.added.length, ...hunk.removed);
+    return found.lines.join('');
 }

@@ -50,15 +50,15 @@ flowchart LR
     C -- dosya izleyici --> D[Görevler paneli]
 ```
 
-Sağdaki **Görevler** panelinde her iş bir durak olarak görünür. Görsel dil terzilikten gelir:
+### Arayüz
 
-| Görünüm | Anlamı | Masaüstünde |
-|---|---|---|
-| Kesikli amber dikiş | Karar bekliyor (teyel) | ✅ |
-| Yürüyen mor dikiş | Ajan çalışıyor | ✅ |
-| Noktalı çizgi | Görev yarıda kaldı | ✅ |
-| Düz yeşil iplik | Tutuldu | ✅ |
-| Noktalı sapak | Geri alındı | ✅ |
+| Bölge | İçerik |
+|---|---|
+| **Sol** | Proje ağacı; altında **Değişiklikler**: ajanın değiştirdiği dosyalar, Tut / Geri al ve testin önce / sonra sonucu |
+| **Orta** | Editör; karar bekleyen her bölümün üstünde eski satırlar ve **Geri al / Tut** |
+| **Sağ** | Tam boy **ajan terminali**: Claude Code, Codex ve Antigravity logolu başlatma listesi ve sekmeleri |
+| **Üst** | Test komutu, son sonuç, çalıştır düğmesi ve koyu / açık tema düğmesi |
+| **Alt** | PowerShell ve sorunlar; kapalı başlar (`Ctrl+J`) |
 
 ## Güncel durum
 
@@ -75,19 +75,19 @@ Depoda iki ayrı uygulama vardır:
 - Klasör açma, dosya ağacı, editörde düzenleme ve kaydetme
 - Türkçe karakterli ve boşluklu proje yolları, CRLF satır sonlarının korunması
 - Varsayılan terminal olarak Windows PowerShell
-- Dört bölgeli varsayılan yerleşim ve Patchway renk teması
+- Sağda ajan terminali olan varsayılan yerleşim; koyu ve açık Patchway teması
 - Onayınla projeye Claude Code bağlantısı kurma
-- Görevlerin panelde canlı görünmesi: `@` ile eklenen, okunan ve düzenlenen dosyalar, çalıştırılan komutlar ve ajanın biçimlendirilmiş son yanıtı
+- Ajan bitince bildirim ve durum çubuğunda karar bekleyen dosya sayısı
 - VS Code'un yerleşik dil eklentileriyle kod renklendirme; TypeScript/JavaScript için hata gösterme, tamamlama ve tanıma gitme
 - Test komutunu bir kez tanımlayıp panelden çalıştırma veya iptal etme; görev kartında **önce / sonra** sonucu ve çıktısı
 - Eski bir bağlantıyı onayınla güncelleme
-- JetBrains'ten esinlenen proje paneli: özgün “yama” dosya simgeleri, `Alt+Insert` ile tek **Yeni** penceresi (iç içe yol, türü addan anlama, React iskeleti), `Shift+F6` ile yeniden adlandırma
+- JetBrains'ten esinlenen proje paneli: sade dosya simgeleri, `Alt+Insert` ile tek **Yeni** penceresi (iç içe yol, türü addan anlama, React iskeleti), `Shift+F6` ile yeniden adlandırma
 - Ajanın değiştirip karar bekleyen dosyaları ağaçta işaretleme
 - Her görevin değiştirdiği, eklediği ve sildiği dosyaları listeleme; farkı editörde açma
 - Dosya bazında veya **kod bölümü bazında** **Tut** ve **Geri al**; sonradan değiştirilmiş dosyada uyarı, geri almadan önce yedek
 
 > [!NOTE]
-> Görev akışı gerçek bir Claude Code 2.1.332 oturumuyla denendi: görev panelde çalışıyor durumundan incelemeye geçti, düzenlenen dosya ve yanıt göründü. Komut adımları, `@` eklemeleri ve biçimlendirilmiş yanıt sonradan eklendi; bunlar şimdilik hook olayları elle verilerek otomatik denendi.
+> Görev akışının ilk sürümü gerçek bir Claude Code 2.1.332 oturumuyla denendi. İnceleme, test ve bu yeni düzen şimdilik hook olayları elle verilerek otomatik denendi.
 
 ### Yalnızca prototipte olanlar (planlanan)
 
@@ -107,6 +107,7 @@ Depoda iki ayrı uygulama vardır:
 - Dil eklentileri Windows sertifika deposunu okumaz; özel kök sertifika kullanan kurumsal ağlarda eklentilerin ağ istekleri başarısız olabilir.
 - Codex ve Antigravity henüz panele bağlanmıyor.
 - Menüler İngilizce, Patchway panelleri Türkçedir.
+- Koddaki Geri al / Tut düğmeleri ekran okuyuculara görünmez; aynı işlemler Değişiklikler bölümünden yapılabilir.
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
 - Görev kaydı her değişiklikte baştan okunur.
 - Yalnızca başarıyla biten araç kullanımları görünür; başarısız olan komutlar panelde yoktur.
@@ -195,7 +196,6 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 - Olay kaydı (`events.jsonl`) **dosya içeriklerini ve komut çıktılarını içermez**; dosya kopyaları ayrı tutulur ve bilgisayarında kalır.
 - `.env*` ve Git'in yok saydığı dosyalar kopyalanmaz.
 - Görev metinlerinde veya komutlarda parola ya da anahtar geçerse bunlar da `events.jsonl` içinde kalır.
-- Panel, ajan yanıtındaki uzak görselleri yüklemez.
 - Ajanın kendi sağlayıcısına gönderdiği veriler o ajanın koşullarına tabidir.
 
 **Bağlantıyı kaldırmak için** `.claude/settings.local.json` içindeki `hook.mjs` geçen girdileri ve `.patchway` klasörünü sil, ardından ajanı yeniden başlat.
@@ -267,3 +267,5 @@ Proje tek kişilik bir öğrenme ve merak projesi olarak başladı. Fikirler ve 
 Patchway'in kaynak kodu [Apache License 2.0](LICENSE) ile lisanslanmıştır. Eclipse Theia, Electron ve diğer bağımlılıklar kendi lisanslarına tabidir.
 
 Patchway bağımsız bir projedir; Anthropic, OpenAI, Google veya JetBrains ile bağlantılı değildir ve onlar tarafından onaylanmamıştır. Ürün adları ve markalar sahiplerine aittir.
+
+Ajan logoları ve marka notu: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

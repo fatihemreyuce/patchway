@@ -1,12 +1,11 @@
-/* Yama simgeleri; çizimler file-icon-provider tarafından eklenir. */
+/* Dosya simgeleri; çizimler file-icon-provider tarafından eklenir. */
 .pw-icon { display: inline-block; width: 16px; height: 16px; flex: none; background-position: center; background-repeat: no-repeat; background-size: 16px 16px; }
 .pw-icon::before { content: none !important; }
 .lm-TabBar-tabIcon.pw-icon { width: 16px; height: 16px; margin-right: 6px; }
 
-/* Proje paneli: başlık yazıldığı gibi, satırlar ferah, seçim dikiş rengiyle işaretli. */
+/* Proje paneli: başlık yazıldığı gibi, satırlar ferah. */
 #explorer-view-container .theia-view-container-part-header .label { text-transform: none; font-size: 12.5px; letter-spacing: 0; }
-#files .theia-TreeNode { line-height: 26px; }
-#files .theia-TreeNode.theia-mod-selected { box-shadow: inset 3px 0 #f4b860; }
+#files .theia-TreeNode { line-height: 24px; }
 #files .theia-TreeNodeSegment.pw-icon, #files .theia-TreeNode .pw-icon { margin-right: 6px; }
 #files .theia-TreeNodeTail { font-size: 12px; }
 
@@ -16,8 +15,8 @@
 .pw-new-input { height: 34px; padding: 0 10px !important; border-radius: 7px; font-size: 13px; }
 .pw-new-kinds { display: grid; gap: 2px; }
 .pw-new-kinds button { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--theia-foreground); font: inherit; text-align: left; cursor: pointer; }
-.pw-new-kinds button:hover { background: #ffffff0a; }
-.pw-new-kinds button[aria-checked='true'] { background: #f4b86024; box-shadow: inset 3px 0 #f4b860; }
+.pw-new-kinds button:hover { background: var(--pw-hover); }
+.pw-new-kinds button[aria-checked='true'] { background: var(--theia-list-activeSelectionBackground); }
 .pw-new-kinds b { font-weight: 600; }
 .pw-new-kinds span { margin-left: auto; font-size: 11.5px; color: var(--theia-descriptionForeground); }
-.pw-new-preview { padding: 6px 10px; border: 1px dashed #f4b86088; border-radius: 7px; overflow-wrap: anywhere; font: 12px var(--theia-code-font-family); color: var(--theia-descriptionForeground); }
+.pw-new-preview { padding: 6px 10px; border: 1px solid var(--pw-line); border-radius: 7px; overflow-wrap: anywhere; font: 12px var(--theia-code-font-family); color: var(--theia-descriptionForeground); }

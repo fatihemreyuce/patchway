@@ -43,10 +43,67 @@ try {
         await page.locator('.theia-TreeNode', { hasText: 'merhaba.ts' }).first().waitFor();
     });
 
-    await step('dört bölge görünür ve Patchway teması etkin', async () => {
-        await page.locator('#patchway-tasks').waitFor();
-        await page.locator('.xterm').first().waitFor();
-        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-sideBar-background').trim().toLowerCase() === '#1b1924', undefined, { timeout: 10000 });
+    await step('yeni düzen: proje, değişiklikler, ajan terminali ve koyu tema', async () => {
+        await page.locator('#theia-left-side-panel #patchway-tasks').waitFor();
+        await page.locator('#theia-right-side-panel .pw-agents').waitFor();
+        await page.locator('#patchway-run').waitFor();
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-sideBar-background').trim().toLowerCase() === '#2b2d30', undefined, { timeout: 10000 });
+        if (await page.locator('#theia-bottom-content-panel .xterm').first().isVisible()) {
+            throw new Error('alt panel açık başladı');
+        }
+        await page.screenshot({ path: join(shots, 'desktop-baslangic.png') });
+        await page.keyboard.press('Control+j');
+        await page.locator('#theia-bottom-content-panel .xterm').first().waitFor();
+    });
+
+    await step('açık ve koyu tema arasında geçilir', async () => {
+        const toggle = page.locator('#patchway-run').getByRole('button', { name: 'Koyu / açık temayı değiştir' });
+        await toggle.click();
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-sideBar-background').trim().toLowerCase() === '#f7f8fa', undefined, { timeout: 10000 });
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: join(shots, 'desktop-acik.png') });
+        await toggle.click();
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-sideBar-background').trim().toLowerCase() === '#2b2d30', undefined, { timeout: 10000 });
+    });
+
+    await step('profilde kalan eski tema kaydı yeni renkleri ezmez', async () => {
+        // Önceki sürümün aynı kimlikle sakladığı mor temayı taklit eder.
+        await page.evaluate(() => new Promise((done, fail) => {
+            const open = indexedDB.open('theia-monaco');
+            open.onerror = () => fail(open.error);
+            open.onsuccess = () => {
+                const store = open.result.transaction('themes', 'readwrite').objectStore('themes');
+                const read = store.get('patchway');
+                read.onsuccess = () => {
+                    read.result.data.colors['sideBar.background'] = '#1c1a24';
+                    store.put(read.result).onsuccess = () => done();
+                };
+            };
+        }));
+        await page.reload();
+        await ready(page);
+        await page.waitForTimeout(4000);
+        const colour = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-sideBar-background').trim().toLowerCase());
+        if (colour !== '#2b2d30') {
+            throw new Error(`eski renk geldi: ${colour}`);
+        }
+        await page.screenshot({ path: join(shots, 'desktop-eski-profil.png') });
+    });
+
+    await step('sağdaki ajan paneli proje klasöründe terminal açar', async () => {
+        const agents = page.locator('.pw-agents');
+        await agents.locator('.pw-agent-shell').click();
+        await agents.locator('.xterm').waitFor();
+        await page.waitForTimeout(2500);
+        await agents.locator('.xterm').click();
+        await enter(page, 'Set-Content -Path ajan.txt -Encoding utf8 -Value (Get-Location).Path');
+        await until(written('ajan.txt'), 'ajan terminali komut çalıştırmadı');
+        if (!text('ajan.txt').endsWith('örnek proje çğş')) {
+            throw new Error(`yanlış klasör: ${text('ajan.txt')}`);
+        }
+        await page.screenshot({ path: join(shots, 'desktop-ajan.png') });
+        await agents.getByRole('button', { name: 'PowerShell terminalini kapat' }).click();
+        await agents.getByRole('button', { name: 'claude başlat' }).last().waitFor();
     });
 
     await step('dosya düzenlenip diske kaydedilir', async () => {
@@ -70,7 +127,7 @@ try {
     });
 
     await step('gerçek PowerShell komut çalıştırır', async () => {
-        await page.locator('.xterm').first().click();
+        await page.locator('#theia-bottom-content-panel .xterm').first().click();
         await enter(page, 'Set-Content -Path kanit.txt -Encoding utf8 -Value "$($PSVersionTable.PSEdition)|$((Get-Location).Path)"');
         await until(written('kanit.txt'), 'kanit.txt oluşmadı');
         if (!text('kanit.txt').endsWith('örnek proje çğş')) {
@@ -223,38 +280,15 @@ try {
             throw new Error(`hook betiği: ${result.status} ${result.stderr}`);
         }
     };
-    const reply = [
-        '`merhaba.ts` dosyasını güncelledim ve testleri çalıştırdım.', '',
-        '| İşlev | Ne yapar |', '|---|---|', '| `selam` | Selam metnini verir |', '',
-        '![iz](https://patchway.invalid/iz.png)', '',
-        'Bu paragraf, yanıtın kısaltılmasını sağlayacak kadar uzun tutuldu; devamı düğmeyle açılır.',
-    ].join('\n');
 
-    await step('hook olayları panele canlı yansır', async () => {
-        hook({ hook_event_name: 'UserPromptSubmit', prompt: 'selam metnini düzelt @merhaba.ts' });
+    await step('hook olayları değişiklikler bölümüne canlı yansır', async () => {
+        hook({ hook_event_name: 'UserPromptSubmit', prompt: 'selam metnini düzelt' });
         await panel.getByText('selam metnini düzelt').waitFor();
         await panel.getByText('Çalışıyor').waitFor();
-        hook({ hook_event_name: 'PostToolUse', tool_name: 'Edit', tool_input: { file_path: source } });
-        hook({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'npm test', description: 'Testleri çalıştırır' } });
-        for (const [label, target] of [['Eklendi', 'merhaba.ts'], ['Düzenledi', 'merhaba.ts'], ['Çalıştırdı', 'Testleri çalıştırır']]) {
-            await panel.locator('.pw-steps li', { hasText: label }).filter({ hasText: target }).waitFor();
-        }
-        hook({ hook_event_name: 'Stop', last_assistant_message: reply });
+        hook({ hook_event_name: 'Stop', last_assistant_message: 'Tamam.' });
         await panel.getByText('İnceleme bekliyor').waitFor();
+        await panel.getByText('Dosya değişmedi').waitFor();
     });
-
-    await step('yanıt biçimlendirilir, görsel yüklenmez', async () => {
-        await panel.locator('.pw-markdown table td', { hasText: 'Selam metnini verir' }).waitFor();
-        if (await panel.locator('.pw-markdown img').count()) {
-            throw new Error('görsel eklendi');
-        }
-        if ((await panel.innerText()).includes('|---|')) {
-            throw new Error('ham Markdown görünüyor');
-        }
-        await panel.getByRole('button', { name: 'Tamamını göster' }).click();
-        await panel.getByRole('button', { name: 'Kısalt' }).waitFor();
-    });
-    await page.screenshot({ path: join(shots, 'desktop-gorev.png') });
 
     // İnceleme döngüsü: görev başı görüntüsü, "ajanın" değişiklikleri, görev sonu görüntüsü.
     const review = panel.locator('.pw-task', { hasText: 'inceleme görevi' });
@@ -276,7 +310,7 @@ try {
             rmSync(file('silinen.txt'));
         });
         await review.getByText('Değişen dosyalar (3)').waitFor();
-        await node('degisen.txt').getByText('◌').waitFor();
+        await node('degisen.txt').getByText('●').waitFor();
     });
 
     await step('dosyaya tıklayınca fark açılır', async () => {
@@ -290,7 +324,7 @@ try {
         await press('degisen.txt', 'Geri al');
         await until(() => raw('degisen.txt') === 'eski satır\r\n', 'dosya dönmedi');
         await row('degisen.txt').getByText('Geri alındı').waitFor();
-        await node('degisen.txt').getByText('◌').waitFor({ state: 'detached' });
+        await node('degisen.txt').getByText('●').waitFor({ state: 'detached' });
     });
 
     await step('sonradan değiştirilen dosyada sorulur, sessizce silinmez', async () => {
@@ -376,6 +410,23 @@ try {
         }
     });
 
+    await step('editörde kodun üstünden bölüm geri alınır ve tutulur', async () => {
+        writeFileSync(file('satirici.txt'), numbered({}));
+        task('satır içi görevi', () => writeFileSync(file('satirici.txt'), numbered({ 2: 'ajan iki', 15: 'ajan on beş' })));
+        await panel.locator('.pw-task', { hasText: 'satır içi görevi' }).getByText('Değişen dosyalar (1)').waitFor();
+        await page.locator('#files .theia-TreeNode', { hasText: 'satirici.txt' }).first().dblclick();
+        const bars = page.locator('.monaco-editor:visible .pw-inline');
+        await bars.nth(1).waitFor();
+        await bars.filter({ hasText: 'satır 2' }).locator('pre', { hasText: 'satır 2' }).waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-satirici.png') });
+        await bars.filter({ hasText: 'satır 2' }).locator('button', { hasText: 'Geri al' }).click();
+        await until(() => raw('satirici.txt') === numbered({ 15: 'ajan on beş' }), 'bölüm geri alınmadı');
+        await page.waitForFunction(() => [...document.querySelectorAll('.pw-inline')].filter(e => e.offsetParent).length === 1);
+        await bars.locator('button', { hasText: 'Tut' }).click();
+        await page.waitForFunction(() => [...document.querySelectorAll('.pw-inline')].filter(e => e.offsetParent).length === 0);
+        await panel.locator('.pw-task', { hasText: 'satır içi görevi' }).locator('.pw-meta', { hasText: 'Tutuldu' }).waitFor();
+    });
+
     await step('kaydedilmemiş editör içeriği ezilmez', async () => {
         writeFileSync(file('kirli.txt'), 'bir');
         task('kirli görev', () => writeFileSync(file('kirli.txt'), 'iki'));
@@ -399,10 +450,10 @@ try {
     await step('test önce başarısız, düzeltmeden sonra geçer görünür', async () => {
         writeFileSync(file('deger.txt'), 'yanlis');
         writeFileSync(file('dene.test.mjs'), "import assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\ntest('deger', () => assert.equal(readFileSync('deger.txt', 'utf8'), 'dogru'));\n");
-        await panel.getByRole('button', { name: 'Test komutunu ayarla' }).click();
+        await page.locator('#patchway-run').getByRole('button', { name: 'Test komutunu ayarla' }).click();
         await page.locator('.dialogBlock input').fill('node --test dene.test.mjs');
         await confirm('Kaydet');
-        const bar = panel.locator('.pw-testbar');
+        const bar = page.locator('#patchway-run');
         await bar.getByRole('button', { name: 'Testi çalıştır' }).click();
         await bar.locator('.pw-result[data-status="failed"]', { hasText: '0 geçti, 1 başarısız' }).waitFor({ timeout: 60000 });
         await page.waitForTimeout(1100);
@@ -420,7 +471,7 @@ try {
     });
 
     await step('süren test iptal edilir ve başarı sayılmaz', async () => {
-        const bar = panel.locator('.pw-testbar');
+        const bar = page.locator('#patchway-run');
         await bar.locator('.pw-command').click();
         await page.locator('.dialogBlock input').fill('node -e "setTimeout(() => {}, 120000)"');
         await confirm('Kaydet');

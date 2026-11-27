@@ -134,6 +134,11 @@ export class TasksService {
         this.prepare();
     }
 
+    /** Durum değişmeden görünümlerin yeniden çizilmesini ister. */
+    notify(): void {
+        this.changed.fire();
+    }
+
     protected publish(state: TasksState): void {
         this.state = state;
         this.changed.fire();

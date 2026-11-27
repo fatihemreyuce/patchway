@@ -48,11 +48,6 @@ function stepOf(tool: string, input: any): Step | undefined {
     return verb && typeof input?.file_path === 'string' ? { verb, target: input.file_path } : undefined;
 }
 
-/** Ajan yanıtındaki görseller uzak adreslere istek atmasın diye bağlantıya çevrilir. */
-export function withoutImages(markdown: string): string {
-    return markdown.replace(/!+(?=\[)/g, '');
-}
-
 function parse(line: string): any {
     try {
         const value = JSON.parse(line);

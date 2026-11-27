@@ -1,0 +1,9 @@
+/* Patchway renkleri. Theia gövdeye koyu temada `vs-dark`, açık temada `vs` sınıfını ekler. */
+body {
+  --pw-line: #393b40; --pw-dim: #a0a4ad; --pw-accent: #7aa9ff; --pw-fill: #3566d0; --pw-hover: #ffffff0d;
+  --pw-add: #243a2b; --pw-del: #42292b; --pw-green: #6cc47a; --pw-red: #f07b7b; --pw-warn: #e0b45c;
+}
+body.vs {
+  --pw-line: #e4e5ea; --pw-dim: #5a5e6b; --pw-accent: #2557c4; --pw-fill: #2f66d9; --pw-hover: #0000000a;
+  --pw-add: #e4f5e5; --pw-del: #fdebea; --pw-green: #1e7a2e; --pw-red: #b3261e; --pw-warn: #8a5d08;
+}

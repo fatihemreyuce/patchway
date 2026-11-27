@@ -1,38 +1,32 @@
-/**
- * Patchway "yama" simgeleri: her tür, dikişli küçük bir kumaş parçası üzerinde bir işarettir.
- * Klasörler katlanmış kumaş olarak çizilir.
- */
-const patch = (color: string, mark: string) =>
-    `<rect x="1" y="1" width="14" height="14" rx="3.5" fill="${color}" fill-opacity=".16"/>` +
-    `<rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="${color}" stroke-opacity=".55" stroke-dasharray="2.2 1.6"/>` +
-    `<g fill="none" stroke="${color}" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${mark}</g>`;
+/** Kutusuz, düz dosya simgeleri. Renkler koyu ve açık zeminde okunacak orta tonlardır. */
+const glyph = (color: string, mark: string) =>
+    `<g fill="none" stroke="${color}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${mark}</g>`;
+const sheet = (color: string, mark = '') =>
+    glyph(color, `<path d="M3.500 1.500h6l3 3v10h-9z"/><path d="M9.500 1.500v3h3"/>${mark}`);
 const folder = (color: string, mark = '') =>
-    `<path d="M1.5 4.2c0-.7.5-1.2 1.200-1.200h3.300l1.600 1.800h5.700c.7 0 1.200.5 1.200 1.200v6.300c0 .7-.5 1.200-1.200 1.200H2.7c-.7 0-1.200-.5-1.200-1.200z" fill="${color}" fill-opacity=".18" stroke="${color}" stroke-width="1.2"/>` +
-    `<path d="M3.600 7.200h8.800" stroke="${color}" stroke-width="1" stroke-dasharray="1.600 1.400" opacity=".8"/>` +
-    (mark && `<g fill="none" stroke="${color}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${mark}</g>`);
+    glyph(color, `<path d="M1.500 3.500h4.200l1.500 1.700h7.300v7.800h-13z"/>${mark}`);
 
-const BLUE = '#8ec5ff', TEAL = '#6fd0b4', AMBER = '#f4b860', ROSE = '#f2788f', VIOLET = '#a7a4ff', GREY = '#a7a2ba';
+const BLUE = '#3f8cf3', TEAL = '#1fa38f', AMBER = '#c4941f', ROSE = '#e0607a', VIOLET = '#9a7be8', GREY = '#8a8f99';
 
 export const ICONS = {
-    // T ve S harfleri çizgiyle
-    ts: patch(BLUE, '<path d="M3.800 6h3.800M5.700 6v5.200M12.2 6.400c-1.8-1-3.400.8-1.600 1.9l.9.5c1.700 1.100.2 3.100-1.8 2.100"/>'),
-    js: patch(AMBER, '<path d="M6.4 5.6v4.2c0 1.7-1.7 1.8-2.6.9M12.2 6.400c-1.8-1-3.400.8-1.600 1.9l.9.5c1.700 1.100.2 3.100-1.8 2.100"/>'),
-    react: patch(TEAL, '<ellipse cx="8" cy="8" rx="4.6" ry="1.9"/><ellipse cx="8" cy="8" rx="4.6" ry="1.9" transform="rotate(60 8 8)"/><ellipse cx="8" cy="8" rx="4.6" ry="1.9" transform="rotate(-60 8 8)"/>'),
-    test: patch(TEAL, '<path d="M6.600 4.200v3l-2.200 3.700c-.3.600 0 1 .7 1h5.800c.7 0 1-.4.7-1L9.400 7.200v-3M5.8 4.2h4.400"/>'),
-    json: patch(AMBER, '<path d="M6.400 4.600c-2 0-.4 2.900-2.200 3.400 1.800.5.2 3.400 2.200 3.400M9.600 4.600c2 0 .4 2.900 2.200 3.400-1.8.5-.2 3.400-2.2 3.4"/>'),
-    package: patch(ROSE, '<path d="M8 4l3.8 2v4L8 12l-3.800-2V6zM4.200 6L8 8l3.800-2M8 8v4"/>'),
-    config: patch(VIOLET, '<path d="M4.200 6h7.6M4.2 10h7.6"/><circle cx="6.4" cy="6" r="1.3"/><circle cx="9.8" cy="10" r="1.3"/>'),
-    lock: patch(GREY, '<path d="M5 7.500h6v4H5zM6.200 7.500V6a1.800 1.800 0 0 1 3.6 0v1.500"/>'),
-    doc: patch(VIOLET, '<path d="M4.600 5.400h6.8M4.600 8h6.8M4.600 10.6h4"/>'),
-    style: patch(VIOLET, '<path d="M6.600 4.400l-1 7.2M10.400 4.400l-1 7.2M4.600 6.600h7.2M4.2 9.4h7.2"/>'),
-    markup: patch(ROSE, '<path d="M6 5.400L3.800 8 6 10.600M10 5.400L12.2 8 10 10.600"/>'),
-    image: patch(TEAL, '<path d="M4 11.200l2.600-3 1.900 1.900 1.400-1.400 2.1 2.500"/><circle cx="10.2" cy="5.8" r="1"/>'),
-    git: patch(ROSE, '<circle cx="5.600" cy="5" r="1.200"/><circle cx="5.600" cy="11" r="1.200"/><circle cx="10.6" cy="7" r="1.2"/><path d="M5.6 6.2v3.600M10.600 8.2c0 1.8-2.6 1.6-4 2.2"/>'),
-    file: patch(GREY, '<path d="M5.400 4.400h3.4l2 2v5.2H5.400z"/>'),
+    ts: glyph(BLUE, '<path d="M1.500 5.500h5M4 5.500v6.500M14 6.300c-2-1.500-4.500.3-2.2 1.900l1 .7c2 1.500-.200 4.200-2.8 2.600"/>'),
+    js: glyph(AMBER, '<path d="M6 5v5c0 2.2-2.4 2.3-3.5 1M14 6.300c-2-1.500-4.500.3-2.2 1.900l1 .7c2 1.500-.200 4.200-2.8 2.600"/>'),
+    react: glyph(TEAL, '<ellipse cx="8" cy="8" rx="6.500" ry="2.5"/><ellipse cx="8" cy="8" rx="6.5" ry="2.5" transform="rotate(60 8 8)"/><ellipse cx="8" cy="8" rx="6.5" ry="2.5" transform="rotate(-60 8 8)"/><circle cx="8" cy="8" r=".6"/>'),
+    test: glyph(TEAL, '<path d="M6 2v4.500L2.800 12.500c-.4.8 0 1.500.9 1.500h8.600c.9 0 1.300-.7.9-1.500L10 6.500V2M5 2h6M4.500 10h7"/>'),
+    json: glyph(AMBER, '<path d="M6 2.5c-3 0-.7 4.300-3.500 5.500 2.800 1.200.5 5.500 3.500 5.5M10 2.500c3 0 .7 4.300 3.500 5.500-2.800 1.200-.5 5.5-3.5 5.5"/>'),
+    package: glyph(ROSE, '<path d="M8 1.500l5.500 3v7l-5.500 3-5.500-3v-7zM2.5 4.500L8 7.500l5.5-3M8 7.500v7"/>'),
+    config: glyph(VIOLET, '<path d="M2 5h12M2 11h12"/><circle cx="6" cy="5" r="1.8"/><circle cx="10" cy="11" r="1.8"/>'),
+    lock: glyph(GREY, '<path d="M3.500 7.500h9v6h-9zM5.500 7.500v-2a2.500 2.500 0 0 1 5 0v2"/>'),
+    doc: sheet(BLUE, '<path d="M5.500 8h5M5.500 11h5"/>'),
+    style: glyph(VIOLET, '<path d="M6 2.500L4.500 13.500M11.500 2.500L10 13.500M2.500 6h11.500M2 10.500h11.500"/>'),
+    markup: glyph(ROSE, '<path d="M5 4.500L1.500 8 5 11.500M11 4.500L14.500 8 11 11.500"/>'),
+    image: glyph(TEAL, '<path d="M2 2.500h12v11H2zM2.500 12l3.500-4 2.5 2.5 2-2 3 3.5"/>'),
+    git: glyph(ROSE, '<circle cx="4.500" cy="3.500" r="1.6"/><circle cx="4.500" cy="12.500" r="1.6"/><circle cx="11.500" cy="6" r="1.6"/><path d="M4.500 5v6M11.500 7.600c0 2.4-3.5 2.100-5.6 3.600"/>'),
+    file: sheet(GREY),
     folder: folder(GREY),
     source: folder(BLUE),
     tests: folder(TEAL),
-    vendor: folder('#6f6a85'),
+    vendor: folder('#8a8f9980'),
 };
 export type IconKey = keyof typeof ICONS;
 

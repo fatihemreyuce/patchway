@@ -1,13 +1,6 @@
 import * as assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { tasksFromLog, withoutImages } from './events.js';
-
-describe('withoutImages', () => {
-    it('görselleri bağlantıya çevirir, diğer metne dokunmaz', () => {
-        assert.equal(withoutImages('Bak: ![iz](https://x.test/a.png) ve !![b][r]. Harika!'),
-            'Bak: [iz](https://x.test/a.png) ve [b][r]. Harika!');
-    });
-});
+import { tasksFromLog } from './events.js';
 
 const line = (event: object, at = '2026-11-26T17:00:00.000Z') => JSON.stringify({ at, ...event });
 const prompt = (text: string, session = 's1') => line({ hook_event_name: 'UserPromptSubmit', session_id: session, prompt: text });

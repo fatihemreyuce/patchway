@@ -1,4 +1,6 @@
+import '../../src/browser/style/tokens.css';
 import '../../src/browser/style/index.css';
+import '../../src/browser/style/agent-logos.css';
 import '../../src/browser/style/explorer.css';
 import { KeybindingContribution, LabelProviderContribution } from '@theia/core/lib/browser';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
@@ -6,7 +8,14 @@ import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
 import { ExplorerContribution } from './explorer/explorer-contribution.js';
 import { FileIconProvider } from './explorer/file-icon-provider.js';
 import { PendingDecorations } from './explorer/pending-decorations.js';
-import { bindViewContribution, FrontendApplicationContribution, WidgetFactory } from '@theia/core/lib/browser';
+import { FrontendApplicationContribution, WidgetFactory } from '@theia/core/lib/browser';
+import { MonacoThemingService } from '@theia/monaco/lib/browser/monaco-theming-service';
+import { ThemeServiceWithDB } from '@theia/monaco/lib/browser/monaco-indexed-db';
+import { PatchwayThemeService, PatchwayThemingService } from './theming-service.js';
+import { AgentPanel } from './agent-panel.js';
+import { InlineReview } from './inline-review.js';
+import { ReviewActions } from './review-actions.js';
+import { RunBar } from './run-bar.js';
 import { ServiceConnectionProvider } from '@theia/core/lib/browser/messaging/service-connection-provider';
 import { ContainerModule } from '@theia/core/shared/inversify';
 import { Maintenance, MAINTENANCE_PATH, TestRunner, TEST_RUNNER_PATH } from '../common/protocol.js';
@@ -16,7 +25,7 @@ import { ReviewService } from './review-service.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 
-export default new ContainerModule(bind => {
+export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(Maintenance).toDynamicValue(context =>
         ServiceConnectionProvider.createProxy<Maintenance>(context.container, MAINTENANCE_PATH)).inSingletonScope();
     bind(TestRunner).toDynamicValue(context =>
@@ -24,11 +33,18 @@ export default new ContainerModule(bind => {
     bind(TestService).toSelf().inSingletonScope();
     bind(ReviewService).toSelf().inSingletonScope();
     bind(TasksService).toSelf().inSingletonScope();
-    bind(TasksWidget).toSelf();
-    bind(WidgetFactory).toDynamicValue(context => ({
-        id: TasksWidget.ID,
-        createWidget: () => context.container.get(TasksWidget),
-    })).inSingletonScope();
+    rebind(MonacoThemingService).to(PatchwayThemingService).inSingletonScope();
+    rebind(ThemeServiceWithDB).to(PatchwayThemeService).inSingletonScope();
+    bind(ReviewActions).toSelf().inSingletonScope();
+    for (const widget of [TasksWidget, AgentPanel, RunBar]) {
+        bind(widget).toSelf();
+        bind(WidgetFactory).toDynamicValue(context => ({
+            id: widget.ID,
+            createWidget: () => context.container.get<TasksWidget | AgentPanel | RunBar>(widget),
+        })).inSingletonScope();
+    }
+    bind(InlineReview).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(InlineReview);
     bind(ExplorerContribution).toSelf().inSingletonScope();
     for (const service of [FrontendApplicationContribution, CommandContribution, MenuContribution, KeybindingContribution, TabBarToolbarContribution]) {
         bind(service).toService(ExplorerContribution);
@@ -38,6 +54,7 @@ export default new ContainerModule(bind => {
     bind(FrontendApplicationContribution).toService(FileIconProvider);
     bind(PendingDecorations).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(PendingDecorations);
-    bindViewContribution(bind, PatchwayContribution);
+    bind(PatchwayContribution).toSelf().inSingletonScope();
     bind(FrontendApplicationContribution).toService(PatchwayContribution);
+    bind(CommandContribution).toService(PatchwayContribution);
 });

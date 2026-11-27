@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patchway taslak 6</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+:root[data-theme="dark"]{
+  --editor:#1e1f22; --panel:#2b2d30; --line:#393b40; --text:#dfe1e5; --dim:#a0a4ad; --faint:#9a9ea7;
+  --accent:#7aa9ff; --fill:#3566d0; --on-accent:#fff; --select:#2e436e; --hover:#ffffff0d;
+  --add:#243a2b; --add-mark:#2c4a34; --add-text:#6cc47a; --del:#42292b; --del-mark:#6e383c; --del-text:#f07b7b; --warn:#e0b45c;
+  --kw:#d89a7a; --str:#7fbf88; --num:#5fd0da; --fn:#8ac4ff; --com:#7a7e85; color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --editor:#ffffff; --panel:#f7f8fa; --line:#e4e5ea; --text:#1e1f22; --dim:#5a5e6b; --faint:#5f6370;
+  --accent:#2557c4; --fill:#2f66d9; --on-accent:#fff; --select:#d4e2ff; --hover:#0000000a;
+  --add:#e4f5e5; --add-mark:#bfe6c2; --add-text:#1e7a2e; --del:#fdebea; --del-mark:#f8c9c6; --del-text:#b3261e; --warn:#96650a;
+  --kw:#0033b3; --str:#067d17; --num:#1750eb; --fn:#00627a; --com:#7a7e85; color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;min-width:1180px;min-height:640px;overflow:hidden;display:grid;grid-template-rows:40px minmax(0,1fr) 24px;background:var(--panel);color:var(--text);font:13px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;border-radius:5px}
+button:hover{background:var(--hover)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.mono,code,.code,.term,.out{font-family:"JetBrains Mono",Consolas,monospace}
+.grow{flex:1}.dim{color:var(--dim)}.plus{color:var(--add-text)}.minus{color:var(--del-text)}
+
+header{display:flex;align-items:center;gap:6px;padding-left:10px;border-bottom:1px solid var(--line)}
+header button{display:flex;align-items:center;gap:6px;height:28px;padding:0 9px}
+.logo{width:20px;height:20px;border-radius:5px;background:var(--fill);color:var(--on-accent);display:grid;place-items:center;font-weight:700;font-size:12px;margin-right:4px}
+.run{display:flex;align-items:center;gap:2px;margin-right:12px}
+.run .state{color:var(--del-text)}.run .state.ok{color:var(--add-text)}.run .state.old{color:var(--warn)}
+.run .go svg{color:var(--add-text)}
+.win{display:flex;align-self:stretch;margin-left:8px}.win span{width:44px;display:grid;place-items:center;color:var(--dim)}
+
+.work{display:grid;grid-template-columns:40px 250px minmax(0,1fr) 5px minmax(0,var(--term,470px));min-height:0}
+.stripe{display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:8px;border-right:1px solid var(--line)}
+.stripe button{width:30px;height:30px;display:grid;place-items:center;color:var(--dim)}
+.stripe button[aria-pressed="true"]{background:var(--fill);color:var(--on-accent)}
+
+.side{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:4px;height:34px;padding:0 6px 0 12px;flex:none}
+.head b{font-weight:600}
+.head button{width:24px;height:24px;display:grid;place-items:center;color:var(--dim)}
+.tree{flex:1;overflow:auto}
+.row{display:flex;align-items:center;gap:6px;width:100%;height:24px;padding:0 12px;border-radius:0;text-align:left;white-space:nowrap}
+.row.sel{background:var(--select)}
+.row .st{margin-left:auto;font-size:11.5px}
+.row.changed{color:var(--accent)}.row.sel.changed{color:var(--text)}
+.i{width:18px;text-align:center;letter-spacing:-.5px;font:700 11px "JetBrains Mono",monospace;color:var(--dim);flex:none}
+.i.js{color:var(--warn)}.i.json{color:var(--str)}
+.changes{flex:none;max-height:46%;overflow:auto;border-top:1px solid var(--line);padding-bottom:8px}
+.task{padding:0 12px 6px;color:var(--dim);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:flex;gap:6px;padding:8px 12px 0}
+.btn{height:26px;padding:0 12px;border:1px solid var(--line);background:var(--editor)}
+.btn.primary{background:var(--fill);border-color:var(--fill);color:var(--on-accent)}
+.btn.primary:hover{filter:brightness(1.08);background:var(--fill)}
+.btn:disabled{opacity:.45;cursor:default}
+
+main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--editor)}
+.tabs{display:flex;height:34px;flex:none;background:var(--panel);border-bottom:1px solid var(--line)}
+.tab{display:flex;align-items:center;gap:7px;padding:0 14px;color:var(--dim)}
+.tab.on{color:var(--text);background:var(--editor);box-shadow:inset 0 -2px var(--accent)}
+.review{display:flex;align-items:center;gap:8px;height:34px;flex:none;padding:0 10px 0 14px;border-bottom:1px solid var(--line);font-size:12.5px}
+.review button{height:24px;padding:0 10px}
+.code{flex:1;overflow:auto;padding:4px 0 24px;font-size:13px;line-height:21px}
+.ln{display:grid;grid-template-columns:44px 36px 1fr;white-space:pre}
+.ln i{font-style:normal;text-align:right;padding-right:12px;color:var(--faint);user-select:none}
+.ln s{text-decoration:none;text-align:center;color:var(--faint)}
+.ln.add{background:var(--add)}.ln.del{background:var(--del)}
+.ln.add s{color:var(--add-text)}.ln.del s{color:var(--del-text)}
+.add mark{background:var(--add-mark);color:inherit}.del mark{background:var(--del-mark);color:inherit}
+.hunk .tools{display:flex;align-items:center;justify-content:flex-end;gap:4px;height:28px;padding-right:12px;border-top:1px solid var(--line);font:12px "Segoe UI",sans-serif}
+.hunk .tools::before{content:attr(data-title);margin-right:auto;padding-left:80px;color:var(--dim)}
+.hunk .tools button{height:22px;padding:0 10px;border:1px solid var(--line)}
+.hunk .tools button[data-d="kept"]{color:var(--accent)}
+.hunk .tools span{padding:0 6px;color:var(--dim)}
+.hunk.kept .del{display:none}.hunk.kept .add{background:none}.hunk.kept .add mark{background:none}.hunk.kept .add s{visibility:hidden}
+.hunk.reverted .add{display:none}.hunk.reverted .del{background:none}.hunk.reverted .del mark{background:none}.hunk.reverted .del s{visibility:hidden}
+.k{color:var(--kw)}.f{color:var(--fn)}.n{color:var(--num)}.c{color:var(--com)}
+.bottom{height:170px;flex:none;border-top:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column}
+.out{flex:1;overflow:auto;margin:0;padding:4px 14px;font-size:12px;line-height:19px}
+
+.grip{background:var(--line);width:1px;justify-self:center;height:100%}
+.agent{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--editor)}
+.agent .tabs button{border-radius:0}
+.term{flex:1;overflow:auto;padding:12px 14px;font-size:12.5px;line-height:20px;white-space:pre-wrap}
+.term .c2{color:var(--dim)}
+.prompt{display:flex;gap:8px;margin-top:12px;padding:8px 10px;border:1px solid var(--line);border-radius:6px}
+.prompt input{flex:1;min-width:0;background:none;border:0;color:inherit;font:inherit;outline:0}
+
+footer{display:flex;align-items:center;gap:4px;padding:0 8px;border-top:1px solid var(--line);font-size:12px;color:var(--dim)}
+footer button{display:flex;align-items:center;gap:6px;height:20px;padding:0 8px}
+footer .pending{color:var(--accent)}
+footer span{padding:0 8px}
+.toast{position:fixed;right:14px;bottom:36px;display:flex;align-items:center;gap:14px;padding:10px 10px 10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 8px 28px #0005}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <span class="logo">P</span>
+  <button><b>sepet</b><svg viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg></button>
+  <button class="dim"><svg viewBox="0 0 16 16"><circle cx="5" cy="4" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="11" cy="6" r="1.6"/><path d="M5 5.600v4.800M11 7.600c0 2-3 2-5 3.200"/></svg>main</button>
+  <span class="grow"></span>
+  <button id="theme" class="dim">Açık tema</button>
+  <div class="run">
+    <button id="result" title="Test çıktısını göster"><span class="mono">npm test</span><span class="state" id="state">1 başarısız</span></button>
+    <button class="go" id="runTest" aria-label="Testi çalıştır" title="Testi çalıştır"><svg viewBox="0 0 16 16"><path d="M5 3.500v9l7-4.500z"/></svg></button>
+  </div>
+  <button aria-label="Komut ara" title="Komut ara (Ctrl+K)"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.200"/><path d="m10.200 10.200 3.300 3.300"/></svg></button>
+  <div class="win" aria-hidden="true"><span><svg viewBox="0 0 16 16"><path d="M3 8h10"/></svg></span><span><svg viewBox="0 0 16 16"><path d="M3.500 3.500h9v9h-9z"/></svg></span><span><svg viewBox="0 0 16 16"><path d="m3.500 3.500 9 9M12.500 3.500l-9 9"/></svg></span></div>
+</header>
+
+<div class="work">
+  <nav class="stripe" aria-label="Paneller">
+    <button aria-pressed="true" aria-label="Proje" title="Proje"><svg viewBox="0 0 16 16"><path d="M2 4h4l1.500 1.500H14V13H2z"/></svg></button>
+    <button aria-pressed="false" aria-label="Ara" title="Ara"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.200"/><path d="m10.200 10.200 3.300 3.300"/></svg></button>
+    <button aria-pressed="false" aria-label="Geçmiş" title="Görev geçmişi"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.500"/><path d="M8 5v3l2 1.500"/></svg></button>
+  </nav>
+
+  <aside class="side">
+    <div class="head"><b>Proje</b><span class="grow"></span>
+      <button aria-label="Yeni" title="Yeni (Alt+Insert)"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+      <button aria-label="Açık dosyayı göster" title="Açık dosyayı göster"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.500"/><path d="M8 1.500v3M8 11.500v3M1.500 8h3M11.500 8h3"/></svg></button>
+      <button aria-label="Tümünü daralt" title="Tümünü daralt"><svg viewBox="0 0 16 16"><path d="m4 3 4 4 4-4M4 13l4-4 4 4"/></svg></button>
+    </div>
+    <div class="tree">
+      <button class="row">▾ <b style="font-weight:600">sepet</b><span class="st dim mono">~\projeler</span></button>
+      <button class="row" style="padding-left:30px"><span class="i json">{}</span>package.json</button>
+      <button class="row sel changed" id="treeFile" style="padding-left:30px"><span class="i js">JS</span>sepet.js</button>
+      <button class="row" style="padding-left:30px"><span class="i js">JS</span>sepet.test.js</button>
+    </div>
+    <section class="changes" aria-label="Değişiklikler">
+      <div class="head"><b>Değişiklikler</b><span class="dim" id="count">2</span></div>
+      <div class="task" title="sepet testi kırılıyor, düzelt">claude · “sepet testi kırılıyor, düzelt” · 19:42</div>
+      <button class="row changed" id="changeRow"><span class="i js">JS</span>sepet.js<span class="st"><span class="plus">+2</span> <span class="minus">−2</span></span></button>
+      <div class="acts"><button class="btn primary" data-all="kept">Tümünü tut</button><button class="btn" data-all="reverted">Tümünü geri al</button></div>
+    </section>
+  </aside>
+
+  <main>
+    <div class="tabs"><button class="tab on"><span class="i js">JS</span>sepet.js<span aria-hidden="true">×</span></button><button class="tab"><span class="i js">JS</span>sepet.test.js</button></div>
+    <div class="review" id="review"><span id="reviewText">2 değişiklik karar bekliyor</span><span class="grow"></span><span class="dim">Görev öncesiyle karşılaştırılıyor</span><button class="btn" data-all="reverted">Geri al</button><button class="btn primary" data-all="kept">Tut</button></div>
+    <div class="code">
+      <div class="ln"><i>1</i><s></s><span><span class="k">export function</span> <span class="f">toplam</span>(urunler, vergi = <span class="n">0.2</span>) {</span></div>
+      <div class="hunk" data-h="0">
+        <div class="tools" data-title="Adet hesaba katılıyor"><span class="label" hidden></span><button data-d="reverted">Geri al</button><button data-d="kept">Tut</button></div>
+        <div class="ln del"><i></i><s>−</s><span>  <span class="k">const</span> ara = urunler.<span class="f">reduce</span>((s, u) =&gt; s + u.fiyat, <span class="n">0</span>);</span></div>
+        <div class="ln add"><i>2</i><s>+</s><span>  <span class="k">const</span> ara = urunler.<span class="f">reduce</span>((s, u) =&gt; s + u.fiyat<mark> * (u.adet ?? <span class="n">1</span>)</mark>, <span class="n">0</span>);</span></div>
+      </div>
+      <div class="ln"><i>3</i><s></s><span> </span></div>
+      <div class="hunk" data-h="1">
+        <div class="tools" data-title="Kuruşa yuvarlama"><span class="label" hidden></span><button data-d="reverted">Geri al</button><button data-d="kept">Tut</button></div>
+        <div class="ln del"><i></i><s>−</s><span>  <span class="k">return</span> ara * (<span class="n">1</span> + vergi);</span></div>
+        <div class="ln add"><i>4</i><s>+</s><span>  <span class="k">return</span> <mark>Math.<span class="f">round</span>(</mark>ara * (<span class="n">1</span> + vergi)<mark> * <span class="n">100</span>) / <span class="n">100</span></mark>;</span></div>
+      </div>
+      <div class="ln"><i>5</i><s></s><span>}</span></div>
+    </div>
+    <section class="bottom" id="bottom" hidden aria-label="Test çıktısı">
+      <div class="head"><b>Test çıktısı</b><span class="grow"></span><button id="closeBottom" aria-label="Kapat"><svg viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+      <pre class="out" id="out"></pre>
+    </section>
+  </main>
+
+  <div class="grip" aria-hidden="true"></div>
+
+  <section class="agent" aria-label="Ajan terminali">
+    <div class="tabs" role="tablist">
+      <button class="tab on" role="tab" data-agent="claude">claude</button>
+      <button class="tab" role="tab" data-agent="codex">codex</button>
+      <button class="tab" role="tab" data-agent="agy">agy</button>
+      <button class="tab" aria-label="Yeni terminal">+</button>
+    </div>
+    <div class="term" id="term"></div>
+  </section>
+</div>
+
+<footer>
+  <button class="pending" id="pending"></button>
+  <button id="footTest"></button>
+  <span class="grow"></span>
+  <span>2:14</span><span>UTF-8</span><span>CRLF</span><span>JavaScript</span>
+</footer>
+
+<div class="toast" id="toast"><div><b>claude bitirdi</b><div class="dim">1 dosyada 2 değişiklik</div></div><button class="btn primary" id="seen">İncele</button></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const decisions = [null, null];
+let test = {text: '1 başarısız', cls: '', foot: 'Test başarısız: 7 geçti, 1 başarısız'};
+let output = "> node --test\n\n✖ adet toplama katılır\n  beklenen: 36\n  gelen:    12\n\nℹ pass 7\nℹ fail 1";
+
+function render() {
+  const left = decisions.filter(d => !d).length;
+  document.querySelectorAll('.hunk').forEach((h, i) => {
+    const d = decisions[i];
+    h.className = 'hunk' + (d ? ' ' + d : '');
+    h.querySelectorAll('[data-d]').forEach(b => b.hidden = !!d);
+    const label = h.querySelector('.label');
+    label.hidden = !d;
+    label.textContent = d === 'kept' ? 'Tutuldu' : 'Geri alındı';
+  });
+  $('count').textContent = left ? left + ' bekliyor' : 'tamam';
+  $('reviewText').textContent = left ? left + ' değişiklik karar bekliyor' : 'Bütün değişiklikler karara bağlandı';
+  document.querySelectorAll('[data-all]').forEach(b => b.disabled = !left);
+  for (const id of ['treeFile', 'changeRow']) $(id).classList.toggle('changed', left > 0);
+  $('pending').textContent = left ? left + ' değişiklik karar bekliyor' : 'Karar bekleyen değişiklik yok';
+  $('state').textContent = test.text;
+  $('state').className = 'state ' + test.cls;
+  $('footTest').textContent = test.foot;
+  $('out').textContent = output;
+}
+function decide(i, d) {
+  decisions[i] = d;
+  if (test.cls === 'ok' && d === 'reverted') test = {text: 'eskidi', cls: 'old', foot: 'Test sonucu eskidi; yeniden çalıştır'};
+  render();
+}
+document.querySelectorAll('.hunk').forEach((h, i) => h.querySelectorAll('[data-d]').forEach(b => b.onclick = () => decide(i, b.dataset.d)));
+document.querySelectorAll('[data-all]').forEach(b => b.onclick = () => decisions.forEach((d, i) => d || decide(i, b.dataset.all)));
+$('runTest').onclick = () => {
+  const bad = decisions[0] === 'reverted';
+  test = bad ? {text: '1 başarısız', cls: '', foot: 'Test başarısız: 7 geçti, 1 başarısız'}
+             : {text: '8 geçti', cls: 'ok', foot: 'Test: önce 1 başarısız, sonra 8 geçti'};
+  output = "> node --test\n\n" + (bad ? "✖ adet toplama katılır\n\nℹ pass 7\nℹ fail 1" : "✔ adet toplama katılır\n\nℹ pass 8\nℹ fail 0") + "\n\n(taslak örneği)";
+  $('bottom').hidden = false;
+  render();
+};
+$('result').onclick = $('footTest').onclick = () => $('bottom').hidden = !$('bottom').hidden;
+$('closeBottom').onclick = () => $('bottom').hidden = true;
+$('pending').onclick = $('seen').onclick = () => { $('toast').hidden = true; document.querySelector('.hunk').scrollIntoView({block: 'center'}); };
+$('theme').onclick = () => {
+  const root = document.documentElement, light = root.dataset.theme === 'dark';
+  root.dataset.theme = light ? 'light' : 'dark';
+  $('theme').textContent = light ? 'Koyu tema' : 'Açık tema';
+};
+
+const TERMS = {
+  claude: `<span class="c2">PS C:\\projeler\\sepet&gt;</span> claude
+
+&gt; sepet testi kırılıyor, düzelt
+
+● Testi ve sepet.js dosyasını okudum.
+● sepet.js düzenlendi <span class="plus">+2</span> <span class="minus">−2</span>
+
+  Toplam, ürün adedini hesaba katmıyordu. Adedi çarptım
+  ve sonucu kuruşa yuvarladım.`,
+  codex: `<span class="c2">PS C:\\projeler\\sepet&gt;</span> codex
+
+<span class="c2">Codex burada kendi girişiyle çalışır.</span>`,
+  agy: `<span class="c2">PS C:\\projeler\\sepet&gt;</span> agy
+
+<span class="c2">Antigravity burada kendi girişiyle çalışır.</span>`
+};
+function showAgent(name) {
+  document.querySelectorAll('[data-agent]').forEach(t => { const on = t.dataset.agent === name; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
+  $('term').innerHTML = TERMS[name] + '<form class="prompt"><span class="dim">&gt;</span><input aria-label="' + name + ' girdisi" placeholder="' + name + ' için yaz"></form>';
+  $('term').querySelector('form').onsubmit = e => e.preventDefault();
+}
+document.querySelectorAll('[data-agent]').forEach(t => t.onclick = () => showAgent(t.dataset.agent));
+showAgent('claude');
+if (location.hash === '#light') $('theme').click();
+if (location.hash === '#test') $('runTest').click();
+render();
+</script>
+</body>
+</html>

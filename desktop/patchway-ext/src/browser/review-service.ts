@@ -152,7 +152,7 @@ export class ReviewService {
         });
     }
 
-    protected async texts(root: URI, change: Change): Promise<Texts | undefined> {
+    async texts(root: URI, change: Change): Promise<Texts | undefined> {
         if (change.kind !== 'modified') {
             return undefined;
         }

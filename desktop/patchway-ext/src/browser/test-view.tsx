@@ -28,26 +28,6 @@ export function RunButton({ tests, act }: { tests: TestService; act: (run: () =>
         : <button className="theia-button" onClick={() => act(() => tests.run())}>Testi çalıştır</button>;
 }
 
-/** Panelin üstündeki çubuk: görev vermeden önce de test çalıştırılabilsin. */
-export function TestBar({ tests, act }: { tests: TestService; act: (run: () => Promise<unknown>) => void }): React.ReactElement {
-    if (!tests.command) {
-        return <div className="pw-testbar">
-            <button className="theia-button secondary" onClick={() => act(() => tests.configure())}>Test komutunu ayarla</button>
-        </div>;
-    }
-    return <div className="pw-testbar">
-        <div className="pw-testline">
-            <button className="pw-command" title="Test komutunu değiştir" onClick={() => act(() => tests.configure())}>
-                <code>{tests.command}</code>
-            </button>
-            <RunButton tests={tests} act={act} />
-        </div>
-        {tests.running
-            ? <p className="pw-note" role="status">Test çalışıyor…</p>
-            : <TestResult run={tests.runs.at(-1)} label="Son" />}
-    </div>;
-}
-
 /** Görev kartındaki önce ve sonra karşılaştırması. */
 export function TaskTests({ task, tests, revertedAt, act }: {
     task: Task; tests: TestService; revertedAt: string | undefined; act: (run: () => Promise<unknown>) => void;
