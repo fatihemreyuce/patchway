@@ -396,6 +396,41 @@ try {
         await until(() => raw('kirli.txt') === 'iki kaydedilmedi', 'kaydedilemedi');
     });
 
+    await step('test önce başarısız, düzeltmeden sonra geçer görünür', async () => {
+        writeFileSync(file('deger.txt'), 'yanlis');
+        writeFileSync(file('dene.test.mjs'), "import assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\ntest('deger', () => assert.equal(readFileSync('deger.txt', 'utf8'), 'dogru'));\n");
+        await panel.getByRole('button', { name: 'Test komutunu ayarla' }).click();
+        await page.locator('.dialogBlock input').fill('node --test dene.test.mjs');
+        await confirm('Kaydet');
+        const bar = panel.locator('.pw-testbar');
+        await bar.getByRole('button', { name: 'Testi çalıştır' }).click();
+        await bar.locator('.pw-result[data-status="failed"]', { hasText: '0 geçti, 1 başarısız' }).waitFor({ timeout: 60000 });
+        await page.waitForTimeout(1100);
+        task('test görevi', () => writeFileSync(file('deger.txt'), 'dogru'));
+        const item = panel.locator('.pw-task', { hasText: 'test görevi' });
+        await item.locator('.pw-result', { hasText: 'Sonra' }).filter({ hasText: 'Çalıştırılmadı' }).waitFor();
+        await item.getByRole('button', { name: 'Testi çalıştır' }).click();
+        await item.locator('.pw-result[data-status="passed"]', { hasText: 'Sonra' }).waitFor({ timeout: 60000 });
+        await item.locator('.pw-result[data-status="failed"]', { hasText: 'Önce' }).waitFor();
+        await item.locator('.pw-result[data-status="passed"] summary').click();
+        await item.locator('.pw-result[data-status="passed"] pre', { hasText: 'deger' }).waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-test.png') });
+        await item.locator('.pw-changes > ul > li > .pw-row').getByRole('button', { name: 'Geri al', exact: true }).click();
+        await item.getByText('yeniden çalıştır').waitFor();
+    });
+
+    await step('süren test iptal edilir ve başarı sayılmaz', async () => {
+        const bar = panel.locator('.pw-testbar');
+        await bar.locator('.pw-command').click();
+        await page.locator('.dialogBlock input').fill('node -e "setTimeout(() => {}, 120000)"');
+        await confirm('Kaydet');
+        await bar.getByRole('button', { name: 'Testi çalıştır' }).click();
+        await bar.getByText('Test çalışıyor').waitFor();
+        await page.waitForTimeout(1500);
+        await bar.getByRole('button', { name: 'İptal et' }).click();
+        await bar.locator('.pw-result[data-status="cancelled"]').waitFor({ timeout: 20000 });
+    });
+
     await step('eski bağlantı onayla güncellenir', async () => {
         const current = readFileSync(settings, 'utf8');
         writeFileSync(settings, current.replace('Read|Edit|Write|Bash|PowerShell', 'Read|Edit|Write'));

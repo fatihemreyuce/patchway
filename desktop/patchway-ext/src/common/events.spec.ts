@@ -118,6 +118,17 @@ describe('tasksFromLog', () => {
         assert.equal(old.uncertain, true);
     });
 
+    it('görevin bitiş zamanını ve sonraki görevin başlangıcını verir', () => {
+        const at = (minute: number, event: object) => line({ session_id: 's1', ...event }, `2026-01-01T10:0${minute}:00Z`);
+        const [second, first] = tasksFromLog([
+            at(0, { hook_event_name: 'UserPromptSubmit', prompt: 'a' }), at(1, { hook_event_name: 'Stop' }),
+            at(2, { hook_event_name: 'UserPromptSubmit', prompt: 'b' }),
+        ].join('\n'));
+        assert.equal(first.endedAt, '2026-01-01T10:01:00Z');
+        assert.equal(first.next, '2026-01-01T10:02:00Z');
+        assert.deepEqual([second.endedAt, second.next], [undefined, undefined]);
+    });
+
     it('boş görev metnini göreve çevirmez', () => {
         assert.deepEqual(tasksFromLog(prompt('   ')), []);
     });

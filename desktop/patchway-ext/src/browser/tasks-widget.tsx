@@ -9,6 +9,8 @@ import { Step, Task, TaskStatus, withoutImages } from '../common/events.js';
 import { RevertDialog } from './revert-dialog.js';
 import { Review, ReviewedFile, ReviewService, Risk } from './review-service.js';
 import { TasksService } from './tasks-service.js';
+import { TestService } from './test-service.js';
+import { TaskTests, TestBar } from './test-view.js';
 import { Hunk } from '../common/hunks.js';
 
 const LABEL: Record<TaskStatus, string> = {
@@ -47,6 +49,8 @@ export class TasksWidget extends ReactWidget {
 
     @inject(ReviewService) protected readonly review: ReviewService;
 
+    @inject(TestService) protected readonly tests: TestService;
+
     protected readonly expanded = new Set<string>();
     protected busy = false;
     /** Açık dosyaların bölümleri; `null` bölümlere ayrılamayan dosyadır. */
@@ -62,6 +66,7 @@ export class TasksWidget extends ReactWidget {
         this.addClass('patchway-tasks');
         this.node.tabIndex = 0;
         this.toDispose.push(this.tasks.onDidChange(() => this.update()));
+        this.toDispose.push(this.tests.onDidChange(() => this.update()));
         this.update();
     }
 
@@ -108,6 +113,7 @@ export class TasksWidget extends ReactWidget {
             </div>;
         }
         return <React.Fragment>
+            <TestBar tests={this.tests} act={this.runTest} />
             {state.outdated && <div className="pw-empty pw-outdated">
                 <p>Bu projedeki bağlantı eski. Bazı adımlar görünmeyebilir.</p>
                 <button className="theia-button" onClick={this.connect}>Bağlantıyı güncelle</button>
@@ -137,9 +143,26 @@ export class TasksWidget extends ReactWidget {
                 </li>)}
             </ul>}
             {task.status !== 'running' && this.renderChanges(task, review)}
+            {task.status !== 'running' && <TaskTests task={task} tests={this.tests} revertedAt={this.lastRevert()} act={this.runTest} />}
             {task.reply && this.renderReply(task.id, task.reply)}
         </li>;
     }
+
+    /** Herhangi bir görevdeki geri alma, ondan önce alınmış test sonucunu eskitir. */
+    protected lastRevert(): string | undefined {
+        const state = this.tasks.state;
+        return state.kind === 'connected'
+            ? Object.values(state.reviews).flatMap(review => review.revertedAt ?? []).sort().at(-1) : undefined;
+    }
+
+    /** Test uzun sürebilir; inceleme düğmeleri bu sırada kilitlenmez. */
+    protected runTest = async (run: () => Promise<unknown>): Promise<void> => {
+        try {
+            await run();
+        } catch (error) {
+            this.messages.error(error instanceof Error ? error.message : String(error));
+        }
+    };
 
     protected renderChanges(task: Task, review: Review | undefined): React.ReactNode {
         if (!review) {

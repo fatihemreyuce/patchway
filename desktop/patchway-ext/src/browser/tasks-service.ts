@@ -8,6 +8,7 @@ import { HOOK_SCRIPT } from '../common/hook-script.js';
 import { addPatchwayHooks, patchwayHookStatus } from '../common/hook-settings.js';
 import { Review, ReviewService } from './review-service.js';
 import { Maintenance } from '../common/protocol.js';
+import { TestService } from './test-service.js';
 
 export type TasksState =
     | { kind: 'loading' }
@@ -23,6 +24,7 @@ export class TasksService {
     @inject(WorkspaceService) protected readonly workspace: WorkspaceService;
     @inject(ReviewService) protected readonly review: ReviewService;
     @inject(Maintenance) protected readonly maintenance: Maintenance;
+    @inject(TestService) protected readonly tests: TestService;
 
     /** İlk dosya kopyaları arka planda hazırlanıyor. */
     preparing = false;
@@ -52,6 +54,7 @@ export class TasksService {
             }
         });
         await this.watch();
+        await this.tests.load(this.root);
         await this.refresh();
         this.prepare();
     }

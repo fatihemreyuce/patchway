@@ -21,6 +21,8 @@ export interface Review {
     skipped: number;
     /** Bütün dosyalar karara bağlandıysa görevin sonucu. */
     result?: 'kept' | 'undone';
+    /** Bu görevde yapılan son geri almanın zamanı. */
+    revertedAt?: string;
 }
 /** Riskli geri almada kullanıcının seçimi; `undefined` vazgeçmektir. */
 export type Risk = Exclude<RevertCheck, 'safe' | 'already'> | 'hunk-changed' | 'kept-hunks';
@@ -30,6 +32,7 @@ interface Entry {
     decision?: Decision;
     hunks?: Record<number, Decision>;
     backup?: string;
+    revertedAt?: string;
 }
 type Decisions = Record<string, Record<string, Entry>>;
 interface Texts { before: string; after: string; hunks: Hunk[] }
@@ -69,7 +72,8 @@ export class ReviewService {
                     ...change, decision: made[change.path]?.decision, hunks: made[change.path]?.hunks ?? {},
                 }));
                 const skipped = new Set([...before.skipped, ...after.skipped]).size;
-                result[task.id] = { files, skipped, result: statusOf(files.map(file => file.decision)) };
+                const revertedAt = Object.values(made).flatMap(entry => entry.revertedAt ?? []).sort().at(-1);
+                result[task.id] = { files, skipped, revertedAt, result: statusOf(files.map(file => file.decision)) };
             }
         }
         return result;
@@ -142,6 +146,7 @@ export class ReviewService {
             const result = statusOf(all);
             return {
                 hunks, backup: backup ?? previous?.backup,
+                revertedAt: decision === 'reverted' ? new Date().toISOString() : previous?.revertedAt,
                 decision: result && (result === 'kept' ? 'kept' : 'reverted'),
             };
         });
@@ -209,7 +214,8 @@ export class ReviewService {
                 await this.files.delete(file, { useTrash: true });
             }
         }
-        await this.decide(root, task, change, previous => ({ ...previous, decision: 'reverted', backup: currentHash }));
+        await this.decide(root, task, change, previous =>
+            ({ ...previous, decision: 'reverted', backup: currentHash, revertedAt: new Date().toISOString() }));
     }
 
     protected assertSaved(file: URI): void {

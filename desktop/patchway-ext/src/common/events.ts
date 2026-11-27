@@ -14,6 +14,10 @@ export interface Task {
     status: TaskStatus;
     steps: Step[];
     reply?: string;
+    /** Ajanın durduğu an; yarıda kalan görevde sıradaki görevin başlangıcı. */
+    endedAt?: string;
+    /** Sıradaki görevin başlangıcı. */
+    next?: string;
     /** Görev başındaki ve sonundaki anlık görüntülerin kimlikleri. */
     before?: string;
     after?: string;
@@ -77,6 +81,7 @@ export function tasksFromLog(log: string): Task[] {
             // Durma olayı gelmeden yeni görev geldiyse öncekisi yarıda kalmıştır.
             if (current) {
                 current.status = 'interrupted';
+                current.endedAt = String(event.at ?? '');
                 if (text(event.snapshot)) {
                     current.after = event.snapshot;
                     current.uncertain = true;
@@ -88,6 +93,11 @@ export function tasksFromLog(log: string): Task[] {
                 steps: mentions(title).map(target => ({ verb: 'mention', target })),
                 before: text(event.snapshot), written: {},
             };
+            // Hangi oturumdan gelirse gelsin yeni görev, öncekinin test penceresini kapatır.
+            const previous = tasks.at(-1);
+            if (previous) {
+                previous.next = task.startedAt;
+            }
             tasks.push(task);
             open.set(event.session_id, task);
         } else if (current && event.hook_event_name === 'PostToolUse') {
@@ -100,6 +110,7 @@ export function tasksFromLog(log: string): Task[] {
             }
         } else if (current && event.hook_event_name === 'Stop') {
             current.status = 'review';
+            current.endedAt = String(event.at ?? '');
             current.after = text(event.snapshot);
             if (typeof event.last_assistant_message === 'string') {
                 current.reply = event.last_assistant_message;

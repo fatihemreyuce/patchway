@@ -53,6 +53,25 @@
 .pw-changes em { flex: none; padding-right: 4px; font-style: normal; color: #6fd0b4; }
 .pw-changes li[data-decision='reverted'] > .pw-row em { color: #f2788f; }
 .pw-note { margin: 4px 0 0; font-size: 11.5px; color: var(--theia-descriptionForeground); }
+.pw-testbar { display: grid; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--theia-sideBar-border); }
+.pw-testline { display: flex; align-items: center; gap: 8px; }
+.pw-testline .theia-button, .pw-tests .theia-button { margin: 0; }
+.pw-command { flex: 1; min-width: 0; overflow: hidden; padding: 4px 8px; border: 1px dashed #36324a; border-radius: 6px; background: none; color: var(--theia-foreground); text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.pw-tests { display: grid; gap: 4px; margin-top: 10px; }
+.pw-tests h4 { margin: 0; font-size: 12px; }
+.pw-result { border-left: 3px solid #928da6; background: #ffffff08; font-size: 12px; }
+.pw-result summary, div.pw-result { display: flex; white-space: nowrap; align-items: center; gap: 6px; min-height: 26px; padding: 0 8px; cursor: pointer; }
+div.pw-result { cursor: default; }
+.pw-result span { flex: none; width: 36px; color: var(--theia-descriptionForeground); }
+.pw-result small { flex: 1; min-width: 0; overflow: hidden; font-size: 11.5px; text-overflow: ellipsis; }
+.pw-result time { margin-left: auto; color: var(--theia-descriptionForeground); }
+.pw-result[data-status='passed'] { border-left-color: #6fd0b4; }
+.pw-result[data-status='passed'] b { color: #6fd0b4; }
+.pw-result[data-status='failed'] { border-left-color: #f2788f; }
+.pw-result[data-status='failed'] b { color: #f2788f; }
+.pw-result[data-status='unknown'] { border-left-color: #f4b860; }
+.pw-result[data-status='unknown'] b { color: #f4b860; }
+.pw-result pre { overflow: auto; max-height: 220px; margin: 0; padding: 6px 8px; background: var(--theia-editor-background); font: 11px/16px var(--theia-code-font-family); }
 .pw-outdated { border-bottom: 1px solid var(--theia-sideBar-border); }
 /* Yanıt kendi kutusunda kalır; uzun olanı paneli kaplamaz, kutunun içinde kayar. */
 .pw-reply { margin-top: 8px; border: 1px solid #36324a; border-radius: 8px; background: var(--theia-editor-background); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }

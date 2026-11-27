@@ -79,6 +79,7 @@ Depoda iki ayrı uygulama vardır:
 - Onayınla projeye Claude Code bağlantısı kurma
 - Görevlerin panelde canlı görünmesi: `@` ile eklenen, okunan ve düzenlenen dosyalar, çalıştırılan komutlar ve ajanın biçimlendirilmiş son yanıtı
 - VS Code'un yerleşik dil eklentileriyle kod renklendirme; TypeScript/JavaScript için hata gösterme, tamamlama ve tanıma gitme
+- Test komutunu bir kez tanımlayıp panelden çalıştırma veya iptal etme; görev kartında **önce / sonra** sonucu ve çıktısı
 - Eski bir bağlantıyı onayınla güncelleme
 - JetBrains'ten esinlenen proje paneli: özgün “yama” dosya simgeleri, `Alt+Insert` ile tek **Yeni** penceresi (iç içe yol, türü addan anlama, React iskeleti), `Shift+F6` ile yeniden adlandırma
 - Ajanın değiştirip karar bekleyen dosyaları ağaçta işaretleme
@@ -91,7 +92,7 @@ Depoda iki ayrı uygulama vardır:
 ### Yalnızca prototipte olanlar (planlanan)
 
 - Tek adımda bir görevden öncesine dönme
-- Test sonucunu önce ve sonra karşılaştırma, hatayı ajana gönderme
+- Başarısız test çıktısını ajana gönderme
 - Açılış ekranı ve Patchway’e özgü komut paleti
 
 ![Patchway açılış ekranı tasarımı](docs/images/acilis.png)
@@ -114,6 +115,8 @@ Depoda iki ayrı uygulama vardır:
 - Görev sürerken senin veya ikinci bir ajanın yaptığı değişiklikler o görevin listesine girer. Uyarı yalnızca ajanın düzenleme aracıyla yazdığı dosyalar için çıkabilir.
 - Yaklaşık son 30 görevin görüntüsü saklanır; eskileri uygulama açılırken silinir. Kullanılmayan kopyalar ve eski geri alma yedekleri en az 7 gün durur.
 - Bölüm bazında karar yalnızca değiştirilen, 1 MB altındaki UTF-8 metin dosyalarında vardır. Bölümün satırları veya yakın çevresi sonradan değiştiyse otomatik geri alınmaz.
+- “Önce” sonucu, görevden önce senin son çalıştırdığın testtir; çalıştırmadıysan “Çalıştırılmadı” yazar. Arada elle yaptığın değişiklikler fark edilmez.
+- Test komutu `cmd.exe` ile, `CI=1` ortam değişkeniyle çalışır ve 10 dakikada kesilir. Test sayıları node:test, Vitest, Jest ve pytest özetlerinden okunur.
 - Geri alınan bir dosya veya bölüm panelden yeniden uygulanamaz; yedeği `.patchway/blobs` içindedir.
 
 ## Kurulum
@@ -184,6 +187,7 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 | `.patchway/hook.mjs` | Olayları kaydeden ve anlık görüntü alan betik |
 | `.patchway/blobs`, `snapshots` | Her görevin başındaki ve sonundaki proje dosyalarının **kopyaları** |
 | `.patchway/decisions.json` | Tut ve geri al kararların |
+| `.patchway/tests.jsonl` | Son 40 test çalıştırmasının sonucu ve çıktısının sonu |
 | `.patchway/.gitignore` | Klasörün tamamını Git dışında tutar |
 | `.patchway/events.jsonl` | İlk olayla oluşur: görev metinleri, dosya yolları, çalıştırılan komutlar (ilk 300 karakter) ve ajanın son yanıtı |
 
@@ -247,7 +251,7 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir.
 | **2. İnce inceleme döngüsü** | Görev öncesi anlık görüntü, diff, dosya bazında tut veya geri al; ardından bölüm bazında seçim | 🟡 Dosya ve bölüm bazında çalışıyor; gerçek ajanla doğrulama açık |
 | **3. Projeler ve editör** | Dil özellikleri, proje araması, oturumu geri yükleme, tasarımın uygulanması | ⚪ Planlandı |
 | **4. Terminal ve kurulum** | Çoklu terminal profilleri, ilk Windows kurulum paketi | ⚪ Planlandı |
-| **5. Git ve test** | Git görünümü, test sonuçları ve karşılaştırma, hata ayıklama | ⚪ Planlandı |
+| **5. Git ve test** (test karşılaştırması erken eklendi) | Git görünümü, test sonuçları ve karşılaştırma, hata ayıklama | ⚪ Planlandı |
 | **6. Daha fazla ajan** | Codex ve Antigravity bağlantısı | ⚪ Planlandı |
 | **Sonrası** | Panel içi sohbet, API ve yerel modeller, WSL/SSH, diğer işletim sistemleri | ⚪ Değerlendirilecek |
 
