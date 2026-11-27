@@ -9,8 +9,13 @@ import { Task } from '../common/events.js';
 import {
     Change, changesBetween, checkRevert, Decision, isSnapshotId, Manifest, parseManifest, RevertCheck, statusOf,
 } from '../common/review.js';
+import { compose, decodeText, Hunk, hunksBetween, revertInChanged } from '../common/hunks.js';
 
-export interface ReviewedFile extends Change { decision?: Decision }
+export interface ReviewedFile extends Change {
+    decision?: Decision;
+    /** Bölüm sırası -> karar. */
+    hunks: Record<number, Decision>;
+}
 export interface Review {
     files: ReviewedFile[];
     skipped: number;
@@ -18,9 +23,19 @@ export interface Review {
     result?: 'kept' | 'undone';
 }
 /** Riskli geri almada kullanıcının seçimi; `undefined` vazgeçmektir. */
-export type AskRevert = (check: Exclude<RevertCheck, 'safe' | 'already'>) => Promise<'revert' | 'diff' | undefined>;
+export type Risk = Exclude<RevertCheck, 'safe' | 'already'> | 'hunk-changed' | 'kept-hunks';
+export type AskRevert = (risk: Risk) => Promise<'revert' | 'diff' | undefined>;
 
-type Decisions = Record<string, Record<string, { decision: Decision; backup?: string }>>;
+interface Entry {
+    decision?: Decision;
+    hunks?: Record<number, Decision>;
+    backup?: string;
+}
+type Decisions = Record<string, Record<string, Entry>>;
+interface Texts { before: string; after: string; hunks: Hunk[] }
+
+const revertedIn = (hunks: Record<number, Decision>) =>
+    new Set(Object.keys(hunks).map(Number).filter(i => hunks[i] === 'reverted'));
 
 const EMPTY_HASH = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
 const normalize = (path: string) => path.replace(/\\/g, '/').toLowerCase();
@@ -50,7 +65,9 @@ export class ReviewService {
             const after = await this.manifest(root, task.after);
             if (before && after) {
                 const made = decisions[task.before!] ?? {};
-                const files = changesBetween(before, after).map(change => ({ ...change, decision: made[change.path]?.decision }));
+                const files = changesBetween(before, after).map(change => ({
+                    ...change, decision: made[change.path]?.decision, hunks: made[change.path]?.hunks ?? {},
+                }));
                 const skipped = new Set([...before.skipped, ...after.skipped]).size;
                 result[task.id] = { files, skipped, result: statusOf(files.map(file => file.decision)) };
             }
@@ -66,28 +83,110 @@ export class ReviewService {
         await open(this.opener, DiffUris.encode(left, right, label));
     }
 
+    /** Metin dosyasındaki bölümler; ikili, büyük veya eklenen/silinen dosyada `undefined`. */
+    async hunks(root: URI, change: Change): Promise<Hunk[] | undefined> {
+        return (await this.texts(root, change))?.hunks;
+    }
+
+    async keepHunk(root: URI, task: Task, change: ReviewedFile, index: number): Promise<void> {
+        await this.decideHunk(root, task, change, index, 'kept');
+    }
+
+    /** Tek bir bölümü görev öncesine döndürür; dosyanın diğer satırlarına dokunmaz. */
+    async revertHunk(root: URI, task: Task, change: ReviewedFile, index: number, ask: AskRevert): Promise<void> {
+        const file = root.resolve(change.path);
+        this.assertSaved(file);
+        const texts = await this.texts(root, change);
+        const current = await this.read(file);
+        const text = current && decodeText(current);
+        if (!texts?.hunks[index] || !current || text === undefined) {
+            throw new Error('Bu dosyada bölüm bazında geri alma yapılamıyor. Farkı açıp kontrol et.');
+        }
+        const reverted = revertedIn(change.hunks);
+        const untouched = text === compose(texts.after, texts.hunks, reverted);
+        const next = untouched
+            ? compose(texts.after, texts.hunks, new Set([...reverted, index]))
+            : revertInChanged(text, texts.after, texts.hunks[index]);
+        if (next === undefined) {
+            throw new Error('Bu bölümün satırları görevden sonra değişmiş; otomatik geri alınamıyor. Farkı açıp elle düzelt.');
+        }
+        const agentHash = this.agentHash(task, file, change);
+        const risk = !untouched ? 'hunk-changed' : task.uncertain ? 'uncertain'
+            : agentHash && agentHash !== change.after ? 'changed-during' : undefined;
+        const currentHash = await hashOf(current);
+        if (risk) {
+            const choice = await ask(risk);
+            if (choice === 'diff') {
+                return this.showDiff(root, change, untouched ? 'task' : 'end');
+            }
+            if (choice !== 'revert') {
+                return;
+            }
+            this.assertSaved(file);
+            const again = await this.read(file);
+            if (!again || await hashOf(again) !== currentHash) {
+                throw new Error('Dosya bu sırada yine değişti. Farkı kontrol edip yeniden dene.');
+            }
+        }
+        await this.store(root, currentHash, current);
+        await this.files.writeFile(file, BinaryBuffer.wrap(new TextEncoder().encode(next)));
+        await this.decideHunk(root, task, change, index, 'reverted', currentHash);
+    }
+
+    protected async decideHunk(root: URI, task: Task, change: ReviewedFile, index: number, decision: Decision,
+        backup?: string): Promise<void> {
+        const count = (await this.texts(root, change))?.hunks.length ?? 0;
+        await this.decide(root, task, change, previous => {
+            const hunks = { ...previous?.hunks, [index]: decision };
+            const all = Array.from({ length: count }, (_, i) => hunks[i]);
+            const result = statusOf(all);
+            return {
+                hunks, backup: backup ?? previous?.backup,
+                decision: result && (result === 'kept' ? 'kept' : 'reverted'),
+            };
+        });
+    }
+
+    protected async texts(root: URI, change: Change): Promise<Texts | undefined> {
+        if (change.kind !== 'modified') {
+            return undefined;
+        }
+        const before = decodeText(await this.verified(root, change.before!));
+        const after = decodeText(await this.verified(root, change.after!));
+        return before === undefined || after === undefined
+            ? undefined
+            : { before, after, hunks: hunksBetween(before, after) };
+    }
+
+    protected agentHash(task: Task, file: URI, change: Change): string | undefined {
+        const names = [normalize(file.path.fsPath()), normalize(change.path)];
+        return Object.entries(task.written).find(([path]) => names.includes(normalize(path)))?.[1];
+    }
+
     keep(root: URI, task: Task, change: Change): Promise<void> {
-        return this.decide(root, task, change, { decision: 'kept' });
+        return this.decide(root, task, change, previous => ({ ...previous, decision: 'kept' }));
     }
 
     /** Dosyayı görev öncesine döndürür. Yazmadan önce o anki hali yedeklenir. */
-    async revert(root: URI, task: Task, review: Review, change: Change, ask: AskRevert): Promise<void> {
+    async revert(root: URI, task: Task, review: Review, change: ReviewedFile, ask: AskRevert): Promise<void> {
         const file = root.resolve(change.path);
         this.assertSaved(file);
         const current = await this.read(file);
         const currentHash = current && await hashOf(current);
-        const full = normalize(file.path.fsPath());
-        const agentHash = Object.entries(task.written)
-            .find(([path]) => [full, normalize(change.path)].includes(normalize(path)))?.[1];
         // .gitignore değiştiyse "eklenen" dosya aslında önceden var olabilir.
         const uncertain = task.uncertain
             || (change.kind === 'added' && review.files.some(other => other.path.endsWith('.gitignore')));
-        const check = checkRevert(change, currentHash, { agentHash, uncertain });
+        const reverted = revertedIn(change.hunks);
+        const texts = reverted.size ? await this.texts(root, change) : undefined;
+        const expected = texts && await hashOf(new TextEncoder().encode(compose(texts.after, texts.hunks, reverted)));
+        const check = checkRevert(change, currentHash, { agentHash: this.agentHash(task, file, change), uncertain, expected });
 
-        if (check !== 'safe' && check !== 'already') {
-            const choice = await ask(check);
+        const risk = check === 'safe' && Object.values(change.hunks).includes('kept') ? 'kept-hunks'
+            : check === 'safe' || check === 'already' ? undefined : check;
+        if (risk) {
+            const choice = await ask(risk);
             if (choice === 'diff') {
-                return this.showDiff(root, change, check === 'changed-later' ? 'end' : 'task');
+                return this.showDiff(root, change, risk === 'changed-later' ? 'end' : 'task');
             }
             if (choice !== 'revert') {
                 return;
@@ -110,7 +209,7 @@ export class ReviewService {
                 await this.files.delete(file, { useTrash: true });
             }
         }
-        await this.decide(root, task, change, { decision: 'reverted', backup: currentHash });
+        await this.decide(root, task, change, previous => ({ ...previous, decision: 'reverted', backup: currentHash }));
     }
 
     protected assertSaved(file: URI): void {
@@ -172,10 +271,11 @@ export class ReviewService {
         return bytes ? JSON.parse(new TextDecoder().decode(bytes)) : {};
     }
 
-    protected decide(root: URI, task: Task, change: Change, entry: Decisions[string][string]): Promise<void> {
+    protected decide(root: URI, task: Task, change: Change, update: (previous: Entry | undefined) => Entry): Promise<void> {
         const save = this.saving.catch(() => undefined).then(async () => {
             const decisions = await this.decisions(root);
-            decisions[task.before!] = { ...decisions[task.before!], [change.path]: entry };
+            const entries = decisions[task.before!];
+            decisions[task.before!] = { ...entries, [change.path]: update(entries?.[change.path]) };
             await this.files.write(root.resolve('.patchway/decisions.json'), JSON.stringify(decisions, undefined, 2) + '\n');
         });
         this.saving = save;

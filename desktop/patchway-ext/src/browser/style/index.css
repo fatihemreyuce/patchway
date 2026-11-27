@@ -25,7 +25,19 @@
 .pw-changes { margin-top: 10px; }
 .pw-changes h4 { margin: 0 0 4px; font-size: 12px; }
 .pw-changes ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
-.pw-changes li { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 4px 0 8px; border-radius: 6px; background: #ffffff08; font-size: 12px; }
+.pw-changes li { border-radius: 6px; background: #ffffff08; font-size: 12px; }
+.pw-row { display: flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 4px; }
+.pw-toggle { display: flex; flex: none; justify-content: center; width: 18px; padding: 2px 0; }
+.pw-changes .pw-hunks { display: grid; gap: 6px; margin: 0; padding: 0 4px 6px; list-style: none; }
+.pw-hunks > li { border-left: 3px dashed #f4b860; border-radius: 0; }
+.pw-hunks > li[data-decision='kept'] { border-left: 3px solid #6fd0b4; }
+.pw-hunks > li[data-decision='reverted'] { border-left: 3px dotted #928da6; }
+.pw-hunks b { flex: 1; padding-left: 4px; font-weight: 500; color: var(--theia-descriptionForeground); }
+.pw-hunks pre { overflow-x: auto; margin: 0; padding: 4px 0; background: var(--theia-editor-background); font: 11px/17px var(--theia-code-font-family); }
+.pw-hunks code { display: block; width: max-content; min-width: 100%; padding: 0 6px; box-sizing: border-box; font: inherit; white-space: pre; }
+.pw-hunks code[data-sign='−'] { background: #f2788f1c; }
+.pw-hunks code[data-sign='+'] { background: #6fd0b41c; }
+.pw-hunks > li[data-decision='reverted'] code[data-sign='+'] { opacity: .4; text-decoration: line-through; }
 .pw-kind { width: 10px; flex: none; text-align: center; font-weight: 700; color: #f4b860; }
 .pw-changes li[data-kind='added'] .pw-kind { color: #6fd0b4; }
 .pw-changes li[data-kind='deleted'] .pw-kind { color: #f2788f; }
@@ -38,8 +50,8 @@
 .pw-changes .pw-decide button:first-child:hover { background: #6fd0b42e; color: #b4ecdd; }
 .pw-changes .pw-decide button:last-child:hover { background: #f2788f2e; color: #ffc0c4; }
 .pw-changes .pw-decide button:disabled { opacity: .5; cursor: default; }
-.pw-changes li em { flex: none; padding-right: 4px; font-style: normal; color: #6fd0b4; }
-.pw-changes li[data-decision='reverted'] em { color: #f2788f; }
+.pw-changes em { flex: none; padding-right: 4px; font-style: normal; color: #6fd0b4; }
+.pw-changes li[data-decision='reverted'] > .pw-row em { color: #f2788f; }
 .pw-note { margin: 4px 0 0; font-size: 11.5px; color: var(--theia-descriptionForeground); }
 .pw-outdated { border-bottom: 1px solid var(--theia-sideBar-border); }
 /* Yanıt kendi kutusunda kalır; uzun olanı paneli kaplamaz, kutunun içinde kayar. */

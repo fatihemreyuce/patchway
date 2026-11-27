@@ -7,9 +7,9 @@ import { inject, injectable, postConstruct } from '@theia/core/shared/inversify'
 import * as React from '@theia/core/shared/react';
 import { Step, Task, TaskStatus, withoutImages } from '../common/events.js';
 import { RevertDialog } from './revert-dialog.js';
-import { Review, ReviewedFile, ReviewService } from './review-service.js';
+import { Review, ReviewedFile, ReviewService, Risk } from './review-service.js';
 import { TasksService } from './tasks-service.js';
-import { RevertCheck } from '../common/review.js';
+import { Hunk } from '../common/hunks.js';
 
 const LABEL: Record<TaskStatus, string> = {
     running: 'Çalışıyor', review: 'İnceleme bekliyor', interrupted: 'Yarıda kaldı',
@@ -18,7 +18,11 @@ const RESULT = { kept: 'Tutuldu', undone: 'Geri alındı' };
 const KIND = {
     added: { mark: '+', label: 'Eklendi' }, modified: { mark: '•', label: 'Değişti' }, deleted: { mark: '−', label: 'Silindi' },
 };
-const RISK: Record<Exclude<RevertCheck, 'safe' | 'already'>, string> = {
+/** Bölüm önizlemesinde her yönden en fazla bu kadar satır gösterilir. */
+const PREVIEW = 8;
+const RISK: Record<Risk, string> = {
+    'kept-hunks': 'içinde tutmayı seçtiğin bölümler var. Dosyayı geri alırsan onlar da gider.',
+    'hunk-changed': 'görevden sonra değişmiş. Yalnızca bu bölüm geri alınacak, diğer satırlar korunur.',
     'changed-later': 'görev bittikten sonra yeniden değişmiş. Geri alırsan bu sonraki değişiklikler de gider.',
     'changed-during': 'görev sürerken ajandan sonra bir kez daha yazılmış. Bu senin değişikliğin olabilir.',
     uncertain: 'için görevin sınırı net değil. Görevden olmayan değişiklikler de gidebilir.',
@@ -45,6 +49,8 @@ export class TasksWidget extends ReactWidget {
 
     protected readonly expanded = new Set<string>();
     protected busy = false;
+    /** Açık dosyaların bölümleri; `null` bölümlere ayrılamayan dosyadır. */
+    protected readonly opened = new Map<string, Hunk[] | null>();
 
     @postConstruct()
     protected init(): void {
@@ -150,9 +156,17 @@ export class TasksWidget extends ReactWidget {
 
     protected renderFile(task: Task, review: Review, file: ReviewedFile): React.ReactNode {
         const root = this.tasks.root!;
-        const ask = (check: keyof typeof RISK) =>
-            new RevertDialog(`${file.path} ${RISK[check]} Şimdiki hali .patchway klasöründe yedeklenir.`).open();
+        const ask = (risk: Risk) => this.ask(file.path, risk);
+        const key = `${task.before}/${file.path}`;
+        const hunks = this.opened.get(key);
         return <li key={file.path} data-kind={file.kind} data-decision={file.decision}>
+            <div className="pw-row">
+            {file.kind === 'modified'
+                ? <button className="pw-toggle" aria-expanded={hunks !== undefined} aria-label={`${file.path} bölümleri`}
+                    title="Bölümleri göster" onClick={() => this.toggleHunks(key, file)}>
+                    <span className={`codicon codicon-chevron-${hunks !== undefined ? 'down' : 'right'}`} aria-hidden="true" />
+                </button>
+                : <i className="pw-toggle" />}
             <span className="pw-kind" title={KIND[file.kind].label} aria-label={KIND[file.kind].label}>{KIND[file.kind].mark}</span>
             <button className="pw-file" title={`${file.path}: farkı göster`}
                 onClick={() => this.act(() => this.review.showDiff(root, file))}>{file.path.split('/').pop()}</button>
@@ -163,7 +177,46 @@ export class TasksWidget extends ReactWidget {
                     <button disabled={this.busy}
                         onClick={() => this.act(() => this.review.revert(root, task, review, file, ask))}>Geri al</button>
                 </span>}
+            </div>
+            {hunks === null && <p className="pw-note">Bu dosya bölümlere ayrılamıyor; kararı dosya için ver.</p>}
+            {hunks && <ol className="pw-hunks">{hunks.map((hunk, i) => this.renderHunk(task, file, hunk, i))}</ol>}
         </li>;
+    }
+
+    protected renderHunk(task: Task, file: ReviewedFile, hunk: Hunk, index: number): React.ReactNode {
+        const root = this.tasks.root!;
+        const decision = file.hunks[index] ?? file.decision;
+        const lines = (list: string[], sign: '+' | '−') => <React.Fragment>
+            {list.slice(0, PREVIEW).map((line, i) => <code key={sign + i} data-sign={sign}>{sign} {line.replace(/\r?\n$/, '')}</code>)}
+            {list.length > PREVIEW && <code>… {list.length - PREVIEW} satır daha</code>}
+        </React.Fragment>;
+        return <li key={index} data-decision={decision}>
+            <div className="pw-row">
+                <b>Satır {hunk.line}</b>
+                {decision
+                    ? <em>{decision === 'kept' ? RESULT.kept : RESULT.undone}</em>
+                    : <span className="pw-decide">
+                        <button disabled={this.busy} onClick={() => this.act(() => this.review.keepHunk(root, task, file, index))}>Tut</button>
+                        <button disabled={this.busy} onClick={() => this.act(() =>
+                            this.review.revertHunk(root, task, file, index, risk => this.ask(file.path, risk)))}>Geri al</button>
+                    </span>}
+            </div>
+            <pre>{lines(hunk.removed, '−')}{lines(hunk.added, '+')}</pre>
+        </li>;
+    }
+
+    protected ask(path: string, risk: Risk): Promise<'revert' | 'diff' | undefined> {
+        return new RevertDialog(`${path} ${RISK[risk]} Şimdiki hali .patchway klasöründe yedeklenir.`).open();
+    }
+
+    protected toggleHunks(key: string, file: ReviewedFile): void {
+        if (this.opened.delete(key)) {
+            this.update();
+            return;
+        }
+        this.act(async () => {
+            this.opened.set(key, await this.review.hunks(this.tasks.root!, file) ?? null);
+        });
     }
 
     /** Aynı anda tek işlem yürür; hata kullanıcıya gösterilir. */

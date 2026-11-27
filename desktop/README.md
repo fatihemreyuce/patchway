@@ -38,4 +38,4 @@ npm run olcum                           # açılış, arama ve terminal ölçüm
 - Sözdizimi renklendirme için dil eklentileri henüz eklenmedi.
 - Görev kaydı her değişiklikte baştan okunur.
 - Başarısız araç kullanımları panelde görünmez.
-- Kurulum paketi, bölüm bazında geri alma ve diğer ajanlar henüz yok.
+- Kurulum paketi ve diğer ajanlar henüz yok.

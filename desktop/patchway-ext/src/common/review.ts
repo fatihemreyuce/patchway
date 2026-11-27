@@ -63,14 +63,15 @@ export function changesBetween(before: Manifest, after: Manifest): Change[] {
 
 /**
  * @param current dosyanın şu anki özeti; dosya yoksa `undefined`
- * @param context `agentHash`: ajanın dosyaya son yazdığı an; `uncertain`: bitiş görüntüsü sonradan alındı
+ * @param context `agentHash`: ajanın dosyaya son yazdığı an; `uncertain`: bitiş görüntüsü sonradan alındı;
+ * `expected`: bazı bölümler geri alındıysa dosyada beklenen içerik
  */
 export function checkRevert(change: Change, current: string | undefined,
-    context: { agentHash?: string; uncertain?: boolean }): RevertCheck {
+    context: { agentHash?: string; uncertain?: boolean; expected?: string }): RevertCheck {
     if (current === change.before) {
         return 'already';
     }
-    if (current !== change.after) {
+    if (current !== (context.expected ?? change.after)) {
         return 'changed-later';
     }
     if (context.uncertain) {

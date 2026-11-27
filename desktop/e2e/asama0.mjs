@@ -168,7 +168,7 @@ try {
     // İnceleme döngüsü: görev başı görüntüsü, "ajanın" değişiklikleri, görev sonu görüntüsü.
     const review = panel.locator('.pw-task', { hasText: 'inceleme görevi' });
     const row = name => review.locator('.pw-changes li', { hasText: name });
-    const press = (name, button) => row(name).getByRole('button', { name: button, exact: true }).click();
+    const press = (name, button) => row(name).locator('.pw-row').getByRole('button', { name: button, exact: true }).click();
     const raw = name => readFileSync(file(name), 'utf8');
     const task = (title, change) => {
         hook({ session_id: title, hook_event_name: 'UserPromptSubmit', prompt: title });
@@ -236,6 +236,52 @@ try {
         }
     });
     await page.screenshot({ path: join(shots, 'desktop-inceleme.png') });
+
+    // Bölüm bazında inceleme.
+    const numbered = changes => Array.from({ length: 20 }, (_, i) => changes[i + 1] ?? `satır ${i + 1}`).join('\r\n') + '\r\n';
+    const hunkTask = async (title, name) => {
+        writeFileSync(file(name), numbered({}));
+        task(title, () => writeFileSync(file(name), numbered({ 2: 'ajan iki', 15: 'ajan on beş' })));
+        const item = panel.locator('.pw-task', { hasText: title });
+        await item.getByRole('button', { name: `${name} bölümleri` }).click();
+        await item.locator('.pw-hunks > li').nth(1).waitFor();
+        return {
+            item,
+            press: (line, button) => item.locator('.pw-hunks > li', { hasText: `Satır ${line}` })
+                .getByRole('button', { name: button, exact: true }).click(),
+        };
+    };
+
+    await step('tek bölüm geri alınır, diğeri kalır', async () => {
+        const { item, press } = await hunkTask('bölüm görevi', 'bolum.txt');
+        await press(2, 'Geri al');
+        await until(() => raw('bolum.txt') === numbered({ 15: 'ajan on beş' }), 'bölüm geri alınmadı');
+        await item.locator('.pw-hunks > li[data-decision="reverted"]').waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-bolum.png') });
+        await press(15, 'Tut');
+        await item.locator('.pw-meta', { hasText: 'Tutuldu' }).waitFor();
+    });
+
+    await step('elle değiştirilmiş dosyada bölüm geri alınırken diğer satırlar korunur', async () => {
+        const { press } = await hunkTask('karışık görev', 'karisik.txt');
+        writeFileSync(file('karisik.txt'), numbered({ 2: 'ajan iki', 8: 'benim satırım', 15: 'ajan on beş' }));
+        await press(15, 'Geri al');
+        await page.locator('.dialogBlock', { hasText: 'diğer satırlar korunur' }).waitFor();
+        await confirm('Yine de geri al');
+        await until(() => raw('karisik.txt') === numbered({ 2: 'ajan iki', 8: 'benim satırım' }), 'beklenen içerik oluşmadı');
+    });
+
+    await step('tutulan bölüm varken dosyayı geri almak sorar', async () => {
+        const { item, press } = await hunkTask('tutulan bölüm görevi', 'tutulan.txt');
+        await press(2, 'Tut');
+        await item.locator('.pw-hunks > li[data-decision="kept"]').waitFor();
+        await item.locator('.pw-changes > ul > li > .pw-row').getByRole('button', { name: 'Geri al', exact: true }).click();
+        await page.locator('.dialogBlock', { hasText: 'tutmayı seçtiğin' }).waitFor();
+        await confirm('Vazgeç');
+        if (raw('tutulan.txt') !== numbered({ 2: 'ajan iki', 15: 'ajan on beş' })) {
+            throw new Error('dosya değişti');
+        }
+    });
 
     await step('kaydedilmemiş editör içeriği ezilmez', async () => {
         writeFileSync(file('kirli.txt'), 'bir');

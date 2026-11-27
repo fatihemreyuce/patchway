@@ -38,6 +38,10 @@ describe('checkRevert', () => {
         assert.equal(checkRevert(change, h('9'), {}), 'changed-later');
         assert.equal(checkRevert(change, undefined, {}), 'changed-later');
     });
+    it('bazı bölümleri geri alınmış dosyayı beklenen içeriğe göre değerlendirir', () => {
+        assert.equal(checkRevert(change, h('5'), { expected: h('5') }), 'safe');
+        assert.equal(checkRevert(change, h('2'), { expected: h('5') }), 'changed-later');
+    });
     it('görev sürerken ajandan sonra biri yazdıysa sorulur', () => {
         assert.equal(checkRevert(change, h('2'), { agentHash: h('7') }), 'changed-during');
         assert.equal(checkRevert(change, h('2'), { agentHash: h('2') }), 'safe');

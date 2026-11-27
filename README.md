@@ -80,14 +80,13 @@ Depoda iki ayrı uygulama vardır:
 - Görevlerin panelde canlı görünmesi: `@` ile eklenen, okunan ve düzenlenen dosyalar, çalıştırılan komutlar ve ajanın biçimlendirilmiş son yanıtı
 - Eski bir bağlantıyı onayınla güncelleme
 - Her görevin değiştirdiği, eklediği ve sildiği dosyaları listeleme; farkı editörde açma
-- Dosya bazında **Tut** veya **Geri al**; sonradan değiştirilmiş dosyada uyarı, geri almadan önce yedek
+- Dosya bazında veya **kod bölümü bazında** **Tut** ve **Geri al**; sonradan değiştirilmiş dosyada uyarı, geri almadan önce yedek
 
 > [!NOTE]
 > Görev akışı gerçek bir Claude Code 2.1.332 oturumuyla denendi: görev panelde çalışıyor durumundan incelemeye geçti, düzenlenen dosya ve yanıt göründü. Komut adımları, `@` eklemeleri ve biçimlendirilmiş yanıt sonradan eklendi; bunlar şimdilik hook olayları elle verilerek otomatik denendi.
 
 ### Yalnızca prototipte olanlar (planlanan)
 
-- Diff bölümlerini tek tek tutma veya geri alma
 - Tek adımda bir görevden öncesine dönme
 - Test sonucunu önce ve sonra karşılaştırma, hatayı ajana gönderme
 - Açılış ekranı, komut paleti ve JetBrains'ten esinlenen proje paneli
@@ -110,7 +109,8 @@ Depoda iki ayrı uygulama vardır:
 - 5 MB üzerindeki dosyalar, `.env*` dosyaları, `node_modules` ve Git'in yok saydığı dosyalar izlenmez.
 - Görev sürerken senin veya ikinci bir ajanın yaptığı değişiklikler o görevin listesine girer. Uyarı yalnızca ajanın düzenleme aracıyla yazdığı dosyalar için çıkabilir.
 - Eski anlık görüntüler silinmez; `.patchway` klasörü zamanla büyür.
-- Geri alınan bir dosya panelden yeniden uygulanamaz; yedeği `.patchway/blobs` içindedir.
+- Bölüm bazında karar yalnızca değiştirilen, 1 MB altındaki UTF-8 metin dosyalarında vardır. Bölümün satırları veya yakın çevresi sonradan değiştiyse otomatik geri alınmaz.
+- Geri alınan bir dosya veya bölüm panelden yeniden uygulanamaz; yedeği `.patchway/blobs` içindedir.
 
 ## Kurulum
 
@@ -239,7 +239,7 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir.
 | Sıra | Kapsam | Durum |
 |---|---|---|
 | **1. Teknik prototip** | Masaüstü kabuğu, gerçek dosya ve PowerShell, gerçek ajan denemesi, [ilk ölçümler](docs/olcumler.md) | ✅ Tamamlandı |
-| **2. İnce inceleme döngüsü** | Görev öncesi anlık görüntü, diff, dosya bazında tut veya geri al; ardından bölüm bazında seçim | 🟡 Dosya bazında çalışıyor; bölüm bazında seçim açık |
+| **2. İnce inceleme döngüsü** | Görev öncesi anlık görüntü, diff, dosya bazında tut veya geri al; ardından bölüm bazında seçim | 🟡 Dosya ve bölüm bazında çalışıyor; gerçek ajanla doğrulama açık |
 | **3. Projeler ve editör** | Dil özellikleri, proje araması, oturumu geri yükleme, tasarımın uygulanması | ⚪ Planlandı |
 | **4. Terminal ve kurulum** | Çoklu terminal profilleri, ilk Windows kurulum paketi | ⚪ Planlandı |
 | **5. Git ve test** | Git görünümü, test sonuçları ve karşılaştırma, hata ayıklama | ⚪ Planlandı |
