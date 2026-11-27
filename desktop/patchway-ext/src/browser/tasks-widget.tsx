@@ -112,6 +112,7 @@ export class TasksWidget extends ReactWidget {
                 <p>Bu projedeki bağlantı eski. Bazı adımlar görünmeyebilir.</p>
                 <button className="theia-button" onClick={this.connect}>Bağlantıyı güncelle</button>
             </div>}
+            {this.tasks.preparing && <p className="pw-empty" role="status">Dosyaların ilk kopyası hazırlanıyor…</p>}
             {state.tasks.length
                 ? <ol className="pw-list">{state.tasks.map(task => this.renderTask(task, state.reviews[task.id]))}</ol>
                 : <p className="pw-empty">Bağlı. Terminalde <code>claude</code> yazıp bir görev ver.</p>}
@@ -144,7 +145,7 @@ export class TasksWidget extends ReactWidget {
         if (!review) {
             return <p className="pw-note">{task.status === 'interrupted' && task.before
                 ? 'Görev yarıda kaldı. Değişiklikler sonraki görev başlayınca listelenir.'
-                : 'Anlık görüntü yok; bu görevin değişiklikleri geri alınamaz.'}</p>;
+                : 'Anlık görüntü yok veya artık saklanmıyor; bu görev geri alınamaz.'}</p>;
         }
         return <div className="pw-changes">
             <h4>{review.files.length ? `Değişen dosyalar (${review.files.length})` : 'Dosya değişmedi'}</h4>

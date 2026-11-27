@@ -1,6 +1,6 @@
 import { AbstractViewContribution, FrontendApplication, FrontendApplicationContribution } from '@theia/core/lib/browser';
 import { ThemeService } from '@theia/core/lib/browser/theming';
-import { PreferenceService } from '@theia/core/lib/common/preferences';
+import { PreferenceScope, PreferenceService } from '@theia/core/lib/common/preferences';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-service';
 import { ShellTerminalProfile } from '@theia/terminal/lib/browser/shell-terminal-profile';
@@ -50,12 +50,14 @@ export class PatchwayContribution extends AbstractViewContribution<TasksWidget> 
     async onDidInitializeLayout(app: FrontendApplication): Promise<void> {
         await this.applyTheme();
         await this.preferPowerShell();
+        await this.showIndentGuides();
         if (!this.firstLayout) {
             return;
         }
         await app.shell.revealWidget(FILE_NAVIGATOR_ID);
         await app.shell.revealWidget(TasksWidget.ID);
         app.shell.resize(340, 'right');
+        app.shell.resize(270, 'left');
         await this.openPowerShell();
     }
 
@@ -80,6 +82,14 @@ export class PatchwayContribution extends AbstractViewContribution<TasksWidget> 
             shellPath: 'powershell.exe', title: 'PowerShell', useServerTitle: false,
         }));
         this.profiles.setDefaultProfile(id);
+    }
+
+    protected async showIndentGuides(): Promise<void> {
+        const key = 'workbench.tree.renderIndentGuides';
+        const chosen = this.preferences.inspect(key);
+        if (!chosen?.globalValue && !chosen?.workspaceValue) {
+            await this.preferences.set(key, 'always', PreferenceScope.User);
+        }
     }
 
     /** Terminal modülünün açtığı ilk kabuk yerine PowerShell koyar. */

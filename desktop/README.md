@@ -30,7 +30,7 @@ npm run olcum                           # açılış, arama ve terminal ölçüm
 
 ## Claude Code bağlantısı
 
-“Claude Code'u bağla” onaylanınca açık projeye `.claude/settings.local.json` (var olan ayarlar korunur), `.patchway/hook.mjs` ve `.patchway/.gitignore` yazılır. Betik her görevin başında ve sonunda proje dosyalarını `.patchway` içine kopyalar. Betiğin kaynağı `patchway-ext/hook/hook.mjs` dosyasıdır. Görev metinleri, dosya yolları, komutlar ve ajanın son yanıtı `.patchway/events.jsonl` içinde yerelde kalır; dosya içerikleri ve komut çıktıları kaydedilmez. Bağlantıyı kaldırmak için ayar dosyasındaki `hook.mjs` girdilerini ve `.patchway` klasörünü sil.
+“Claude Code'u bağla” onaylanınca açık projeye `.claude/settings.local.json` (var olan ayarlar korunur), `.patchway/hook.mjs` ve `.patchway/.gitignore` yazılır. Betik her görevin başında ve sonunda proje dosyalarını `.patchway` içine kopyalar. Betiğin kaynağı `patchway-ext/hook/hook.mjs` dosyasıdır; uygulama aynı betiği `--warm` ile çalıştırarak ilk kopyayı hazırlar ve eski görüntüleri temizler. Görev metinleri, dosya yolları, komutlar ve ajanın son yanıtı `.patchway/events.jsonl` içinde yerelde kalır; dosya içerikleri ve komut çıktıları kaydedilmez. Bağlantıyı kaldırmak için ayar dosyasındaki `hook.mjs` girdilerini ve `.patchway` klasörünü sil.
 
 ## Bilinen sınırlar
 

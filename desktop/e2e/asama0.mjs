@@ -17,18 +17,22 @@ const settings = join(project, '.claude/settings.local.json');
 writeFileSync(source, 'export const selam = "merhaba";\r\n');
 
 const { app, page, errors } = await startApp(temp);
+// Adımlar bittikçe yazdırılır; takılırsa nerede kaldığı görülür.
 const results = [];
 
 async function step(name, run) {
     try {
         const detail = await run();
         results.push(`PASS ${name}${detail ? ` (${detail})` : ''}`);
+        console.log(results.at(-1));
     } catch (error) {
         results.push(`FAIL ${name}: ${error.message.split('\n')[0]}`);
+        console.log(results.at(-1));
         await page.screenshot({ path: join(shots, `hata-${results.length}.png`) });
     }
 }
 const file = name => join(project, name);
+const raw0 = name => readFileSync(file(name), 'utf8');
 const text = name => readFileSync(file(name), 'utf8').trim();
 const written = name => () => existsSync(file(name)) && text(name).length > 0;
 
@@ -113,6 +117,66 @@ try {
     const panel = page.locator('#patchway-tasks');
     const confirm = name => page.locator('.dialogBlock').getByRole('button', { name, exact: true }).click();
 
+    const tree = page.locator('#files');
+    const node = label => tree.locator('.theia-TreeNode', { hasText: label }).first();
+    const newDialog = page.locator('.pw-new');
+
+    await step('proje paneli başlığı, simgeleri ve araç düğmeleri', async () => {
+        await page.locator('#explorer-view-container, #theia-left-side-panel').first().waitFor();
+        await page.locator('#theia-left-side-panel', { hasText: 'örnek proje çğş' }).waitFor();
+        await node('merhaba.ts').locator('.pw-icon-ts').waitFor();
+        if (await page.locator('#theia-left-side-panel .theia-view-container-part-header:visible', { hasText: 'Open Editors' }).count()) {
+            throw new Error('açık düzenleyiciler bölümü görünüyor');
+        }
+    });
+
+    await step('Alt+Insert ile iç içe React bileşeni oluşturulur', async () => {
+        await node('merhaba.ts').click();
+        await page.keyboard.press('Alt+Insert');
+        await newDialog.locator('.pw-new-input').fill('arayuz/sepet-karti');
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('ArrowDown');
+        await newDialog.locator('.pw-new-preview', { hasText: 'arayuz/sepet-karti.tsx' }).waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-yeni.png') });
+        await page.keyboard.press('Enter');
+        await until(() => existsSync(file('arayuz/sepet-karti.tsx')), 'dosya oluşmadı');
+        if (!raw0('arayuz/sepet-karti.tsx').includes('export function SepetKarti()')) {
+            throw new Error('iskelet yok');
+        }
+        await node('sepet-karti.tsx').waitFor();
+        await page.locator('.lm-TabBar-tabLabel', { hasText: 'sepet-karti.tsx' }).waitFor();
+    });
+
+    await step('var olan adın üzerine yazılmaz', async () => {
+        await node('merhaba.ts').click();
+        await page.keyboard.press('Alt+Insert');
+        await newDialog.locator('.pw-new-input').fill('merhaba.ts');
+        await newDialog.getByText('aynı adda').waitFor();
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(500);
+        if (!await newDialog.isVisible() || !raw0('merhaba.ts').includes('selam')) {
+            throw new Error('kabul edildi');
+        }
+        await page.keyboard.press('Escape');
+        await newDialog.waitFor({ state: 'detached' });
+    });
+
+    await step('sağ tık Yeni ile seçili klasöre klasör eklenir', async () => {
+        await node('arayuz').click({ button: 'right' });
+        await page.locator('.lm-Menu-itemLabel', { hasText: /^Yeni…$/ }).click();
+        await newDialog.locator('.pw-new-input').fill('parcalar/');
+        await page.keyboard.press('Enter');
+        await until(() => existsSync(file('arayuz/parcalar')), 'klasör oluşmadı');
+    });
+
+    await step('Shift+F6 yeniden adlandırma penceresini açar', async () => {
+        await node('sepet-karti.tsx').click();
+        await page.keyboard.press('Shift+F6');
+        await page.locator('.dialogBlock', { hasText: /Rename/ }).waitFor();
+        await page.keyboard.press('Escape');
+        await page.locator('.dialogBlock').waitFor({ state: 'detached' });
+    });
+
     await step('Claude Code bağlantısı onayla kurulur', async () => {
         await panel.getByRole('button', { name: 'Claude Code’u bağla' }).click();
         if (existsSync(join(project, '.claude'))) {
@@ -122,6 +186,14 @@ try {
         await until(() => existsSync(settings), 'ayar yazılmadı');
         await panel.getByText('Bağlı.').waitFor();
         await page.waitForTimeout(1500);
+    });
+
+    await step('bağlanınca ilk kopya arka planda hazırlanır', async () => {
+        const copy = createHash('sha256').update(readFileSync(source)).digest('hex');
+        await until(() => existsSync(join(project, '.patchway/blobs', copy)), 'kopya oluşmadı');
+        if (existsSync(join(project, '.patchway/events.jsonl'))) {
+            throw new Error('olay yazılmış');
+        }
     });
 
     const hook = event => {
@@ -185,6 +257,7 @@ try {
             rmSync(file('silinen.txt'));
         });
         await review.getByText('Değişen dosyalar (3)').waitFor();
+        await node('degisen.txt').getByText('◌').waitFor();
     });
 
     await step('dosyaya tıklayınca fark açılır', async () => {
@@ -198,6 +271,7 @@ try {
         await press('degisen.txt', 'Geri al');
         await until(() => raw('degisen.txt') === 'eski satır\r\n', 'dosya dönmedi');
         await row('degisen.txt').getByText('Geri alındı').waitFor();
+        await node('degisen.txt').getByText('◌').waitFor({ state: 'detached' });
     });
 
     await step('sonradan değiştirilen dosyada sorulur, sessizce silinmez', async () => {
@@ -297,6 +371,10 @@ try {
         if (raw('kirli.txt') !== 'iki') {
             throw new Error('dosya değişti');
         }
+        // Kaydedilmemiş sekme kalırsa uygulama kapanırken (doğru olarak) sorar.
+        await page.locator('.monaco-editor:visible .view-lines', { hasText: 'kaydedilmedi' }).first().click();
+        await page.keyboard.press('Control+s');
+        await until(() => raw('kirli.txt') === 'iki kaydedilmedi', 'kaydedilemedi');
     });
 
     await step('eski bağlantı onayla güncellenir', async () => {
@@ -310,7 +388,6 @@ try {
 } finally {
     await app.close();
 }
-console.log(results.join('\n'));
 console.log(`sayfa hataları: ${errors.length ? errors.join(' | ') : 'yok'}`);
 console.log(`görüntüler: ${shots}`);
 process.exit(results.some(r => r.startsWith('FAIL')) ? 1 : 0);

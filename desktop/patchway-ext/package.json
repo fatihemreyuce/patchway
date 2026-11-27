@@ -34,7 +34,8 @@
   },
   "theiaExtensions": [
     {
-      "frontend": "lib/browser/patchway-frontend-module"
+      "frontend": "lib/browser/patchway-frontend-module",
+      "backend": "lib/node/patchway-backend-module"
     }
   ]
 }

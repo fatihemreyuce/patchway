@@ -7,6 +7,7 @@ import { Task, tasksFromLog } from '../common/events.js';
 import { HOOK_SCRIPT } from '../common/hook-script.js';
 import { addPatchwayHooks, patchwayHookStatus } from '../common/hook-settings.js';
 import { Review, ReviewService } from './review-service.js';
+import { Maintenance } from '../common/protocol.js';
 
 export type TasksState =
     | { kind: 'loading' }
@@ -21,6 +22,10 @@ export class TasksService {
     @inject(FileService) protected readonly files: FileService;
     @inject(WorkspaceService) protected readonly workspace: WorkspaceService;
     @inject(ReviewService) protected readonly review: ReviewService;
+    @inject(Maintenance) protected readonly maintenance: Maintenance;
+
+    /** İlk dosya kopyaları arka planda hazırlanıyor. */
+    preparing = false;
 
     protected readonly changed = new Emitter<void>();
     readonly onDidChange = this.changed.event;
@@ -48,6 +53,23 @@ export class TasksService {
         });
         await this.watch();
         await this.refresh();
+        this.prepare();
+    }
+
+    protected async prepare(): Promise<void> {
+        if (this.state.kind !== 'connected' || this.state.outdated) {
+            return;
+        }
+        this.preparing = true;
+        this.changed.fire();
+        try {
+            await this.maintenance.prepare(this.root!.path.fsPath());
+        } catch (error) {
+            console.error('Patchway ön hazırlığı yapılamadı', error);
+        } finally {
+            this.preparing = false;
+            await this.refresh();
+        }
     }
 
     /** İzleme yalnızca var olan bir klasörde başlayabilir; bağlantı kurulunca yeniden denenir. */
@@ -106,6 +128,7 @@ export class TasksService {
         await this.files.write(this.settings, settings);
         await this.watch();
         await this.refresh();
+        this.prepare();
     }
 
     protected publish(state: TasksState): void {

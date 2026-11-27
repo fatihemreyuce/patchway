@@ -45,3 +45,5 @@ Ajan, her görevin başında ve sonunda bu süre kadar bekler. 27 Kasım 2026, a
 | 5.000 (Git) | 7,7 sn | 0,7 sn |
 | 5.000 (Git'siz) | 10,4 sn | 0,8 sn |
 | 20.000 (Git) | 25 sn'de vazgeçildi | ikinci 8,1 sn, sonra 2,5 sn |
+
+Bağlanınca yapılan ön hazırlıktan sonra 20.000 dosyalık projede (Git) hazırlık arka planda 31,6 sn sürdü; ardından ilk ve ikinci görevde görüntü 3,4 sn'de alındı.

@@ -79,6 +79,8 @@ Depoda iki ayrı uygulama vardır:
 - Onayınla projeye Claude Code bağlantısı kurma
 - Görevlerin panelde canlı görünmesi: `@` ile eklenen, okunan ve düzenlenen dosyalar, çalıştırılan komutlar ve ajanın biçimlendirilmiş son yanıtı
 - Eski bir bağlantıyı onayınla güncelleme
+- JetBrains'ten esinlenen proje paneli: özgün “yama” dosya simgeleri, `Alt+Insert` ile tek **Yeni** penceresi (iç içe yol, türü addan anlama, React iskeleti), `Shift+F6` ile yeniden adlandırma
+- Ajanın değiştirip karar bekleyen dosyaları ağaçta işaretleme
 - Her görevin değiştirdiği, eklediği ve sildiği dosyaları listeleme; farkı editörde açma
 - Dosya bazında veya **kod bölümü bazında** **Tut** ve **Geri al**; sonradan değiştirilmiş dosyada uyarı, geri almadan önce yedek
 
@@ -89,7 +91,7 @@ Depoda iki ayrı uygulama vardır:
 
 - Tek adımda bir görevden öncesine dönme
 - Test sonucunu önce ve sonra karşılaştırma, hatayı ajana gönderme
-- Açılış ekranı, komut paleti ve JetBrains'ten esinlenen proje paneli
+- Açılış ekranı ve Patchway’e özgü komut paleti
 
 ![Patchway açılış ekranı tasarımı](docs/images/acilis.png)
 
@@ -105,10 +107,10 @@ Depoda iki ayrı uygulama vardır:
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
 - Görev kaydı her değişiklikte baştan okunur.
 - Yalnızca başarıyla biten araç kullanımları görünür; başarısız olan komutlar panelde yoktur.
-- İlk anlık görüntü büyük projede yavaştır; 25 saniyeyi aşarsa o görev geri alınamaz ([ölçümler](docs/olcumler.md)).
+- Dosyaların ilk kopyası bağlanınca arka planda hazırlanır. Hazırlık bitmeden verilen ilk görev büyük projede yavaş olabilir; görüntü 25 saniyeyi aşarsa o görev geri alınamaz ([ölçümler](docs/olcumler.md)).
 - 5 MB üzerindeki dosyalar, `.env*` dosyaları, `node_modules` ve Git'in yok saydığı dosyalar izlenmez.
 - Görev sürerken senin veya ikinci bir ajanın yaptığı değişiklikler o görevin listesine girer. Uyarı yalnızca ajanın düzenleme aracıyla yazdığı dosyalar için çıkabilir.
-- Eski anlık görüntüler silinmez; `.patchway` klasörü zamanla büyür.
+- Yaklaşık son 30 görevin görüntüsü saklanır; eskileri uygulama açılırken silinir. Kullanılmayan kopyalar ve eski geri alma yedekleri en az 7 gün durur.
 - Bölüm bazında karar yalnızca değiştirilen, 1 MB altındaki UTF-8 metin dosyalarında vardır. Bölümün satırları veya yakın çevresi sonradan değiştiyse otomatik geri alınmaz.
 - Geri alınan bir dosya veya bölüm panelden yeniden uygulanamaz; yedeği `.patchway/blobs` içindedir.
 

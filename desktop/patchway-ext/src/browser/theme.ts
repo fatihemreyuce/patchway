@@ -38,7 +38,7 @@ export const PATCHWAY_THEME = {
             'input.background': editor, 'input.border': line, 'input.foreground': text, 'dropdown.background': raised,
             'quickInput.background': chrome, 'editorWidget.background': raised, 'notifications.background': raised,
             'badge.background': thread, 'badge.foreground': chrome, 'progressBar.background': thread,
-            'gitDecoration.addedResourceForeground': pass, 'errorForeground': fail, 'textLink.foreground': thread,
+            'gitDecoration.addedResourceForeground': pass, 'list.warningForeground': thread, 'tree.inactiveIndentGuidesStroke': line, 'errorForeground': fail, 'textLink.foreground': thread,
         },
         tokenColors: [
             { scope: 'comment', settings: { foreground: '#928da6' } },
