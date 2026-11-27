@@ -4,6 +4,7 @@ import { injectable } from '@theia/core/shared/inversify';
 import { FileStatNode } from '@theia/filesystem/lib/browser/file-tree';
 import { FileStat } from '@theia/filesystem/lib/common/files';
 import { iconFor, ICONS } from '../../common/file-icons.js';
+import { Logo, LOGOS } from '../../common/language-logos.js';
 
 /** Ağaçta, sekmelerde ve hızlı aramada Patchway simgelerini kullanır. */
 @injectable()
@@ -11,10 +12,13 @@ export class FileIconProvider implements LabelProviderContribution, FrontendAppl
 
     initialize(): void {
         const style = document.createElement('style');
-        style.textContent = Object.entries(ICONS).map(([key, body]) => {
-            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${body}</svg>`;
-            return `.pw-icon-${key}{background-image:url("data:image/svg+xml,${encodeURIComponent(svg)}")}`;
-        }).join('\n');
+        const url = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+        const glyphs = Object.entries(ICONS).map(([key, body]) =>
+            `.pw-icon-${key}{background-image:${url(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">${body}</svg>`)}}`);
+        const logos = Object.entries<Logo>(LOGOS).map(([key, logo]) => logo.mono
+            ? `.pw-icon-${key}{background-color:var(--theia-foreground);mask:${url(logo.svg)} center/contain no-repeat}`
+            : `.pw-icon-${key}{background-image:${url(logo.svg)}}`);
+        style.textContent = [...glyphs, ...logos].join('\n');
         document.head.appendChild(style);
     }
 

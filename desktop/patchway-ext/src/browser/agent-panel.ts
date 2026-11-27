@@ -68,7 +68,10 @@ export class AgentPanel extends BaseWidget {
         this.bar.addClass('pw-agent-bar');
         this.open.className = 'pw-agent-tabs';
         this.open.setAttribute('role', 'tablist');
-        const add = this.button('Yeni ajan veya terminal', () => this.display(undefined));
+        const add = this.button('Yeni ajan veya terminal', () => {
+            this.display(undefined);
+            this.scan();
+        });
         add.className = 'pw-agent-add';
         add.appendChild(this.icon('add'));
         this.mark.type = 'button';
@@ -83,8 +86,27 @@ export class AgentPanel extends BaseWidget {
         layout.addWidget(this.empty);
         this.buildChooser();
         this.scan();
+        // Yeni kurulan ajan, pencereye dönülünce listede görünür.
+        const rescan = () => this.scan();
+        window.addEventListener('focus', rescan);
+        this.toDispose.push({ dispose: () => window.removeEventListener('focus', rescan) });
         const timer = window.setInterval(() => this.watchAgents(Date.now()), 1000);
         this.toDispose.push({ dispose: () => window.clearInterval(timer) });
+    }
+
+    /** Ajan listesini açıp arama kutusuna odaklanır. */
+    choose(): void {
+        this.display(undefined);
+        this.scan();
+        this.search.focus();
+    }
+
+    /** Açık sekmeler arasında döner. */
+    cycle(step: 1 | -1): void {
+        if (this.tabs.length) {
+            const index = this.current ? this.tabs.indexOf(this.current) : step === 1 ? -1 : 0;
+            this.display(this.tabs[(index + step + this.tabs.length) % this.tabs.length]);
+        }
     }
 
     get hasTerminal(): boolean {
@@ -138,12 +160,7 @@ export class AgentPanel extends BaseWidget {
         this.results.className = 'pw-agent-results';
         box.addEventListener('keydown', event => this.navigate(event));
         box.addEventListener('keyup', event => this.release(event));
-        const footer = this.element('div', 'pw-agent-footer');
-        footer.append(
-            this.action('add', 'Özel komut ekle', () => this.addCustom()),
-            this.action('refresh', 'Yeniden tara', () => this.scan()),
-        );
-        box.append(this.search, this.results, footer);
+        box.append(this.search, this.results);
         this.empty.node.appendChild(box);
         this.draw();
     }
@@ -271,7 +288,7 @@ export class AgentPanel extends BaseWidget {
     /** Kurulu olmayan ajan: onayla kurulum komutu yeni terminale yazılır, Enter'a kullanıcı basar. */
     protected async install(agent: Agent): Promise<void> {
         if (!agent.install) {
-            this.messages.info(`${agent.name}: ${agent.commands[0]} komutu bulunamadı. Kurduktan sonra yeniden tara.`);
+            this.messages.info(`${agent.name}: ${agent.commands[0]} komutu bulunamadı. Kurduktan sonra listede kendiliğinden görünür.`);
             return;
         }
         const confirmed = await new ConfirmDialog({
@@ -334,16 +351,6 @@ export class AgentPanel extends BaseWidget {
         this.draw();
     }
 
-    protected async addCustom(): Promise<void> {
-        const command = await new SingleTextInputDialog({
-            title: 'Özel komut', placeholder: 'Terminalde yazdığın komut, ör. aider --model sonnet',
-            confirmButtonLabel: 'Ekle', validate: input => !!input.trim(),
-        }).open();
-        if (command) {
-            this.saveCustom([...new Set([...this.custom(), command.trim()])]);
-        }
-    }
-
     protected element(tag: string, className: string, text?: string): HTMLElement {
         const element = document.createElement(tag);
         element.className = className;
@@ -351,12 +358,6 @@ export class AgentPanel extends BaseWidget {
             element.textContent = text;
         }
         return element;
-    }
-
-    protected action(icon: string, label: string, run: () => void): HTMLElement {
-        const button = this.button(label, run);
-        button.append(this.icon(icon), label);
-        return button;
     }
 
     protected button(label: string, run: () => void): HTMLButtonElement {

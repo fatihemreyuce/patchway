@@ -8,6 +8,7 @@ import { Hunk } from '../common/hunks.js';
 import { ManualTask } from './manual-task.js';
 import { ReviewActions } from './review-actions.js';
 import { Review, ReviewedFile, ReviewService } from './review-service.js';
+import { SendToAgent } from './send-to-agent.js';
 import { TasksService } from './tasks-service.js';
 import { TestService } from './test-service.js';
 import { TaskTests } from './test-view.js';
@@ -34,6 +35,7 @@ export class TasksWidget extends ReactWidget {
     @inject(ReviewActions) protected readonly actions: ReviewActions;
     @inject(TestService) protected readonly tests: TestService;
     @inject(ManualTask) protected readonly manual: ManualTask;
+    @inject(SendToAgent) protected readonly agent: SendToAgent;
 
     /** Kullanıcı seçim yapmadıysa en yeni görev açıktır. */
     protected chosen: string | undefined;
@@ -210,6 +212,9 @@ export class TasksWidget extends ReactWidget {
                 {file.decision
                     ? <em>{file.decision === 'kept' ? RESULT.kept : RESULT.undone}</em>
                     : <span className="pw-decide">
+                        <button title="Ajana not yaz" aria-label="Ajana not yaz" onClick={() => this.agent.note(file.path)}>
+                            <span className="codicon codicon-comment" aria-hidden="true" />
+                        </button>
                         <button disabled={busy} title="Tut" aria-label="Tut"
                             onClick={() => this.actions.act(() => this.review.keep(root, task, file))}>
                             <span className="codicon codicon-check" aria-hidden="true" />
@@ -238,6 +243,10 @@ export class TasksWidget extends ReactWidget {
                 {decision
                     ? <em>{decision === 'kept' ? RESULT.kept : RESULT.undone}</em>
                     : <span className="pw-decide">
+                        <button title="Ajana not yaz" aria-label="Ajana not yaz"
+                            onClick={() => this.agent.note(file.path, { from: hunk.line, to: hunk.line + Math.max(hunk.added.length, 1) - 1 })}>
+                            <span className="codicon codicon-comment" aria-hidden="true" />
+                        </button>
                         <button disabled={this.actions.busy}
                             onClick={() => this.actions.act(() => this.review.keepHunk(root, task, file, index))}>Tut</button>
                         <button disabled={this.actions.busy} onClick={() => this.actions.act(() =>

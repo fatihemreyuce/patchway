@@ -1,4 +1,4 @@
-import { ApplicationShell, KeybindingContribution, KeybindingRegistry } from '@theia/core/lib/browser';
+import { ApplicationShell, KeybindingContribution, KeybindingRegistry, SingleTextInputDialog } from '@theia/core/lib/browser';
 import { Command, CommandContribution, CommandRegistry } from '@theia/core/lib/common/command';
 import { MenuContribution, MenuModelRegistry } from '@theia/core/lib/common/menu';
 import { MessageService } from '@theia/core/lib/common/message-service';
@@ -10,7 +10,7 @@ import { EditorManager } from '@theia/editor/lib/browser';
 import { EDITOR_CONTEXT_MENU } from '@theia/editor/lib/browser/editor-menu';
 import { NAVIGATOR_CONTEXT_MENU } from '@theia/navigator/lib/browser/navigator-contribution';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
-import { mention } from '../common/mention.js';
+import { Lines, mention } from '../common/mention.js';
 import { AgentPanel } from './agent-panel.js';
 
 const SEND_EDITOR: Command = { id: 'patchway.agent.sendSelection', category: 'Patchway', label: 'Ajana gönder' };
@@ -47,6 +47,22 @@ export class SendToAgent implements CommandContribution, MenuContribution, Keybi
         keybindings.registerKeybinding({ command: SEND_EDITOR.id, keybinding: 'alt+a', when: 'editorTextFocus' });
     }
 
+    /** Bir değişiklik için not sorar ve dosya başvurusuyla birlikte ajanın terminaline yazar. */
+    async note(path: string, lines?: Lines): Promise<void> {
+        if (!this.panel()) {
+            return;
+        }
+        const note = await new SingleTextInputDialog({
+            title: `Ajana not: ${path.split('/').pop()}${lines ? `, satır ${lines.from}` : ''}`,
+            placeholder: 'ör. burada hata yakalamayı kaldırma',
+            confirmButtonLabel: 'Terminale yaz',
+            validate: input => !!input.trim(),
+        }).open();
+        if (note) {
+            await this.send(mention(path, lines, note));
+        }
+    }
+
     protected async sendSelection(): Promise<void> {
         const editor = this.editors.currentEditor?.editor;
         if (!editor) {
@@ -65,11 +81,19 @@ export class SendToAgent implements CommandContribution, MenuContribution, Keybi
         return root?.relative(uri)?.toString() || uri.path.fsPath();
     }
 
-    protected async send(text: string): Promise<void> {
+    /** Açık terminali olan ajan paneli; yoksa kullanıcıya ne yapacağı söylenir. */
+    protected panel(): AgentPanel | undefined {
         const panel = this.shell.getWidgets('right').find((widget): widget is AgentPanel => widget instanceof AgentPanel);
         if (!panel?.hasTerminal) {
             this.messages.info('Önce sağdaki panelden bir ajan veya terminal başlat.');
-        } else {
+            return undefined;
+        }
+        return panel;
+    }
+
+    protected async send(text: string): Promise<void> {
+        const panel = this.panel();
+        if (panel) {
             await this.shell.revealWidget(AgentPanel.ID);
             panel.send(text);
         }

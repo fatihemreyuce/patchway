@@ -60,6 +60,17 @@
     "vscode.debug-auto-launch",
     "vscode.debug-server-ready",
     "vscode.mermaid-chat-features",
-    "vscode.extension-editing"
+    "vscode.extension-editing",
+    "vscode.theme-abyss",
+    "vscode.theme-defaults",
+    "vscode.theme-kimbie-dark",
+    "vscode.theme-monokai",
+    "vscode.theme-monokai-dimmed",
+    "vscode.theme-quietlight",
+    "vscode.theme-red",
+    "vscode.theme-solarized-dark",
+    "vscode.theme-solarized-light",
+    "vscode.theme-tomorrow-night-blue",
+    "vscode.vscode-theme-seti"
   ]
 }

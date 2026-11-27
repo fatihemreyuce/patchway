@@ -1,5 +1,6 @@
 import '../../src/browser/style/tokens.css';
 import '../../src/browser/style/index.css';
+import '../../src/browser/style/glass.css';
 import '../../src/browser/style/agent-logos.css';
 import '../../src/browser/style/explorer.css';
 import { KeybindingContribution, LabelProviderContribution } from '@theia/core/lib/browser';
@@ -14,7 +15,11 @@ import { ThemeServiceWithDB } from '@theia/monaco/lib/browser/monaco-indexed-db'
 import { PatchwayThemeService, PatchwayThemingService } from './theming-service.js';
 import { AgentPanel } from './agent-panel.js';
 import { ManualTask } from './manual-task.js';
+import { TerminalWidget } from '@theia/terminal/lib/browser/base/terminal-widget';
+import { ClearTerminal } from './clear-terminal.js';
+import { Header } from './header.js';
 import { SendToAgent } from './send-to-agent.js';
+import { Shortcuts } from './shortcuts.js';
 import { WelcomeWidget } from './welcome-widget.js';
 import { InlineReview } from './inline-review.js';
 import { ReviewActions } from './review-actions.js';
@@ -38,17 +43,22 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(TasksService).toSelf().inSingletonScope();
     rebind(MonacoThemingService).to(PatchwayThemingService).inSingletonScope();
     rebind(ThemeServiceWithDB).to(PatchwayThemeService).inSingletonScope();
+    rebind(TerminalWidget).to(ClearTerminal).inTransientScope();
     bind(ManualTask).toSelf().inSingletonScope();
     bind(SendToAgent).toSelf().inSingletonScope();
+    bind(Shortcuts).toSelf().inSingletonScope();
+    for (const service of [CommandContribution, KeybindingContribution, MenuContribution]) {
+        bind(service).toService(Shortcuts);
+    }
     for (const service of [CommandContribution, MenuContribution, KeybindingContribution]) {
         bind(service).toService(SendToAgent);
     }
     bind(ReviewActions).toSelf().inSingletonScope();
-    for (const widget of [TasksWidget, AgentPanel, RunBar, WelcomeWidget]) {
+    for (const widget of [TasksWidget, AgentPanel, RunBar, WelcomeWidget, Header]) {
         bind(widget).toSelf();
         bind(WidgetFactory).toDynamicValue(context => ({
             id: widget.ID,
-            createWidget: () => context.container.get<TasksWidget | AgentPanel | RunBar | WelcomeWidget>(widget),
+            createWidget: () => context.container.get<TasksWidget | AgentPanel | RunBar | WelcomeWidget | Header>(widget),
         })).inSingletonScope();
     }
     bind(InlineReview).toSelf().inSingletonScope();

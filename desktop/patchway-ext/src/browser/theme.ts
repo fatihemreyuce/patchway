@@ -1,27 +1,33 @@
-// Nötr grafit ve beyaz; tek vurgu rengi mavi. Yeşil ve kırmızı yalnızca fark ve test sonucunda.
+// "Cam ve derinlik": yüzeyler saydamdır, rengi arkadaki zemin ve cam paneller verir (bkz. style/glass.css).
+/** Saydam yüzey; açılır pencereler dışındaki bütün zeminler budur. */
+const CLEAR = '#00000000';
+
 interface Palette {
-    editor: string; panel: string; raised: string; line: string; text: string; dim: string; faint: string;
-    accent: string; fill: string; select: string; hover: string; add: string; del: string; green: string; red: string;
+    /** Editör zemini: Monaco saydamlığı attığı için düz renktir; ana alanda stil ile saydamlaştırılır. */
+    editor: string;
+    pop: string; line: string; text: string; dim: string; faint: string;
+    accent: string; fill: string; onFill: string; select: string; pick: string; hover: string;
+    add: string; del: string; green: string; red: string;
     keyword: string; string: string; number: string; call: string; type: string; comment: string;
-    /** Terminal renkleri; `TERMINAL_COLORS` sırasıyla. */
+    /** Terminal renkleri; TERMINAL_COLORS sırasıyla. */
     ansi: string[];
 }
 
 const TERMINAL_COLORS = ['Black', 'Red', 'Green', 'Yellow', 'Blue', 'Magenta', 'Cyan', 'White', 'BrightBlack', 'BrightRed', 'BrightGreen', 'BrightYellow', 'BrightBlue', 'BrightMagenta', 'BrightCyan', 'BrightWhite'];
 
 const DARK: Palette = {
-    editor: '#1e1f22', panel: '#2b2d30', raised: '#35373b', line: '#393b40', text: '#dfe1e5', dim: '#a0a4ad', faint: '#8b9098',
-    accent: '#7aa9ff', fill: '#3566d0', select: '#2e436e', hover: '#35373b', add: '#243a2b', del: '#42292b',
-    green: '#6cc47a', red: '#f07b7b',
-    keyword: '#d89a7a', string: '#7fbf88', number: '#5fd0da', call: '#8ac4ff', type: '#c3a6ff', comment: '#8b9098',
-    ansi: ['#43454a', '#f07b7b', '#6cc47a', '#e0b65c', '#6ea2f5', '#c3a6ff', '#5fd0da', '#c9ccd3', '#8b9098', '#ff9a9a', '#8fdc9b', '#f2cd7d', '#96bdff', '#d7c2ff', '#86e4ec', '#f2f3f5'],
+    editor: '#0b1124', pop: '#161e3a', line: '#ffffff1c', text: '#eef2ff', dim: '#a3aecd', faint: '#7c88ab',
+    accent: '#7db3ff', fill: '#f4f7ff', onFill: '#0b1226', select: '#7db3ff40', pick: '#ffffff1f', hover: '#ffffff12',
+    add: '#26c48c2b', del: '#f460742b', green: '#4fe0a8', red: '#ff8d9d',
+    keyword: '#ff9d82', string: '#7ee2b8', number: '#74c7ff', call: '#a9c6ff', type: '#d3b8ff', comment: '#7c88ab',
+    ansi: ['#3b466b', '#ff8d9d', '#4fe0a8', '#ffc861', '#7db3ff', '#d3b8ff', '#5fdbe4', '#cdd5ee', '#7c88ab', '#ffadb8', '#86ecc2', '#ffda8f', '#a6caff', '#e3d2ff', '#92e8ee', '#ffffff'],
 };
 const LIGHT: Palette = {
-    editor: '#ffffff', panel: '#f7f8fa', raised: '#ffffff', line: '#e4e5ea', text: '#1e1f22', dim: '#5a5e6b', faint: '#6a6e7a',
-    accent: '#2557c4', fill: '#2f66d9', select: '#d4e2ff', hover: '#ebecf0', add: '#e4f5e5', del: '#fdebea',
-    green: '#1e7a2e', red: '#b3261e',
-    keyword: '#0033b3', string: '#067d17', number: '#1750eb', call: '#00627a', type: '#6f3dad', comment: '#6a6e7a',
-    ansi: ['#1e1f22', '#b3261e', '#1e7a2e', '#8a5a00', '#2557c4', '#7a3fb0', '#00707c', '#5a5e6b', '#6a6e7a', '#c9362d', '#25883a', '#9c6a00', '#2f66d9', '#8c4fc4', '#00808d', '#3a3d45'],
+    editor: '#f9fbff', pop: '#ffffff', line: '#2a3c781f', text: '#131a33', dim: '#52608a', faint: '#66718f',
+    accent: '#1d4fd0', fill: '#16213f', onFill: '#ffffff', select: '#2563eb30', pick: '#2563eb1f', hover: '#192d640f',
+    add: '#10a06926', del: '#dc325021', green: '#08764f', red: '#b8233e',
+    keyword: '#b4380f', string: '#08764f', number: '#0b5cad', call: '#3344a8', type: '#6f3dad', comment: '#66718f',
+    ansi: ['#131a33', '#b8233e', '#08764f', '#8a5700', '#1d4fd0', '#7a3fb0', '#00707c', '#52608a', '#66718f', '#cc2f4a', '#0a8c5e', '#9a6100', '#2f66d9', '#8c4fc4', '#00808d', '#2c3557'],
 };
 
 function theme(id: string, label: string, type: 'dark' | 'light', p: Palette) {
@@ -35,34 +41,34 @@ function theme(id: string, label: string, type: 'dark' | 'light', p: Palette) {
             type,
             colors: {
                 'foreground': p.text, 'descriptionForeground': p.dim, 'focusBorder': p.accent, 'icon.foreground': p.dim,
-                'editor.background': p.editor, 'editor.foreground': p.text, 'editorLineNumber.foreground': p.faint,
-                'editorLineNumber.activeForeground': p.text, 'editorCursor.foreground': p.text,
-                'editor.selectionBackground': p.select, 'editor.lineHighlightBackground': p.hover,
-                'titleBar.activeBackground': p.panel, 'titleBar.activeForeground': p.text, 'titleBar.inactiveBackground': p.panel,
-                'titleBar.border': p.line, 'menu.background': p.raised, 'menu.foreground': p.text,
-                'menu.selectionBackground': p.select, 'menu.selectionForeground': p.text,
-                'activityBar.background': p.panel, 'activityBar.foreground': p.text, 'activityBar.inactiveForeground': p.faint,
-                'activityBar.activeBorder': p.accent, 'activityBar.border': p.line,
-                'activityBarBadge.background': p.fill, 'activityBarBadge.foreground': '#ffffff',
-                'sideBar.background': p.panel, 'sideBar.foreground': p.text, 'sideBar.border': p.line,
-                'sideBarSectionHeader.background': p.panel, 'sideBarSectionHeader.border': p.line,
-                'list.activeSelectionBackground': p.select, 'list.activeSelectionForeground': p.text,
-                'list.inactiveSelectionBackground': p.select, 'list.hoverBackground': p.hover, 'list.warningForeground': p.accent,
+                'editor.background': p.editor, 'editor.foreground': p.text, 'editorGutter.background': CLEAR,
+                'editorLineNumber.foreground': p.faint, 'editorLineNumber.activeForeground': p.text, 'editorCursor.foreground': p.text,
+                'editor.selectionBackground': p.select, 'editor.lineHighlightBackground': p.hover, 'editor.lineHighlightBorder': CLEAR,
+                'editorStickyScroll.background': p.pop, 'breadcrumb.background': CLEAR,
+                'titleBar.activeBackground': CLEAR, 'titleBar.activeForeground': p.text, 'titleBar.inactiveBackground': CLEAR,
+                'titleBar.border': CLEAR, 'menu.background': p.pop, 'menu.foreground': p.text, 'menu.border': p.line,
+                'menu.selectionBackground': p.pick, 'menu.selectionForeground': p.text,
+                'activityBar.background': CLEAR, 'activityBar.border': CLEAR,
+                'activityBarBadge.background': p.fill, 'activityBarBadge.foreground': p.onFill,
+                'sideBar.background': CLEAR, 'sideBar.foreground': p.text, 'sideBar.border': CLEAR,
+                'sideBarSectionHeader.background': CLEAR, 'sideBarSectionHeader.border': p.line,
+                'list.activeSelectionBackground': p.pick, 'list.activeSelectionForeground': p.text,
+                'list.inactiveSelectionBackground': p.pick, 'list.hoverBackground': p.hover, 'list.warningForeground': p.accent,
                 'tree.indentGuidesStroke': p.line, 'tree.inactiveIndentGuidesStroke': p.line,
-                'editorGroupHeader.tabsBackground': p.panel, 'editorGroup.border': p.line,
-                'tab.activeBackground': p.editor, 'tab.activeForeground': p.text, 'tab.inactiveBackground': p.panel,
-                'tab.inactiveForeground': p.dim, 'tab.border': p.panel, 'tab.activeBorder': p.accent,
-                'panel.background': p.editor, 'panel.border': p.line, 'panelTitle.activeForeground': p.text,
+                'editorGroupHeader.tabsBackground': CLEAR, 'editorGroup.border': p.line,
+                'tab.activeBackground': p.pick, 'tab.activeForeground': p.text, 'tab.inactiveBackground': CLEAR,
+                'tab.inactiveForeground': p.dim, 'tab.border': CLEAR, 'tab.activeBorder': CLEAR,
+                'panel.background': CLEAR, 'panel.border': CLEAR, 'panelTitle.activeForeground': p.text,
                 'panelTitle.inactiveForeground': p.dim, 'panelTitle.activeBorder': p.accent,
-                'terminal.background': p.editor, 'terminal.foreground': p.text, 'terminalCursor.foreground': p.text,
+                'terminal.background': CLEAR, 'terminal.foreground': p.text, 'terminalCursor.foreground': p.text,
                 ...Object.fromEntries(TERMINAL_COLORS.map((color, i) => [`terminal.ansi${color}`, p.ansi[i]])),
-                'statusBar.background': p.panel, 'statusBar.foreground': p.dim, 'statusBar.border': p.line,
-                'statusBar.noFolderBackground': p.panel,
-                'button.background': p.fill, 'button.foreground': '#ffffff', 'button.hoverBackground': p.fill,
-                'secondaryButton.background': p.raised, 'secondaryButton.foreground': p.text,
-                'input.background': p.editor, 'input.border': p.line, 'input.foreground': p.text, 'dropdown.background': p.raised,
-                'quickInput.background': p.panel, 'editorWidget.background': p.panel, 'editorWidget.border': p.line,
-                'notifications.background': p.panel, 'badge.background': p.fill, 'badge.foreground': '#ffffff',
+                'statusBar.background': CLEAR, 'statusBar.foreground': p.dim, 'statusBar.border': CLEAR,
+                'statusBar.noFolderBackground': CLEAR,
+                'button.background': p.fill, 'button.foreground': p.onFill, 'button.hoverBackground': p.fill,
+                'secondaryButton.background': p.pick, 'secondaryButton.foreground': p.text,
+                'input.background': p.hover, 'input.border': p.line, 'input.foreground': p.text, 'dropdown.background': p.pop,
+                'quickInput.background': p.pop, 'editorWidget.background': p.pop, 'editorWidget.border': p.line,
+                'notifications.background': p.pop, 'badge.background': p.fill, 'badge.foreground': p.onFill,
                 'progressBar.background': p.accent, 'errorForeground': p.red, 'textLink.foreground': p.accent,
                 'diffEditor.insertedLineBackground': p.add, 'diffEditor.removedLineBackground': p.del,
                 'gitDecoration.addedResourceForeground': p.green,

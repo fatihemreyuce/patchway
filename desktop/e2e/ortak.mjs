@@ -15,11 +15,20 @@ const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([n
 export async function startApp(temp) {
     const app = await electron.launch({
         executablePath: join(root, 'node_modules/electron/dist/electron.exe'),
-        // Ekran ölçeği denemeyi etkilemesin.
-        args: [`--user-data-dir=${join(temp, 'userdata')}`, '--force-device-scale-factor=1', join(root, 'electron-app')],
+        // Ekran ölçeği ve pencerenin arkada kalması denemeyi etkilemesin.
+        args: [`--user-data-dir=${join(temp, 'userdata')}`, '--force-device-scale-factor=1', '--disable-features=CalculateNativeWinOcclusion',
+            '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', join(root, 'electron-app')],
         env: { ...cleanEnv(), THEIA_CONFIG_DIR: join(temp, 'config') },
     });
     const page = await app.firstWindow();
+    // Deneme penceresi ekranın dışında durur: kullanıcıyı rahatsız etmez, dokunulup bozulmaz.
+    if (!process.env.PATCHWAY_SHOW) {
+        await page.waitForLoadState('domcontentloaded');
+        await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(window => {
+            window.unmaximize();
+            window.setPosition(-4000, 0);
+        }));
+    }
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.setDefaultTimeout(15000);

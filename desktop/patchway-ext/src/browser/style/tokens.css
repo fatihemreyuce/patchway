@@ -1,9 +1,19 @@
 /* Patchway renkleri. Theia gövdeye koyu temada `vs-dark`, açık temada `vs` sınıfını ekler. */
 body {
-  --pw-line: #393b40; --pw-dim: #a0a4ad; --pw-accent: #7aa9ff; --pw-fill: #3566d0; --pw-hover: #ffffff0d;
-  --pw-add: #243a2b; --pw-del: #42292b; --pw-green: #6cc47a; --pw-red: #f07b7b; --pw-warn: #e0b45c;
+  --pw-base: #080d1c; --pw-sky-a: #2563eb; --pw-sky-b: #0fb5a6; --pw-sky-c: #f2704f; --pw-sky-d: #3b2fb8; --pw-sky: 62%;
+  --pw-glass: rgba(24, 33, 62, .48); --pw-glass-strong: rgba(10, 15, 31, .76); --pw-pop: #161e3a;
+  --pw-line: rgba(255, 255, 255, .11); --pw-shine: rgba(255, 255, 255, .15); --pw-shadow: 0 22px 50px -20px rgba(0, 0, 0, .65);
+  --pw-dim: #a3aecd; --pw-accent: #7db3ff; --pw-fill: #f4f7ff; --pw-on-fill: #0b1226;
+  --pw-hover: rgba(255, 255, 255, .07); --pw-pick: rgba(255, 255, 255, .12);
+  --pw-add: rgba(38, 196, 140, .17); --pw-del: rgba(244, 96, 116, .17);
+  --pw-green: #4fe0a8; --pw-red: #ff8d9d; --pw-warn: #ffc861;
 }
 body.vs {
-  --pw-line: #e4e5ea; --pw-dim: #5a5e6b; --pw-accent: #2557c4; --pw-fill: #2f66d9; --pw-hover: #0000000a;
-  --pw-add: #e4f5e5; --pw-del: #fdebea; --pw-green: #1e7a2e; --pw-red: #b3261e; --pw-warn: #8a5d08;
+  --pw-base: #e6ecfa; --pw-sky-a: #8fb4ff; --pw-sky-b: #8ae6da; --pw-sky-c: #ffc2ae; --pw-sky-d: #c3c6ff; --pw-sky: 85%;
+  --pw-glass: rgba(255, 255, 255, .52); --pw-glass-strong: rgba(255, 255, 255, .82); --pw-pop: #ffffff;
+  --pw-line: rgba(42, 60, 120, .12); --pw-shine: rgba(255, 255, 255, .95); --pw-shadow: 0 20px 44px -22px rgba(40, 56, 110, .4);
+  --pw-dim: #52608a; --pw-accent: #1d4fd0; --pw-fill: #16213f; --pw-on-fill: #ffffff;
+  --pw-hover: rgba(25, 45, 100, .06); --pw-pick: rgba(37, 99, 235, .12);
+  --pw-add: rgba(16, 160, 105, .15); --pw-del: rgba(220, 50, 80, .13);
+  --pw-green: #08764f; --pw-red: #b8233e; --pw-warn: #9a6100;
 }

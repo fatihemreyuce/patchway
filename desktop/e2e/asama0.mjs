@@ -78,7 +78,7 @@ try {
         await page.locator('#theia-left-side-panel #patchway-tasks').waitFor();
         await page.locator('#theia-right-side-panel .pw-agents').waitFor();
         await page.locator('#patchway-run').waitFor();
-        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-sideBar-background').trim().toLowerCase() === '#2b2d30', undefined, { timeout: 10000 });
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-foreground').trim().toLowerCase() === '#eef2ff', undefined, { timeout: 10000 });
         if (await page.locator('#theia-bottom-content-panel .xterm').first().isVisible()) {
             throw new Error('alt panel açık başladı');
         }
@@ -93,18 +93,133 @@ try {
         await page.locator('#theia-bottom-content-panel .xterm').first().waitFor();
     });
 
+    await step('dock panelleri açıp kapatır; başlıkta proje ve arama vardır', async () => {
+        const header = page.locator('#patchway-header');
+        await header.getByText('örnek proje çğş').waitFor();
+        await header.getByRole('button', { name: 'Menü' }).click();
+        await page.locator('.lm-Menu .lm-Menu-itemLabel', { hasText: 'File' }).first().waitFor();
+        await page.waitForTimeout(300);
+        const menuTop = (await page.locator('body > .lm-Menu').boundingBox()).y;
+        const buttonBox = await header.locator('.pw-menu').boundingBox();
+        const gap = menuTop - buttonBox.y - buttonBox.height;
+        if (gap < 0 || gap > 12) {
+            throw new Error(`menü düğmeden ${Math.round(gap)}px uzakta`);
+        }
+        // Panellerin üstünde başlıktan sonra boş şerit kalmamalı.
+        const headerBottom = (await page.locator('#theia-top-panel').boundingBox()).height;
+        for (const selector of ['.pw-agents', '#explorer-view-container']) {
+            const space = (await page.locator(selector).boundingBox()).y - headerBottom;
+            if (space > 14) {
+                throw new Error(`${selector} üstünde ${Math.round(space)}px boşluk`);
+            }
+        }
+        await page.keyboard.press('Escape');
+        for (const part of ['.theia-app-sidebar-container', '#theia-statusBar']) {
+            if (await page.locator(part).first().isVisible()) {
+                throw new Error(`${part} görünüyor`);
+            }
+        }
+        const dock = page.locator('#patchway-run');
+        const button = name => dock.locator(`button[title^="${name} ("]`);
+        for (const [name, selector] of [['Ajan', '.pw-agents'], ['Dosyalar', '#files']]) {
+            await button(name).click();
+            await page.locator(selector).waitFor({ state: 'hidden' });
+            await button(name).click();
+            await page.locator(selector).waitFor();
+        }
+        await button('Değişiklikler').click();
+        await page.locator('#patchway-tasks').waitFor({ state: 'hidden' });
+        await button('Değişiklikler').click();
+        await page.locator('#patchway-tasks').waitFor();
+        await button('Terminal').click();
+        await page.locator('#theia-bottom-content-panel .xterm').first().waitFor({ state: 'hidden' });
+        await button('Terminal').click();
+        await page.locator('#theia-bottom-content-panel .xterm').first().waitFor();
+        await page.waitForTimeout(600);
+        // Ayraç sonuna kadar çekilse de yan paneller ezilmez; sonra eski yerine döner.
+        for (const [side, edge, minimum] of [['left', 0, 240], ['right', 1280, 300]]) {
+            const content = page.locator(`#theia-${side}-content-panel`);
+            const before = await content.boundingBox();
+            const inner = side === 'left' ? before.x + before.width + 1 : before.x - 1;
+            const y = before.y + before.height / 2;
+            await page.mouse.move(inner, y);
+            await page.mouse.down();
+            await page.mouse.move(edge === 0 ? 40 : 1240, y, { steps: 8 });
+            await page.mouse.up();
+            await page.waitForTimeout(500);
+            const narrow = await content.boundingBox();
+            if (narrow.width < minimum) {
+                throw new Error(`${side} panel ${Math.round(narrow.width)}px'e kadar ezildi`);
+            }
+            await page.mouse.move(side === 'left' ? narrow.x + narrow.width + 1 : narrow.x - 1, y);
+            await page.mouse.down();
+            await page.mouse.move(inner, y, { steps: 8 });
+            await page.mouse.up();
+            await page.waitForTimeout(500);
+        }
+        // Editör saydam olmalı; siyah veya düz zemin cam paneli örter.
+        await page.locator('#files .theia-TreeNode', { hasText: 'merhaba.ts' }).first().dblclick();
+        await page.locator('#theia-main-content-panel .monaco-editor-background').first().waitFor();
+        const background = await page.locator('#theia-main-content-panel .monaco-editor-background').first()
+            .evaluate(element => getComputedStyle(element).backgroundColor);
+        if (background !== 'rgba(0, 0, 0, 0)') {
+            throw new Error(`editör zemini saydam değil: ${background}`);
+        }
+        await page.screenshot({ path: join(shots, 'desktop-cam.png') });
+    });
+
+    await step('klavye kısayolları panelleri açıp kapatır ve listelenir', async () => {
+        for (const [keys, selector] of [['Control+Shift+A', '.pw-agents'], ['Control+Shift+E', '#files'], ['Control+Shift+G', '#patchway-tasks']]) {
+            await page.keyboard.press(keys);
+            await page.locator(selector).waitFor({ state: 'hidden' });
+            await page.keyboard.press(keys);
+            await page.locator(selector).waitFor();
+        }
+        await page.keyboard.press('Alt+Shift+N');
+        await page.waitForFunction(() => document.activeElement?.classList.contains('pw-agent-search'));
+        const theme = page.locator('#patchway-run .pw-theme');
+        await page.keyboard.press('Alt+Shift+K');
+        await theme.locator('button[title="Açık tema"][aria-pressed="true"]').waitFor();
+        await page.keyboard.press('Alt+Shift+K');
+        await theme.locator('button[title="Koyu tema"][aria-pressed="true"]').waitFor();
+        await page.keyboard.press('Alt+Shift+Y');
+        const dialog = page.locator('.pw-shortcuts .dialogBlock');
+        await dialog.getByText('İmleçteki değişikliği tut').waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-kisayollar.png') });
+        await confirm('Kapat');
+        await dialog.waitFor({ state: 'detached' });
+    });
+
     await step('açık ve koyu tema arasında geçilir', async () => {
         const theme = page.locator('#patchway-run .pw-theme');
         const pressed = name => theme.locator(`button[title="${name} tema"][aria-pressed="true"]`).waitFor();
         await pressed('Koyu');
         await theme.getByRole('button', { name: 'Açık' }).click();
         await pressed('Açık');
-        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-sideBar-background').trim().toLowerCase() === '#f7f8fa', undefined, { timeout: 10000 });
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-foreground').trim().toLowerCase() === '#131a33', undefined, { timeout: 10000 });
         await page.waitForTimeout(800);
         await page.screenshot({ path: join(shots, 'desktop-acik.png') });
         await theme.getByRole('button', { name: 'Koyu' }).click();
         await pressed('Koyu');
-        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-sideBar-background').trim().toLowerCase() === '#2b2d30', undefined, { timeout: 10000 });
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-foreground').trim().toLowerCase() === '#eef2ff', undefined, { timeout: 10000 });
+    });
+
+    await step('yalnızca Patchway temaları vardır; başka seçim geri çevrilir', async () => {
+        await page.keyboard.press('F1');
+        const input = page.locator('.quick-input-widget input');
+        await input.fill('>Color Theme');
+        await page.waitForTimeout(800);
+        if (await page.locator('.quick-input-widget .monaco-list-row', { hasText: /Color Theme|File Icon Theme/ }).count()) {
+            throw new Error('tema seçici duruyor');
+        }
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Control+k');
+        await page.keyboard.press('Control+t');
+        await page.waitForTimeout(800);
+        if (await page.locator('.quick-input-widget:visible .monaco-list-row').count()) {
+            throw new Error('kısayol tema listesi açıyor');
+        }
+        await page.keyboard.press('Escape');
     });
 
     await step('profilde kalan eski tema kaydı yeni renkleri ezmez', async () => {
@@ -116,7 +231,7 @@ try {
                 const store = open.result.transaction('themes', 'readwrite').objectStore('themes');
                 const read = store.get('patchway');
                 read.onsuccess = () => {
-                    read.result.data.colors['sideBar.background'] = '#1c1a24';
+                    read.result.data.colors.foreground = '#ff0000';
                     store.put(read.result).onsuccess = () => done();
                 };
             };
@@ -124,8 +239,8 @@ try {
         await page.reload();
         await ready(page);
         await page.waitForTimeout(4000);
-        const colour = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-sideBar-background').trim().toLowerCase());
-        if (colour !== '#2b2d30') {
+        const colour = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-foreground').trim().toLowerCase());
+        if (colour !== '#eef2ff') {
             throw new Error(`eski renk geldi: ${colour}`);
         }
         await page.screenshot({ path: join(shots, 'desktop-eski-profil.png') });
@@ -162,11 +277,10 @@ try {
         const chooser = agents.locator('.pw-agent-chooser');
         // Listedeki ajanlar bu bilgisayarda kurulu olanlara bağlıdır; hiçbiri çalıştırılmaz.
         await chooser.locator('.pw-agent-results[aria-busy="false"]').waitFor();
-        await chooser.getByRole('button', { name: 'Özel komut ekle' }).click();
-        await page.locator('.dialogBlock input').fill('echo ozel > ozel.txt');
-        await confirm('Ekle');
-        await page.screenshot({ path: join(shots, 'desktop-ajanlar.png') });
-        await chooser.getByRole('button', { name: 'echo ozel > ozel.txt başlat' }).click();
+        // Listede olmayan komut arama kutusundan çalıştırılıp kaydedilir.
+        const custom = chooser.getByRole('textbox', { name: 'Ajan ara veya komut yaz' });
+        await custom.fill('echo ozel > ozel.txt');
+        await custom.press('Enter');
         await until(written('ozel.txt'), 'özel komut çalışmadı');
         await agents.getByRole('button', { name: 'echo terminalini kapat' }).click();
         await agents.getByRole('button', { name: 'Yeni ajan veya terminal' }).waitFor({ state: 'hidden' });
@@ -311,7 +425,8 @@ try {
     await page.screenshot({ path: join(shots, 'desktop-baglanmadan.png') });
 
     await step('yeni terminal de PowerShell açar', async () => {
-        await page.locator('.lm-MenuBar-itemLabel', { hasText: /^Terminal$/ }).click();
+        await page.locator('#patchway-header').getByRole('button', { name: 'Menü' }).click();
+        await page.locator('.lm-Menu-itemLabel', { hasText: /^Terminal$/ }).hover();
         await page.locator('.lm-Menu-itemLabel', { hasText: /^New Terminal$/ }).click();
         await page.waitForTimeout(3000);
         const tabs = page.locator('#theia-bottom-content-panel .lm-TabBar-tab');
@@ -327,7 +442,8 @@ try {
         writeFileSync(file('tanim.ts'), 'export function topla(a: number, b: number): number {\r\n  return a + b;\r\n}\r\n');
         writeFileSync(file('kullanim.ts'), "import { topla } from './tanim';\r\n\r\nexport const yanlis: string = topla(1, 2);\r\n");
         await page.locator('#files .theia-TreeNode', { hasText: 'kullanim.ts' }).first().dblclick();
-        await page.locator('#theia-statusBar', { hasText: 'TypeScript' }).waitFor({ timeout: 90000 });
+        // Durum çubuğu gizlidir; dil adı sayfada yine yazar.
+        await page.locator('#theia-statusBar', { hasText: 'TypeScript' }).waitFor({ state: 'attached', timeout: 90000 });
         const editor = page.locator('.monaco-editor:visible').filter({ hasText: 'yanlis' }).first();
         // Tür hatası dil sunucusundan gelir.
         await editor.locator('.squiggly-error').first().waitFor({ timeout: 90000 });
@@ -562,19 +678,55 @@ try {
 
     await step('editörde kodun üstünden bölüm geri alınır ve tutulur', async () => {
         writeFileSync(file('satirici.txt'), numbered({}));
-        task('satır içi görevi', () => writeFileSync(file('satirici.txt'), numbered({ 2: 'ajan iki', 15: 'ajan on beş' })));
+        task('satır içi görevi', () => writeFileSync(file('satirici.txt'), numbered({ 2: 'ajan iki', 8: 'ajan sekiz' })));
         await panel.locator('.pw-task', { hasText: 'satır içi görevi' }).getByText('Değişen dosyalar (1)').waitFor();
         await page.locator('#files .theia-TreeNode', { hasText: 'satirici.txt' }).first().dblclick();
         const bars = page.locator('.monaco-editor:visible .pw-inline');
         await bars.nth(1).waitFor();
         await bars.filter({ hasText: 'satır 2' }).locator('pre', { hasText: 'satır 2' }).waitFor();
         await page.screenshot({ path: join(shots, 'desktop-satirici.png') });
-        await bars.filter({ hasText: 'satır 2' }).locator('button', { hasText: 'Geri al' }).click();
-        await until(() => raw('satirici.txt') === numbered({ 15: 'ajan on beş' }), 'bölüm geri alınmadı');
+        // F7 değişiklikler arasında gezer, Alt+G imleçtekini geri alır.
+        await page.locator('.monaco-editor:visible .view-line', { hasText: 'satır 1' }).first().click();
+        await page.keyboard.press('F7');
+        await page.keyboard.press('Alt+g');
+        await until(() => raw('satirici.txt') === numbered({ 8: 'ajan sekiz' }), 'bölüm geri alınmadı');
         await page.waitForFunction(() => [...document.querySelectorAll('.pw-inline')].filter(e => e.offsetParent).length === 1);
-        await bars.locator('button', { hasText: 'Tut' }).click();
+        await page.keyboard.press('F7');
+        await page.keyboard.press('Alt+t');
         await page.waitForFunction(() => [...document.querySelectorAll('.pw-inline')].filter(e => e.offsetParent).length === 0);
         await panel.locator('.pw-task', { hasText: 'satır içi görevi' }).locator('.pw-meta', { hasText: 'Tutuldu' }).waitFor();
+    });
+
+    await step('değişikliğe yazılan not dosya ve satırıyla ajana gider', async () => {
+        writeFileSync(file('notlu.py'), numbered({}));
+        task('not görevi', () => writeFileSync(file('notlu.py'), numbered({ 3: 'ajan üç' })));
+        await panel.locator('.pw-task', { hasText: 'not görevi' }).getByText('Değişen dosyalar (1)').waitFor();
+        await page.locator('#files .theia-TreeNode', { hasText: 'notlu.py' }).first().locator('.pw-icon-python').waitFor();
+        for (const name of ['ana.c', 'sayfa.html', 'OKU.md', 'betik.ps1', 'lib.rs', 'Ana.java', 'ana.go', 'a.cpp', 'b.css', 'Dockerfile']) {
+            writeFileSync(file(name), 'x\n');
+        }
+        await page.locator('#files .theia-TreeNode', { hasText: 'ana.c' }).first().locator('.pw-icon-c').waitFor();
+        await page.waitForTimeout(1500);
+        await page.screenshot({ path: join(shots, 'desktop-logolar.png') });
+        const agents = page.locator('.pw-agents');
+        await agents.locator('.pw-agent-results .pw-agent-row[title="Boş PowerShell"]').click();
+        await agents.locator('.xterm').waitFor();
+        await page.waitForTimeout(3000);
+        await agents.locator('.xterm').click();
+        await page.keyboard.type("Set-Content -Path not.txt -Encoding utf8 -Value '");
+        await page.locator('#files .theia-TreeNode', { hasText: 'notlu.py' }).first().dblclick();
+        const bar = page.locator('.monaco-editor:visible .pw-inline').filter({ hasText: 'satır 3' });
+        await bar.locator('button', { hasText: 'Not yaz' }).click();
+        await page.locator('.dialogBlock input').fill('bunu geri çevirme');
+        await page.screenshot({ path: join(shots, 'desktop-not.png') });
+        await confirm('Terminale yaz');
+        await page.waitForTimeout(1000);
+        await enter(page, "'");
+        await until(written('not.txt'), 'not gönderilmedi');
+        if (!text('not.txt').endsWith('@notlu.py (satır 3) bunu geri çevirme')) {
+            throw new Error(`not: ${text('not.txt')}`);
+        }
+        await agents.getByRole('button', { name: 'PowerShell terminalini kapat' }).click();
     });
 
     await step('kaydedilmemiş editör içeriği ezilmez', async () => {

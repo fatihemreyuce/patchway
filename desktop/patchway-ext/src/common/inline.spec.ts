@@ -1,7 +1,7 @@
 import * as assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { compose, hunksBetween } from './hunks.js';
-import { locateHunks } from './inline.js';
+import { locateHunks, nearest, neighbour } from './inline.js';
 
 const text = (...lines: string[]) => lines.map(line => line + '\n').join('');
 const numbered = (changes: Record<number, string[]> = {}) =>
@@ -11,6 +11,20 @@ const after = numbered({ 2: ['iki', 'iki buçuk'], 10: [], 18: ['on sekiz'] });
 const hunks = hunksBetween(before, after);
 const lines = (current: string, reverted: number[] = [], wanted = [0, 1, 2]) =>
     locateHunks(current, after, hunks, new Set(reverted), wanted).map(found => [found.index, found.line]);
+
+describe('imlece göre değişiklik', () => {
+    const found = [{ index: 0, line: 2 }, { index: 1, line: 11 }, { index: 2, line: 18 }];
+    it('en yakın olanı seçer', () => {
+        assert.equal(nearest(found, 9)?.index, 1);
+        assert.equal(nearest([], 9), undefined);
+    });
+    it('sonrakine ve öncekine gider, uçlarda döner', () => {
+        assert.equal(neighbour(found, 2, 1)?.index, 1);
+        assert.equal(neighbour(found, 18, 1)?.index, 0);
+        assert.equal(neighbour(found, 11, -1)?.index, 0);
+        assert.equal(neighbour(found, 1, -1)?.index, 2);
+    });
+});
 
 describe('locateHunks', () => {
     it('görevin bıraktığı dosyada bölümlerin satırlarını verir', () => {

@@ -4,9 +4,11 @@ import { EditorManager, EditorWidget } from '@theia/editor/lib/browser';
 import { MonacoEditor } from '@theia/monaco/lib/browser/monaco-editor';
 import { Task } from '../common/events.js';
 import { Hunk } from '../common/hunks.js';
-import { locateHunks } from '../common/inline.js';
+import { labelFor } from '../common/shortcuts.js';
+import { Located, locateHunks, nearest, neighbour } from '../common/inline.js';
 import { ReviewActions } from './review-actions.js';
 import { ReviewedFile, ReviewService } from './review-service.js';
+import { SendToAgent } from './send-to-agent.js';
 import { TasksService } from './tasks-service.js';
 
 const LINE = 19;
@@ -20,10 +22,53 @@ export class InlineReview implements FrontendApplicationContribution {
     @inject(TasksService) protected readonly tasks: TasksService;
     @inject(ReviewService) protected readonly review: ReviewService;
     @inject(ReviewActions) protected readonly actions: ReviewActions;
+    @inject(SendToAgent) protected readonly agent: SendToAgent;
 
     /** Her editöre eklenen bölgeleri kaldıran işlev. */
     protected readonly shown = new Map<EditorWidget, () => void>();
     protected readonly versions = new WeakMap<EditorWidget, number>();
+    /** Her editörde şu an gösterilen değişiklikler. */
+    protected readonly places = new WeakMap<EditorWidget, { task: Task; file: ReviewedFile; hunks: Hunk[]; located: Located[] }>();
+
+    /** Odaktaki editörün değişiklikleri ve imlecin satırı. */
+    protected cursor() {
+        const widget = this.editors.currentEditor;
+        const place = widget && this.places.get(widget);
+        const control = widget?.editor instanceof MonacoEditor ? widget.editor.getControl() : undefined;
+        return place && control ? { ...place, control, line: control.getPosition()?.lineNumber ?? 1 } : undefined;
+    }
+
+    /** İmleci sıradaki veya önceki değişikliğe götürür. */
+    step(direction: 1 | -1): void {
+        const at = this.cursor();
+        const target = at && neighbour(at.located, at.line, direction);
+        if (target) {
+            at.control.setPosition({ lineNumber: target.line, column: 1 });
+            at.control.revealLineInCenter(target.line);
+        }
+    }
+
+    /** İmleçteki değişikliği tutar veya geri alır. */
+    async decide(action: 'keep' | 'revert'): Promise<void> {
+        const at = this.cursor();
+        const target = at && nearest(at.located, at.line);
+        if (!target) {
+            return;
+        }
+        const root = this.tasks.root!;
+        await this.actions.act(() => action === 'keep'
+            ? this.review.keepHunk(root, at.task, at.file, target.index)
+            : this.review.revertHunk(root, at.task, at.file, target.index, this.actions.ask(at.file.path)));
+    }
+
+    async note(): Promise<void> {
+        const at = this.cursor();
+        const target = at && nearest(at.located, at.line);
+        if (target) {
+            const added = Math.max(at.hunks[target.index].added.length, 1);
+            await this.agent.note(at.file.path, { from: target.line, to: target.line + added - 1 });
+        }
+    }
 
     onStart(): void {
         this.editors.all.forEach(widget => this.watch(widget));
@@ -76,6 +121,7 @@ export class InlineReview implements FrontendApplicationContribution {
         }
         this.shown.get(widget)?.();
         this.shown.delete(widget);
+        this.places.delete(widget);
         if (!found || !texts) {
             return;
         }
@@ -85,6 +131,7 @@ export class InlineReview implements FrontendApplicationContribution {
         const waiting = texts.hunks.map((_, i) => i).filter(i => !decided[i]);
         const located = locateHunks(control.getValue(), texts.after, texts.hunks, reverted, waiting);
 
+        this.places.set(widget, { task: found.task, file: found.file, hunks: texts.hunks, located });
         const marks = control.createDecorationsCollection(located.flatMap(({ index, line }) => {
             const added = texts.hunks[index].added.length;
             return added ? [{
@@ -118,18 +165,23 @@ export class InlineReview implements FrontendApplicationContribution {
         const label = document.createElement('span');
         label.textContent = `Ajanın değişikliği · satır ${line}`;
         const root = this.tasks.root!;
-        const button = (text: string, run: () => Promise<unknown>) => {
+        const button = (text: string, click: () => void) => {
             const element = document.createElement('button');
             element.type = 'button';
             element.textContent = text;
+            const shortcut = { 'Not yaz': 'patchway.review.note', 'Geri al': 'patchway.review.revert', 'Tut': 'patchway.review.keep' } as const;
+            element.title = `${text} (${labelFor(shortcut[text as keyof typeof shortcut])})`;
             // Editör tıklamayı imleç taşımaya çevirmesin.
             element.addEventListener('mousedown', event => event.stopPropagation());
-            element.addEventListener('click', () => this.actions.act(run));
+            element.addEventListener('click', click);
             return element;
         };
+        const lines = { from: line, to: line + Math.max(hunk.added.length, 1) - 1 };
         bar.append(label,
-            button('Geri al', () => this.review.revertHunk(root, task, file, index, this.actions.ask(file.path))),
-            button('Tut', () => this.review.keepHunk(root, task, file, index)));
+            // Not yazmak karar vermez; diğer düğmeleri kilitlemez.
+            button('Not yaz', () => this.agent.note(file.path, lines)),
+            button('Geri al', () => this.actions.act(() => this.review.revertHunk(root, task, file, index, this.actions.ask(file.path)))),
+            button('Tut', () => this.actions.act(() => this.review.keepHunk(root, task, file, index))));
         const removed = document.createElement('pre');
         removed.style.lineHeight = `${LINE}px`;
         removed.textContent = hunk.removed.map(text => text.replace(/\r?\n$/, '')).join('\n');

@@ -1,7 +1,8 @@
-import { FrontendApplication, FrontendApplicationContribution, StorageService, ViewContainer, WidgetManager } from '@theia/core/lib/browser';
+import { BoxLayout, FrontendApplication, FrontendApplicationContribution, StorageService, ViewContainer, Widget, WidgetManager } from '@theia/core/lib/browser';
 import { StatusBar, StatusBarAlignment } from '@theia/core/lib/browser/status-bar/status-bar';
 import { ThemeService } from '@theia/core/lib/browser/theming';
 import { Command, CommandContribution, CommandRegistry } from '@theia/core/lib/common/command';
+import { MenuModelRegistry } from '@theia/core/lib/common/menu';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { PreferenceScope, PreferenceService } from '@theia/core/lib/common/preferences';
 import { inject, injectable } from '@theia/core/shared/inversify';
@@ -16,6 +17,7 @@ import { MANUAL_SESSION } from '../common/events.js';
 import { AgentPanel } from './agent-panel.js';
 import { POWERSHELL } from './powershell.js';
 import { ExplorerContribution } from './explorer/explorer-contribution.js';
+import { Header } from './header.js';
 import { RunBar, TOGGLE_THEME } from './run-bar.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
@@ -23,7 +25,7 @@ import { DARK_THEME, LIGHT_THEME } from './theme.js';
 import { WelcomeWidget } from './welcome-widget.js';
 
 /** Varsayılan yerleşim değiştiğinde artırılır; kayıtlı eski yerleşim bir kez yenilenir. */
-const LAYOUT = 2;
+const LAYOUT = 3;
 const SHOW_CHANGES: Command = { id: 'patchway.changes.show', category: 'Patchway', label: 'Değişiklikleri göster' };
 
 @injectable()
@@ -36,6 +38,8 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     @inject(ContributedTerminalProfileStore) protected readonly profileStore: TerminalProfileStore;
     @inject(PreferenceService) protected readonly preferences: PreferenceService;
     @inject(ThemeService) protected readonly themes: ThemeService;
+    @inject(MenuModelRegistry) protected readonly menus: MenuModelRegistry;
+    @inject(CommandRegistry) protected readonly commands: CommandRegistry;
     @inject(WidgetManager) protected readonly widgets: WidgetManager;
     @inject(StorageService) protected readonly storage: StorageService;
     @inject(StatusBar) protected readonly statusBar: StatusBar;
@@ -65,8 +69,19 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         await this.showIndentGuides();
         await this.styleTerminal();
 
-        const runBar = await this.widgets.getOrCreateWidget(RunBar.ID);
-        await app.shell.addWidget(runBar, { area: 'top', rank: 900 });
+        const header = await this.widgets.getOrCreateWidget(Header.ID);
+        await app.shell.addWidget(header, { area: 'top', rank: 900 });
+        // Yan simge çubuklarının yerini dock alır.
+        for (const side of [app.shell.leftPanelHandler, app.shell.rightPanelHandler]) {
+            const [sidebar, content] = side.container.widgets as Widget[];
+            sidebar.hide();
+            // Panel başlığı da gizlenir; yalnızca stille gizlenirse yeri boş kalır.
+            (content.layout as BoxLayout).widgets[0].hide();
+        }
+        const dock = await this.widgets.getOrCreateWidget(RunBar.ID);
+        if (!dock.isAttached) {
+            Widget.attach(dock, document.body);
+        }
 
         await this.workspace.ready;
         if (!this.workspace.opened) {
@@ -114,8 +129,8 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         await app.shell.revealWidget(AgentPanel.ID);
         // Dar pencerede editöre yer kalsın diye yan paneller de daralır.
         const share = (ratio: number, min: number, max: number) => Math.round(Math.min(max, Math.max(min, window.innerWidth * ratio)));
-        app.shell.resize(share(0.2, 220, 280), 'left');
-        app.shell.resize(share(0.32, 340, 600), 'right');
+        app.shell.resize(share(0.21, 240, 300), 'left');
+        app.shell.resize(share(0.31, 360, 600), 'right');
         await this.openPowerShell();
         await app.shell.collapsePanel('bottom');
     }
@@ -146,18 +161,35 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
 
     protected async toggleTheme(): Promise<void> {
         const next = this.themes.getCurrentTheme().type === 'light' ? DARK_THEME.id : LIGHT_THEME.id;
-        this.themes.setCurrentTheme(next, false);
-        await this.preferences.set('workbench.colorTheme', next, PreferenceScope.User);
+        await this.useTheme(next);
     }
 
-    /** Eklentiler yüklenirken varsayılan tema değişebildiği için seçim ayara yazılır. Kullanıcının seçimi korunur. */
+    /**
+     * Patchway'in görünümü yalnızca açık ve koyudur: tema ve simge teması seçicileri kaldırılır,
+     * başka bir tema seçilirse aynı parlaklıktaki Patchway temasına dönülür. Eklentiler yüklenirken
+     * varsayılan tema değişebildiği için seçim ayara yazılır.
+     */
     protected async applyTheme(): Promise<void> {
-        await this.preferences.ready;
-        const chosen = this.preferences.inspect('workbench.colorTheme');
-        if (!chosen?.globalValue && !chosen?.workspaceValue) {
-            this.themes.setCurrentTheme(DARK_THEME.id, false);
-            await this.preferences.set('workbench.colorTheme', DARK_THEME.id, PreferenceScope.User);
+        for (const command of ['workbench.action.selectTheme', 'workbench.action.selectIconTheme']) {
+            this.menus.unregisterMenuAction(command);
+            this.commands.unregisterCommand(command);
         }
+        await this.preferences.ready;
+        const chosen = this.preferences.inspect<string>('workbench.colorTheme');
+        const own = chosen?.workspaceValue ?? chosen?.globalValue;
+        if (own !== DARK_THEME.id && own !== LIGHT_THEME.id) {
+            await this.useTheme(DARK_THEME.id);
+        }
+        this.themes.onDidColorThemeChange(({ newTheme }) => {
+            if (newTheme.id !== DARK_THEME.id && newTheme.id !== LIGHT_THEME.id) {
+                this.useTheme(newTheme.type === 'light' || newTheme.type === 'hcLight' ? LIGHT_THEME.id : DARK_THEME.id);
+            }
+        });
+    }
+
+    protected async useTheme(id: string): Promise<void> {
+        this.themes.setCurrentTheme(id, false);
+        await this.preferences.set('workbench.colorTheme', id, PreferenceScope.User);
     }
 
     /** Kullanıcı kendi varsayılanını seçmediyse yeni terminaller PowerShell olur. */
@@ -182,9 +214,11 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         }
     }
 
-    /** Terminal yazısı ferah ve okunur başlar; kullanıcının ayarı korunur. */
+    /** Sade görünüm ve okunur terminal yazısıyla başlar; kullanıcının ayarı korunur. */
     protected async styleTerminal(): Promise<void> {
-        const defaults: [string, string | number][] = [
+        const defaults: [string, string | number | boolean][] = [
+            ['workbench.statusBar.visible', false],
+            ['editor.minimap.enabled', false],
             ['terminal.integrated.fontFamily', "'Cascadia Mono', 'JetBrains Mono', Consolas, monospace"],
             ['terminal.integrated.fontSize', 13],
             ['terminal.integrated.lineHeight', 1.2],

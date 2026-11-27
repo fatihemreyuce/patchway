@@ -1,0 +1,108 @@
+/* "Cam ve derinlik": renkli zemin üstünde yüzen cam paneller, üstte başlık, altta dock. */
+body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vw 52vw at 2% -8%, color-mix(in srgb, var(--pw-sky-a) var(--pw-sky), transparent), transparent 70%),
+    radial-gradient(46vw 38vw at 45% 112%, color-mix(in srgb, var(--pw-sky-b) calc(var(--pw-sky) * .7), transparent), transparent 70%),
+    radial-gradient(38vw 34vw at 102% -6%, color-mix(in srgb, var(--pw-sky-c) calc(var(--pw-sky) * .6), transparent), transparent 70%),
+    radial-gradient(52vw 44vw at 104% 106%, color-mix(in srgb, var(--pw-sky-d) var(--pw-sky), transparent), transparent 70%),
+    var(--pw-base);
+}
+body, #theia-app-shell, #theia-app-shell #theia-left-right-split-panel, #theia-app-shell #theia-bottom-split-panel { background: transparent !important; }
+
+/* Yan paneller: boşluk dış kutuda, cam içteki kutuda. Simge çubukları kapalıdır; yerini dock alır. */
+#theia-left-right-split-panel { box-sizing: border-box; padding-bottom: 72px; }
+#theia-left-content-panel { box-sizing: border-box; padding: 2px 7px 0 14px; }
+#theia-right-content-panel { box-sizing: border-box; padding: 2px 14px 0 7px; }
+#theia-left-content-panel.theia-mod-collapsed, #theia-right-content-panel.theia-mod-collapsed { padding-left: 7px; padding-right: 7px; }
+/* Ağaç ve değişiklikler panelin kenarına yapışmaz; değişiklikler okunabilecek yükseklikte kalır. */
+#explorer-view-container { box-sizing: border-box; min-width: 240px; padding: 10px 6px 8px; }
+#explorer-view-container .theia-view-container-part-header { box-sizing: content-box; padding: 2px 6px 6px; }
+#explorer-view-container .theia-view-container-part:has(.patchway-tasks) > .body { min-height: 200px; }
+.patchway-tasks .pw-empty, .patchway-tasks .pw-start { padding-left: 16px; padding-right: 16px; }
+.patchway-tasks > div:last-child { padding-bottom: 12px; }
+#theia-left-content-panel > .lm-BoxPanel:not(.theia-app-sidebar-container),
+#theia-right-content-panel > .lm-BoxPanel:not(.theia-app-sidebar-container),
+#theia-main-content-panel, #theia-bottom-content-panel {
+  overflow: hidden; border: 1px solid var(--pw-line); border-radius: 20px; background: var(--pw-glass);
+  box-shadow: var(--pw-shadow), inset 0 1px 0 var(--pw-shine); backdrop-filter: blur(30px) saturate(160%);
+}
+#theia-main-content-panel { box-sizing: border-box; margin-top: 0; padding-top: 6px; background: var(--pw-glass-strong); }
+#theia-bottom-content-panel { background: var(--pw-glass-strong); }
+#theia-bottom-split-panel > .lm-SplitPanel-handle { background: transparent; }
+#theia-bottom-split-panel { box-sizing: border-box; padding-top: 2px; }
+/* Yan panel başlıkları gereksizdir: proje adı üstte ve ağacın bölüm başlığında yazar. */
+
+/* Editör cam panelin üstünde saydamdır. Monaco'nun tema renkleri saydamlığı desteklemez. */
+#theia-main-content-panel :is(.monaco-editor, .monaco-editor-background, .monaco-editor .margin, .monaco-diff-editor) { background-color: transparent !important; }
+
+/* Bildirimler dock'un üstünde durur. */
+.theia-notifications-container { bottom: 90px !important; }
+
+/* Sekmeler hap biçiminde. */
+#theia-main-content-panel .lm-TabBar.theia-app-centers { border: 0; }
+#theia-main-content-panel .lm-TabBar::after, #theia-bottom-content-panel .lm-TabBar::after, #theia-main-content-panel .lm-TabBar-tab::after { display: none !important; }
+#theia-main-content-panel .lm-TabBar .lm-TabBar-tab, #theia-bottom-content-panel .lm-TabBar .lm-TabBar-tab { margin: 0 0 0 8px; border: 0; border-radius: 10px; box-shadow: none; }
+#theia-bottom-content-panel .lm-TabBar .lm-TabBar-tab.lm-mod-current { background: var(--pw-pick); }
+#files .theia-TreeNode { margin: 0 8px; border-radius: 9px; }
+
+/* Açılır pencereler okunur kalsın diye düz zeminlidir. */
+.dialogOverlay .dialogBlock { border: 1px solid var(--pw-line); border-radius: 16px; background: var(--pw-pop); box-shadow: var(--pw-shadow); }
+.dialogOverlay .dialogTitle { background: transparent; border-radius: 16px 16px 0 0; }
+.theia-notification-list-item, .quick-input-widget { border-radius: 14px !important; overflow: hidden; }
+.theia-button { border-radius: 9px; }
+
+/* Başlık: proje ve dal, ortada arama. Klasik menü satırının yerini tek düğme alır. */
+#theia-top-panel { position: relative; min-height: 52px; background: transparent; border: 0; }
+#theia-top-panel .lm-MenuBar, #theia-top-panel #theia-custom-title, #theia-top-panel > .theia-icon { display: none !important; }
+#theia-top-panel #window-controls { z-index: 3; }
+#patchway-header { position: absolute; inset: 0 150px 0 14px; z-index: 2; display: grid; grid-template-columns: 1fr minmax(240px, 440px) 1fr; align-items: center; gap: 16px; pointer-events: none; }
+#patchway-header button { pointer-events: auto; -webkit-app-region: no-drag; border: 0; background: none; color: var(--theia-foreground); font: inherit; cursor: pointer; }
+#patchway-header button:focus-visible, #patchway-run button:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 1px; }
+.pw-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#patchway-header .pw-menu { display: flex; align-items: center; justify-content: center; flex: none; width: 32px; height: 32px; border-radius: 11px; background: linear-gradient(140deg, #4f8cff, #12bfae); color: #fff; box-shadow: 0 6px 18px -6px #2f7dff; }
+.pw-brand div { display: grid; min-width: 0; line-height: 1.25; }
+.pw-brand b { overflow: hidden; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pw-brand small { display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--pw-dim); }
+.pw-brand small .codicon { font-size: 12px; }
+#patchway-header .pw-search { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px; border: 1px solid var(--pw-line); border-radius: 99px; background: var(--pw-glass); box-shadow: inset 0 1px 0 var(--pw-shine); color: var(--pw-dim); }
+#patchway-header .pw-search kbd { margin-left: auto; padding: 1px 7px; border-radius: 6px; background: var(--pw-hover); font: 11px var(--theia-ui-font-family); }
+body.pw-welcoming #patchway-header .pw-brand div, body.pw-welcoming #patchway-header .pw-search { visibility: hidden; }
+
+/* Dock. */
+#patchway-run { position: fixed; left: 50%; bottom: 12px; z-index: 600; display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 28px); padding: 7px; border: 1px solid var(--pw-line); border-radius: 22px; background: var(--pw-glass); box-shadow: var(--pw-shadow), inset 0 1px 0 var(--pw-shine); backdrop-filter: blur(30px) saturate(170%); transform: translateX(-50%); white-space: nowrap; font-size: 12.5px; }
+#patchway-run button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; height: 40px; padding: 0 12px; border: 0; border-radius: 15px; background: none; color: var(--pw-dim); font: inherit; cursor: pointer; }
+#patchway-run button:hover { background: var(--pw-hover); color: var(--theia-foreground); }
+#patchway-run button[aria-pressed='true'] { background: var(--pw-pick); color: var(--theia-foreground); box-shadow: inset 0 0 0 1px var(--pw-line); }
+#patchway-run button > .codicon { font-size: 18px; transition: transform .18s; }
+#patchway-run button:hover > .codicon { transform: translateY(-2px); }
+.pw-badge { display: grid; place-items: center; min-width: 18px; height: 18px; box-sizing: border-box; padding: 0 5px; border-radius: 99px; background: var(--pw-warn); color: var(--pw-base); font-size: 11px; font-weight: 700; }
+.pw-sep { width: 1px; height: 24px; margin: 0 5px; background: var(--pw-line); }
+#patchway-run .pw-command { display: block; max-width: 210px; overflow: hidden; text-overflow: ellipsis; color: var(--theia-foreground); }
+#patchway-run .pw-go .codicon { color: var(--pw-green); }
+#patchway-run .pw-running { color: var(--pw-dim); }
+#patchway-run .pw-result span, #patchway-run .pw-result time, #patchway-run div.pw-result { display: none; }
+#patchway-run details.pw-result { position: relative; }
+#patchway-run .pw-result summary { padding: 0 4px; }
+#patchway-run .pw-result small { flex: none; max-width: 160px; }
+#patchway-run .pw-result pre { position: absolute; bottom: 44px; right: -120px; width: 520px; max-height: 360px; border: 1px solid var(--pw-line); border-radius: 12px; background: var(--pw-pop); box-shadow: var(--pw-shadow); white-space: pre-wrap; }
+#patchway-run .pw-theme { display: flex; gap: 2px; padding: 3px; border-radius: 16px; background: var(--pw-hover); }
+#patchway-run .pw-theme button { height: 34px; min-width: 0; gap: 6px; padding: 0 10px; border-radius: 13px; font-size: 12px; }
+.pw-theme svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Dar pencerede dock yazıları gizlenir; adlar düğmenin üstüne gelince görünür. */
+@media (max-width: 1180px) { #patchway-run .pw-label { display: none; } }
+body.pw-welcoming #patchway-run > :not(.pw-theme) { display: none; }
+body.pw-welcoming #patchway-run { padding: 3px; }
+@media (prefers-reduced-motion: reduce) { #patchway-run button > .codicon { transition: none; } #patchway-run button:hover > .codicon { transform: none; } }
+
+/* Açılış ekranı doğrudan renkli zeminin üstünde durur. */
+body.pw-welcoming #theia-main-content-panel .lm-Widget { border-color: transparent !important; background: transparent !important; }
+
+/* Klavye kısayolları penceresi. */
+.pw-shortcuts .dialogBlock { width: 460px; max-height: 82vh; }
+.pw-shortcuts .dialogContent { display: block; overflow: auto; }
+.pw-shortcuts h4 { margin: 14px 0 4px; font-size: 12px; font-weight: 600; color: var(--pw-dim); }
+.pw-shortcuts h4:first-child { margin-top: 0; }
+.pw-shortcuts dl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 16px; margin: 0; }
+.pw-shortcuts dd { margin: 0; text-align: right; }
+.pw-shortcuts kbd { padding: 2px 7px; border: 1px solid var(--pw-line); border-radius: 6px; background: var(--pw-hover); font: 11.5px var(--theia-code-font-family); }

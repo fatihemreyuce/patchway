@@ -54,11 +54,32 @@ flowchart LR
 
 | Bölge | İçerik |
 |---|---|
-| **Sol** | Proje ağacı; altında **Değişiklikler**: ajanın değiştirdiği dosyalar, Tut / Geri al ve testin önce / sonra sonucu |
-| **Orta** | Editör; karar bekleyen her bölümün üstünde eski satırlar ve **Geri al / Tut** |
-| **Sağ** | Tam boy **ajan terminali**: arama kutusu, kurulu ajanlar ve kendi komutların; katlı **Diğer ajanlar** altında Kimi, Grok, OpenCode, Hermes, Cursor, Qwen, Cline ve daha fazlası (kurulum komutunu terminale yazar) |
-| **Üst** | Test komutu, son sonuç, çalıştır düğmesi ve **Açık / Koyu** tema anahtarı |
-| **Alt** | PowerShell ve sorunlar; kapalı başlar (`Ctrl+J`) |
+| **Sol** | Dosya ağacı; altında **Değişiklikler**: ajanın değiştirdiği dosyalar, Tut / Geri al ve testin önce / sonra sonucu |
+| **Orta** | Editör ve altında PowerShell; karar bekleyen her bölümün üstünde eski satırlar ve **Not yaz / Geri al / Tut** |
+| **Sağ** | Tam boy **ajan terminali**: arama kutusu (listede olmayan komutu da çalıştırıp kaydeder), kurulu ajanlar ve kendi komutların; katlı **Diğer ajanlar** (kurulum komutunu terminale yazar) |
+| **Üst** | Menü, proje adı ve Git dalı, dosya araması |
+| **Alt dock** | Panelleri aç / kapat, test komutu ve sonucu, **Açık / Koyu** tema anahtarı, ayarlar |
+
+### Klavye kısayolları
+
+`Alt+Shift+Y` uygulamada listeyi açar.
+
+| Kısayol | İşlem |
+|---|---|
+| `F7` / `Shift+F7` | Sonraki / önceki değişiklik |
+| `Alt+T` / `Alt+G` / `Alt+N` | İmleçteki değişikliği tut / geri al / not yaz |
+| `Alt+A` | Seçili satırları ajana gönder |
+| `Alt+Shift+N` | Yeni ajan veya terminal |
+| `Alt+Shift+J` / `L` | Önceki / sonraki ajan sekmesi |
+| `Alt+Shift+B` | Görevi başlat veya bitir |
+| `Ctrl+Shift+E` / `G` / `A` | Dosyalar / Değişiklikler / Ajan paneli |
+| `Ctrl+J` | Terminal |
+| `Alt+Shift+T` | Testi çalıştır |
+| `Alt+Shift+K` | Açık / koyu tema |
+
+Tek `Alt` harfli kısayollar yalnızca editörde çalışır; terminaldeki ajanın tuşlarına karışmaz.
+
+Paneller renkli bir zemin üstünde yüzen yarı saydam yüzeylerdir. Durum çubuğu ve yan simge çubukları yoktur.
 
 Açık klasör yokken yalnızca **başlangıç ekranı** görünür: klasör aç, yeni proje oluştur veya son projelerden birine dön.
 
@@ -80,6 +101,8 @@ Depoda iki ayrı uygulama vardır:
 - Sağda ajan terminali olan varsayılan yerleşim; koyu ve açık Patchway teması
 - Onayınla projeye Claude Code bağlantısı kurma
 - Ajan bitince bildirim ve durum çubuğunda karar bekleyen dosya sayısı
+- Ajanın bir değişikliğine **Not yaz**: not, dosya ve satırıyla ajanın terminaline yazılır
+- Dosya ağacında C, C++, C#, Python, Java, Go, Rust ve diğer diller için simgeler
 - Sade terminal; editörde `Alt+A` veya sağ tık **Ajana gönder** ile dosya ve satır başvurusu; sekmede çalışıyor / durdu noktası (terminal çıktısından tahmin)
 - Hook’u olmayan ajanlarda **Görevi başlat / Görevi bitir** ile aynı inceleme; görev sırasında senin yaptığın değişiklikler de listeye girer
 - VS Code'un yerleşik dil eklentileriyle kod renklendirme; TypeScript/JavaScript için hata gösterme, tamamlama ve tanıma gitme

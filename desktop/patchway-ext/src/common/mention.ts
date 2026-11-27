@@ -3,10 +3,12 @@ export interface Lines { from: number; to: number }
 /**
  * Ajanın terminaline yazılacak dosya başvurusu. Sonunda Enter yoktur; göndermek kullanıcıya kalır.
  * @param path proje köküne göre yol
+ * @param note ajana yazılacak not; satır sonları boşluk olur
  */
-export function mention(path: string, lines?: Lines): string {
+export function mention(path: string, lines?: Lines, note = ''): string {
     const clean = path.replace(/[\u0000-\u001f\u007f]/g, '');
+    const words = note.replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim();
     const file = /\s/.test(clean) ? `@"${clean}"` : `@${clean}`;
     const range = lines ? ` (satır ${lines.from}${lines.to > lines.from ? `-${lines.to}` : ''})` : '';
-    return `${file}${range} `;
+    return `${file}${range} ${words ? `${words} ` : ''}`;
 }

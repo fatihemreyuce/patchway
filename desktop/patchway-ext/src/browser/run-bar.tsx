@@ -1,15 +1,21 @@
+import { ApplicationShell, ViewContainer, WidgetManager } from '@theia/core/lib/browser';
 import { ThemeService } from '@theia/core/lib/browser/theming';
 import { ReactWidget } from '@theia/core/lib/browser/widgets/react-widget';
 import { CommandService } from '@theia/core/lib/common/command';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import * as React from '@theia/core/shared/react';
+import { EXPLORER_VIEW_CONTAINER_ID } from '@theia/navigator/lib/browser/navigator-widget-factory';
+import { AgentPanel } from './agent-panel.js';
+import { labelFor } from '../common/shortcuts.js';
+import { TasksService } from './tasks-service.js';
+import { TasksWidget } from './tasks-widget.js';
 import { TestService } from './test-service.js';
 import { TestResult } from './test-view.js';
 
-export const TOGGLE_THEME = { id: 'patchway.theme.toggle', category: 'Patchway', label: 'Koyu / açık temayı değiştir' };
+export const TOGGLE_THEME = { id: 'patchway.theme.toggle', category: 'Patchway', label: 'Açık ve koyu temayı değiştir' };
 
-/** Başlık çubuğundaki çalıştırma alanı: test komutu, son sonuç ve tema düğmesi. */
+/** Alttaki dock: paneller, test komutu ve son sonuç, tema ve ayarlar. */
 @injectable()
 export class RunBar extends ReactWidget {
 
@@ -19,6 +25,9 @@ export class RunBar extends ReactWidget {
     @inject(MessageService) protected readonly messages: MessageService;
     @inject(CommandService) protected readonly commands: CommandService;
     @inject(ThemeService) protected readonly themes: ThemeService;
+    @inject(ApplicationShell) protected readonly shell: ApplicationShell;
+    @inject(WidgetManager) protected readonly widgets: WidgetManager;
+    @inject(TasksService) protected readonly tasks: TasksService;
 
     @postConstruct()
     protected init(): void {
@@ -26,7 +35,68 @@ export class RunBar extends ReactWidget {
         this.addClass('pw-runbar');
         this.toDispose.push(this.tests.onDidChange(() => this.update()));
         this.toDispose.push(this.themes.onDidColorThemeChange(() => this.update()));
+        this.toDispose.push(this.tasks.onDidChange(() => this.update()));
+        this.toDispose.push(this.shell.onDidChangeActiveWidget(() => this.update()));
+        // Paneller kısayolla da açılıp kapanır; basılı görünüm bunu izler.
+        const timer = window.setInterval(() => this.refreshPanels(), 600);
+        this.toDispose.push({ dispose: () => window.clearInterval(timer) });
         this.update();
+    }
+
+    protected shown = '';
+
+    protected panels(): { files: boolean; changes: boolean; agent: boolean; terminal: boolean } {
+        const left = this.shell.isExpanded('left');
+        const explorer = left && this.shell.leftPanelHandler.tabBar.currentTitle?.owner.id === EXPLORER_VIEW_CONTAINER_ID;
+        return {
+            files: explorer, changes: explorer && !this.changesPart()?.collapsed,
+            agent: this.shell.isExpanded('right'), terminal: this.shell.isExpanded('bottom'),
+        };
+    }
+
+    protected changesPart() {
+        return this.widgets.tryGetWidget<ViewContainer>(EXPLORER_VIEW_CONTAINER_ID)
+            ?.getParts().find(part => part.wrapped.id === TasksWidget.ID);
+    }
+
+    protected refreshPanels(): void {
+        const now = JSON.stringify(this.panels());
+        if (now !== this.shown) {
+            this.shown = now;
+            this.update();
+        }
+    }
+
+    /** Dosyalar ve ajan paneli açılıp kapanır; değişiklikler ağacın altında katlanıp açılır. */
+    async toggle(panel: 'files' | 'changes' | 'agent' | 'terminal'): Promise<void> {
+        const open = this.panels()[panel];
+        if (panel === 'agent' || panel === 'terminal') {
+            const area = panel === 'agent' ? 'right' : 'bottom';
+            if (open) {
+                await this.shell.collapsePanel(area);
+            } else if (panel === 'agent') {
+                await this.shell.revealWidget(AgentPanel.ID);
+            } else {
+                this.shell.expandPanel(area);
+            }
+        } else if (panel === 'files' && open) {
+            await this.shell.collapsePanel('left');
+        } else {
+            await this.shell.revealWidget(EXPLORER_VIEW_CONTAINER_ID);
+            const part = this.changesPart();
+            if (panel === 'changes' && part) {
+                part.collapsed = open;
+            }
+        }
+        this.refreshPanels();
+    }
+
+    protected renderPanel(panel: 'files' | 'changes' | 'agent' | 'terminal', icon: string, label: string, badge = 0): React.ReactNode {
+        return <button title={`${label} (${labelFor(`patchway.panel.${panel}`)})`} aria-pressed={this.panels()[panel]} onClick={() => this.act(() => this.toggle(panel))}>
+            <span className={`codicon codicon-${icon}`} aria-hidden="true" />
+            <span className="pw-label">{label}</span>
+            {badge > 0 && <span className="pw-badge" aria-label={`${badge} dosya karar bekliyor`}>{badge}</span>}
+        </button>;
     }
 
     protected act = async (run: () => Promise<unknown>): Promise<void> => {
@@ -55,7 +125,15 @@ export class RunBar extends ReactWidget {
 
     protected render(): React.ReactNode {
         const { command, running, runs, ready } = this.tests;
+        const state = this.tasks.state;
+        const waiting = state.kind === 'connected'
+            ? Object.values(state.reviews).flatMap(review => review.files.filter(file => !file.decision)).length : 0;
         return <React.Fragment>
+            {this.renderPanel('files', 'files', 'Dosyalar')}
+            {this.renderPanel('changes', 'diff', 'Değişiklikler', waiting)}
+            {this.renderPanel('agent', 'sparkle', 'Ajan')}
+            {this.renderPanel('terminal', 'terminal', 'Terminal')}
+            <span className="pw-sep" />
             {ready && (command
                 ? <React.Fragment>
                     <button className="pw-command" title="Test komutunu değiştir" onClick={() => this.act(() => this.tests.configure())}>
@@ -68,13 +146,21 @@ export class RunBar extends ReactWidget {
                         ? <button className="pw-icon-button" title="İptal et" aria-label="İptal et" onClick={() => this.tests.cancel()}>
                             <span className="codicon codicon-debug-stop" aria-hidden="true" />
                         </button>
-                        : <button className="pw-icon-button pw-go" title="Testi çalıştır" aria-label="Testi çalıştır"
+                        : <button className="pw-icon-button pw-go" title={`Testi çalıştır (${labelFor('patchway.test.run')})`} aria-label="Testi çalıştır"
                             onClick={() => this.act(() => this.tests.run())}>
                             <span className="codicon codicon-play" aria-hidden="true" />
                         </button>}
                 </React.Fragment>
                 : <button className="pw-command" onClick={() => this.act(() => this.tests.configure())}>Test komutunu ayarla</button>)}
+            <span className="pw-sep" />
             {this.renderTheme()}
+            <button title={`Klavye kısayolları (${labelFor('patchway.shortcuts.show')})`} aria-label="Klavye kısayolları"
+                onClick={() => this.commands.executeCommand('patchway.shortcuts.show')}>
+                <span className="codicon codicon-keyboard" aria-hidden="true" />
+            </button>
+            <button title="Ayarlar" aria-label="Ayarlar" onClick={() => this.commands.executeCommand('preferences:open')}>
+                <span className="codicon codicon-settings" aria-hidden="true" />
+            </button>
         </React.Fragment>;
     }
 }
