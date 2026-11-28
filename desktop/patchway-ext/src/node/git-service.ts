@@ -5,6 +5,7 @@ import { injectable } from '@theia/core/shared/inversify';
 import { GitCommit, GitFile, parseLog, parseNumstat, parseStatus } from '../common/git.js';
 import { validRemote } from '../common/commit-writer.js';
 import { Git, GitRepository } from '../common/protocol.js';
+import { tr } from '../common/i18n.js';
 
 /** Satırları sayılacak en büyük yeni dosya. */
 const COUNTED = 1024 * 1024;
@@ -39,7 +40,7 @@ export class GitService implements Git {
 
     async setRemote(root: string, url: string): Promise<void> {
         if (!validRemote(url)) {
-            throw new Error('Adres https://, ssh:// veya git@sunucu:depo biçiminde olmalı.');
+            throw new Error(tr('Adres https://, ssh:// veya git@sunucu:depo biçiminde olmalı.'));
         }
         const known = (await this.run(root, ['remote'])).split('\n').includes('origin');
         await this.run(root, ['remote', known ? 'set-url' : 'add', 'origin', url]);
@@ -56,7 +57,7 @@ export class GitService implements Git {
             : '';
         for (const file of fresh) {
             const content = await this.text(join(root, file.path));
-            text += `\nyeni dosya: ${file.path}\n${content === undefined ? '(ikili veya büyük dosya)' : content.replace(/^/gm, '+')}\n`;
+            text += `\nyeni dosya: ${file.path}\n${content === undefined ? tr('(ikili veya büyük dosya)') : content.replace(/^/gm, '+')}\n`;
         }
         return text;
     }
@@ -92,7 +93,7 @@ export class GitService implements Git {
     async switch(root: string, branch: string, create: boolean): Promise<void> {
         // Seçenek gibi görünen ad git komutuna geçmez.
         if (!branch || branch.startsWith('-')) {
-            throw new Error('Geçersiz dal adı.');
+            throw new Error(tr('Geçersiz dal adı.'));
         }
         await this.run(root, create ? ['switch', '-c', branch] : ['switch', branch]);
     }
@@ -123,10 +124,10 @@ export class GitService implements Git {
 
     async commit(root: string, files: GitFile[], message: string): Promise<void> {
         if (!files.length) {
-            throw new Error('Commit edilecek dosya seçilmedi.');
+            throw new Error(tr('Commit edilecek dosya seçilmedi.'));
         }
         if (files.some(file => file.state === 'conflict')) {
-            throw new Error('Çakışan dosyalar çözülmeden commit edilemez.');
+            throw new Error(tr('Çakışan dosyalar çözülmeden commit edilemez.'));
         }
         const paths = files.map(file => file.path);
         // Silinmesi zaten hazırlanmış dosya `add` ile bulunamaz.

@@ -74,6 +74,7 @@ flowchart LR
 | `Alt+Shift+N` | Yeni ajan veya terminal |
 | `Alt+Shift+J` / `L` | Önceki / sonraki ajan sekmesi |
 | `Alt+Shift+B` | Görevi başlat veya bitir |
+| `Alt+Shift+W` | Sıradaki bekleyen ajana git |
 | `Ctrl+Shift+E` / `G` / `A` | Dosyalar / Değişiklikler / Ajan paneli |
 | `Alt+Shift+G` | Git paneli |
 | `Ctrl+J` | Terminal |
@@ -85,9 +86,11 @@ Tek `Alt` harfli kısayollar yalnızca editörde çalışır; terminaldeki ajan�
 
 **Test:** projede test izi bulunursa dock’ta **Test bağla** çıkar ve komutu önerir. Test kırılırsa **Hatayı ajana gönder** raporu `.patchway/test-hatasi.txt` dosyasına yazar ve isteği ajanın terminaline bırakır; Enter’a sen basarsın.
 
-**Menüler** Türkçedir ve simgelidir; Patchway’de karşılığı olmayan hata ayıklama ve kaynak denetimi maddeleri gösterilmez.
+**Diller:** Ayarlar → **Dil** bölümünden Türkçe, English, 日本語, 한국어, 简体中文, Deutsch, Español, Français, Italiano, Português (BR) veya Русский seçilir; ekran seçmeden önce önizlenir ve pencere yeniden yüklenir. Çeviriler anadili konuşanlarca henüz gözden geçirilmedi.
 
-**Ayar ekranı** (`Ctrl+,`): görünüm, editör, terminal, ajanlar, Git ve test, kısayollar; arama ve canlı örnek. Ayrıntılı ayarlar “Tüm ayarlar (gelişmiş)” altındadır.
+**Menüler** seçilen dildedir ve simgelidir; Patchway’de karşılığı olmayan hata ayıklama ve kaynak denetimi maddeleri gösterilmez.
+
+**Ayar ekranı** (`Ctrl+,`): görünüm, editör, terminal, ajanlar, Git ve test, dil, kısayollar; arama ve canlı örnek. Ayrıntılı ayarlar “Tüm ayarlar (gelişmiş)” altındadır.
 
 Paneller renkli bir zemin üstünde yüzen yarı saydam yüzeylerdir. Durum çubuğu ve yan simge çubukları yoktur.
 
@@ -110,7 +113,22 @@ Açık klasör yokken yalnızca **başlangıç ekranı** görünür: klasör aç
 | **Zaman şeridi** | Dosyaya sağ tık: dosyanın görev görev nasıl değiştiği, her satırı kimin eklediği ve adım adım oynatma. Yalnızca saklanan son görevler |
 | **Karne** | Ajan başına görev, tutulan ve geri alınan dosya, test, ihlal, süre ve düello sayıları |
 
-Düello, Ekip ve Karne sağdaki ajan listesinin altında ve **Çalıştır** menüsündedir. Bu özellikler şimdilik yalnızca sahte ajan komutlarıyla denendi.
+Düello, Ekip, Karne, Kuyruk ve Proje kuralları sağdaki ajan listesinin altında ve **Çalıştır** menüsündedir. Bu özellikler şimdilik yalnızca sahte ajan komutlarıyla denendi.
+
+### Ajanı denetlemek
+
+| Özellik | Ne yapar? | Sınırı |
+|---|---|---|
+| **Proje kuralları** | Kuralları bir kez yazarsın; onaydan sonra `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` ve istersen Copilot dosyasına iki işaret satırı arasına yazılır. Geri alınabilir | İşaretlerin dışına dokunmaz; ajanın kurallara uyacağı garanti değildir |
+| **Bekleyenler** | Onay veya cevap bekleyen ajanlar üst çubukta listelenir; istersen Windows bildirimi ve ses | Kesin bilgi yalnızca Claude Code için; diğerlerinde terminalin sustuğuna bakılır. Birden çok Claude sekmesinde yanlış sekmeye bağlanabilir |
+| **Komut bekçisi** | Claude Code zorla push, klasör silme, `git reset --hard`, veritabanı silme, indirilen betik, paket yayımlama veya proje dışına yazma yapmadan önce sorar ya da engeller; kendi kuralını ekleyebilirsin | **Güvenlik duvarı değildir**; kılık değiştirmiş komut kaçabilir. Patchway kapalıysa soru Claude Code’a bırakılır; 10 dakika yanıtsız kalan işlem engellenir |
+| **Hatayı ajana yolla** | Canlı önizlemedeki konsol hataları ve başarısız istekler seçilip rapor olarak ajana verilir | Adreslerin sorgu bölümü, istek gövdesi ve başlıklar gönderilmez |
+| **Görsel fark** | Görevin başında ve sonunda seçtiğin yerel sayfaların görüntüsü alınır; kaydırarak, yan yana veya farkı işaretleyerek karşılaştırılır | Geliştirme sunucusu açık olmalı; yalnızca görünen alan alınır |
+| **Kullanım** | Görev başına token sayısı (Karne → Kullanım) | Yalnızca Claude Code; oturum kaydının biçimi belgelenmediği için değişebilir. Para karşılığı gösterilmez |
+| **Görev kuyruğu** | Görevler sırayla ajan terminaline yazılır; testten geçmeden sıradakine geçilmez | Uygulama açılışında duraklatılmış başlar. “Kendiliğinden gönder” kapalı gelir; açılırsa ajan sen bakmadan çalışır ve aboneliğini harcar |
+
+> [!NOTE]
+> Claude Code’u daha önce bağladığın projelerde bekçi, bekleme bilgisi ve token sayıları için **Bağlantıyı güncelle** düğmesine basıp ajanı yeniden başlatman gerekir.
 
 ## Güncel durum
 
@@ -155,7 +173,7 @@ Depoda iki ayrı uygulama vardır:
 - Dil eklentileri Windows sertifika deposunu okumaz; özel kök sertifika kullanan kurumsal ağlarda eklentilerin ağ istekleri başarısız olabilir.
 - Codex ve Antigravity görev başlangıcını ve bitişini kendisi bildirmez; **Görevi başlat / bitir** kullanılır.
 - Hakem bulgularının satır numaraları sonraki düzenlemelerde kayar. Düello klasörlerinde commit edilmemiş değişiklikler ve kurulu paketler bulunmaz.
-- Menüler ve Patchway panelleri Türkçedir; komut paletinde ve Theia’nın kendi pencerelerinde İngilizce metinler kalır.
+- Menüler ve Patchway panelleri seçilen dildedir; komut paletinde, gelişmiş ayarlarda ve Theia’nın kendi pencerelerinde İngilizce metinler kalır.
 - Koddaki Geri al / Tut düğmeleri ekran okuyuculara görünmez; aynı işlemler Değişiklikler bölümünden yapılabilir.
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
 - Görev kaydı her değişiklikte baştan okunur.
@@ -243,18 +261,23 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 
 | Dosya | İçerik |
 |---|---|
-| `.claude/settings.local.json` | Üç hook eklenir; mevcut ayarların korunur. Dosya okunamıyorsa değiştirilmez |
-| `.patchway/hook.mjs` | Olayları kaydeden ve anlık görüntü alan betik |
+| `.claude/settings.local.json` | Beş hook eklenir (istek, araç sonucu, bitiş, bildirim, araç öncesi); mevcut ayarların korunur. Dosya okunamıyorsa değiştirilmez |
+| `.patchway/hook.mjs` | Olayları kaydeden, anlık görüntü alan ve komut bekçisini uygulayan betik |
 | `.patchway/blobs`, `snapshots` | Her görevin başındaki ve sonundaki proje dosyalarının **kopyaları** |
 | `.patchway/decisions.json` | Tut ve geri al kararların |
 | `.patchway/tests.jsonl` | Son 40 test çalıştırmasının sonucu ve çıktısının sonu |
 | `.patchway/.gitignore` | Klasörün tamamını Git dışında tutar |
+| `.patchway/guard.json`, `guard/` | Bekçi kuralları, bekleyen sorular ve **sorulan komutların geçmişi** |
+| `.patchway/rules.md`, `rules.json`, `queue.json` | Proje kuralları, yazılacak dosyalar ve görev kuyruğu |
+| `.patchway/shots/`, `shots.json` | Son 20 görevin sayfa görüntüleri ve sayfa listesi |
 | `.patchway/forbidden.json`, `agents.json`, `referee.json` | Yasak bölge kuralları, görevi yapan ajan, hakem bulguları |
 | `.patchway/*.md`, `test-hatasi.txt` | Ajana verilen devir, plan, inceleme ve test raporları |
 | `.patchway/events.jsonl` | İlk olayla oluşur: görev metinleri, dosya yolları, çalıştırılan komutlar (ilk 300 karakter) ve ajanın son yanıtı |
 
 - Kayıtlar **bilgisayarında kalır**; Patchway bunları kendiliğinden bir yere göndermez.
 - **Ajanla yaz**, **Hakeme incelet** ve **Ekip planı** onayınla çalışır: kod farkı veya görev metni ve dosya adları seçtiğin ajanın sağlayıcısına gider. `.env` ve anahtar dosyaları gönderilmez. Kendi yazdığın komutu seçersen ne yapacağını Patchway sınırlayamaz.
+- Token sayıları için görev bitiminde Claude Code’un oturum kaydı okunur; yalnızca sayılar saklanır.
+- Sayfa görüntülerinde ekranda görünen her şey bulunur; bilgisayarından çıkmaz.
 - Olay kaydı (`events.jsonl`) **dosya içeriklerini ve komut çıktılarını içermez**; dosya kopyaları ayrı tutulur ve bilgisayarında kalır.
 - `.env*` ve Git'in yok saydığı dosyalar kopyalanmaz.
 - Görev metinlerinde veya komutlarda parola ya da anahtar geçerse bunlar da `events.jsonl` içinde kalır.
@@ -313,6 +336,8 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir.
 | Masaüstü kabuğu, editör, terminal, tema | ✅ Çalışıyor |
 | İnceleme döngüsü, test karşılaştırması, Git paneli | ✅ Çalışıyor |
 | Çoklu ajan: yasak bölge, hakem, devir, düello, ekip, karne | 🟡 Çalışıyor; gerçek ajanla doğrulama açık |
+| Ajan denetimi: kurallar, bekleyenler, komut bekçisi, görsel fark, kullanım, kuyruk | 🟡 Çalışıyor; gerçek ajanla doğrulama açık |
+| 11 arayüz dili | 🟡 Çalışıyor; çeviriler gözden geçirilmedi |
 | Windows kurulum paketi | 🟡 Üretiliyor; temiz bilgisayarda denenmedi, yayımlanmadı |
 | Hata ayıklama, WSL/SSH, diğer işletim sistemleri | ⚪ Planlanmadı |
 

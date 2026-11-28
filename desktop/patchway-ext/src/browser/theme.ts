@@ -1,3 +1,4 @@
+import { tr } from '../common/i18n.js';
 // "Cam ve derinlik": yüzeyler saydamdır, rengi arkadaki zemin ve cam paneller verir (bkz. style/glass.css).
 /** Saydam yüzey; açılır pencereler dışındaki bütün zeminler budur. */
 const CLEAR = '#00000000';
@@ -83,5 +84,5 @@ function theme(id: string, label: string, type: 'dark' | 'light', p: Palette) {
     };
 }
 
-export const DARK_THEME = theme('patchway', 'Patchway Koyu', 'dark', DARK);
-export const LIGHT_THEME = theme('patchway-light', 'Patchway Açık', 'light', LIGHT);
+export const DARK_THEME = theme('patchway', tr('Patchway Koyu'), 'dark', DARK);
+export const LIGHT_THEME = theme('patchway-light', tr('Patchway Açık'), 'light', LIGHT);

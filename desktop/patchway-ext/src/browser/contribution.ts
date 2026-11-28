@@ -27,14 +27,17 @@ import { TasksWidget } from './tasks-widget.js';
 import { DARK_THEME, LIGHT_THEME } from './theme.js';
 import { WelcomeWidget } from './welcome-widget.js';
 import { chosenTheme, rememberTheme } from './theme-choice.js';
+import { language, tr } from '../common/i18n.js';
+import { Maintenance } from '../common/protocol.js';
 
 /** Varsayılan yerleşim değiştiğinde artırılır; kayıtlı eski yerleşim bir kez yenilenir. */
 const LAYOUT = 3;
-const SHOW_CHANGES: Command = { id: 'patchway.changes.show', category: 'Patchway', label: 'Değişiklikleri göster' };
+const SHOW_CHANGES: Command = { id: 'patchway.changes.show', category: 'Patchway', label: tr('Değişiklikleri göster') };
 
 @injectable()
 export class PatchwayContribution implements FrontendApplicationContribution, CommandContribution {
 
+    @inject(Maintenance) protected readonly maintenance: Maintenance;
     @inject(MonacoThemingService) protected readonly theming: MonacoThemingService;
     @inject(TerminalService) protected readonly terminals: TerminalService;
     @inject(WorkspaceService) protected readonly workspace: WorkspaceService;
@@ -69,6 +72,8 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     /** Bütün katkılar yerleşimini kurduktan sonra çalışır. */
     async onDidInitializeLayout(app: FrontendApplication): Promise<void> {
         this.app = app;
+        document.documentElement.lang = language();
+        this.maintenance.language(language()).catch(error => console.error('Arka uç dili ayarlanamadı', error));
         await this.applyTheme();
         this.applyLook();
         await this.preferPowerShell();
@@ -157,7 +162,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         }
         const waiting = Object.values(state.reviews).flatMap(review => review.files.filter(file => !file.decision)).length;
         this.statusBar.setElement('patchway.pending', {
-            text: waiting ? `$(diff) ${waiting} dosya karar bekliyor` : '$(check) Karar bekleyen dosya yok',
+            text: waiting ? tr('$(diff) {0} dosya karar bekliyor', waiting) : tr('$(check) Karar bekleyen dosya yok'),
             alignment: StatusBarAlignment.LEFT, priority: 1000, command: SHOW_CHANGES.id,
         });
         const finished = state.tasks.filter(task => state.reviews[task.id]);
@@ -165,8 +170,8 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
             for (const task of finished.filter(candidate => !this.known!.has(candidate.id))) {
                 const count = state.reviews[task.id].files.length;
                 if (count) {
-                    this.messages.info(`${task.sessionId === MANUAL_SESSION ? 'Görev bitti' : 'Ajan bitirdi'}: ${count} dosya değişti.`, 'İncele')
-                        .then(action => action && this.app.shell.revealWidget(TasksWidget.ID));
+                    this.messages.info(tr('{0}: {1} dosya değişti.', task.sessionId === MANUAL_SESSION ? tr('Görev bitti') : tr('Ajan bitirdi'), count), tr('İncele'))
+                        .then(action => action ? this.app.shell.revealWidget(TasksWidget.ID) : undefined);
                 }
             }
         }
@@ -247,7 +252,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         }
         const id = 'Patchway PowerShell';
         this.profileStore.registerTerminalProfile(id, new ShellTerminalProfile(this.terminals, {
-            ...powershell(), title: 'PowerShell',
+            ...powershell(), title: tr('PowerShell'),
         }));
         this.profiles.setDefaultProfile(id);
     }
@@ -282,7 +287,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         const initial = this.terminals.all.filter(widget => this.app.shell.getAreaFor(widget) === 'bottom');
         const [root] = await this.workspace.roots;
         const terminal = await this.terminals.newTerminal({
-            ...powershell(), title: 'PowerShell', cwd: root?.resource.toString(),
+            ...powershell(), title: tr('PowerShell'), cwd: root?.resource.toString(),
         });
         await terminal.start();
         await this.terminals.open(terminal, { widgetOptions: { area: 'bottom' }, mode: 'reveal' });

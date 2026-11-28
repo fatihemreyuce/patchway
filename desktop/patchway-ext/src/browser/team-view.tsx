@@ -17,14 +17,17 @@ import { RelayModel } from './relay-model.js';
 import { SettingsView } from './settings-view.js';
 import { targets } from './targets.js';
 import { TasksService } from './tasks-service.js';
+import { tr } from '../common/i18n.js';
+import { closeOtherSheets } from './sheet.js';
+import { UsagePanel } from './usage-view.js';
 
 export type TeamTab = 'duel' | 'relay' | 'score';
 const TABS: { id: TeamTab; title: string; icon: string; note: string }[] = [
-    { id: 'duel', title: 'Düello', icon: 'git-compare', note: 'Aynı görevi iki ajan ayrı klasörlerde yapar; kazananı sen seçersin.' },
-    { id: 'relay', title: 'Ekip', icon: 'organization', note: 'Biri planlar, biri yapar, biri inceler. Her adımı sen başlatırsın.' },
-    { id: 'score', title: 'Karne', icon: 'graph', note: 'Bu projedeki görevlerin ajana göre özeti.' },
+    { id: 'duel', title: tr('Düello'), icon: 'git-compare', note: tr('Aynı görevi iki ajan ayrı klasörlerde yapar; kazananı sen seçersin.') },
+    { id: 'relay', title: tr('Ekip'), icon: 'organization', note: tr('Biri planlar, biri yapar, biri inceler. Her adımı sen başlatırsın.') },
+    { id: 'score', title: tr('Karne'), icon: 'graph', note: tr('Bu projedeki görevlerin ajana göre özeti.') },
 ];
-const STATUS = { passed: 'Geçti', failed: 'Başarısız', cancelled: 'İptal edildi', 'not-run': 'Çalıştırılamadı', unknown: 'Belirsiz' };
+const STATUS = { passed: tr('Geçti'), failed: tr('Başarısız'), cancelled: tr('İptal edildi'), 'not-run': tr('Çalıştırılamadı'), unknown: tr('Belirsiz') };
 const CUSTOM = 'custom';
 
 /** Birden çok ajanla çalışma ekranı: düello, ekip ve karne. */
@@ -48,6 +51,7 @@ export class TeamView extends ReactWidget {
     protected thinkers: Selected[] = [];
     protected names: Record<string, string> = {};
     protected duelTask = '';
+    protected scoreTab: 'score' | 'usage' = 'score';
     protected picks = [0, 1];
 
     @postConstruct()
@@ -55,7 +59,7 @@ export class TeamView extends ReactWidget {
         this.id = TeamView.ID;
         this.addClass('pw-team');
         this.node.setAttribute('role', 'dialog');
-        this.node.setAttribute('aria-label', 'Birlikte çalış');
+        this.node.setAttribute('aria-label', tr('Birlikte çalış'));
         for (const source of [this.tasks, this.duel, this.relay, this.relay.referee, this.duel.tests]) {
             this.toDispose.push(source.onDidChange(() => this.update()));
         }
@@ -68,7 +72,7 @@ export class TeamView extends ReactWidget {
     }
 
     async reveal(tab: TeamTab): Promise<void> {
-        this.settings.close();
+        closeOtherSheets(this);
         this.tab = tab;
         if (!this.isAttached) {
             Widget.attach(this, document.body);
@@ -105,19 +109,19 @@ export class TeamView extends ReactWidget {
     protected render(): React.ReactNode {
         const current = TABS.find(tab => tab.id === this.tab)!;
         return <div className="pw-team-sheet">
-            <nav aria-label="Bölümler">{TABS.map(tab => <button key={tab.id} aria-current={tab.id === this.tab}
+            <nav aria-label={tr('Bölümler')}>{TABS.map(tab => <button key={tab.id} aria-current={tab.id === this.tab}
                 onClick={() => { this.tab = tab.id; this.update(); }}>
                 <span className={`codicon codicon-${tab.icon}`} aria-hidden="true" />{tab.title}
             </button>)}</nav>
             <div className="pw-team-body">
                 <header>
                     <div><h1>{current.title}</h1><p>{current.note}</p></div>
-                    <button className="pw-icon-button" title="Kapat (Esc)" aria-label="Kapat" onClick={() => this.close()}>
+                    <button className="pw-icon-button" title={tr('Kapat (Esc)')} aria-label={tr('Kapat')} onClick={() => this.close()}>
                         <span className="codicon codicon-close" aria-hidden="true" />
                     </button>
                 </header>
                 <div className="pw-team-scroll">
-                    {!this.tasks.root ? <p className="pw-note">Önce bir proje klasörü aç.</p>
+                    {!this.tasks.root ? <p className="pw-note">{tr('Önce bir proje klasörü aç.')}</p>
                         : this.tab === 'duel' ? this.renderDuel() : this.tab === 'relay' ? this.renderRelay() : this.renderScore()}
                 </div>
             </div>
@@ -133,18 +137,24 @@ export class TeamView extends ReactWidget {
             runs: this.duel.tests.runs, names: this.names, covers: path => this.zone.covers(path), wins: this.duel.wins,
         });
         if (!rows.length) {
-            return <p className="pw-note">Henüz görev yok.</p>;
+            return <p className="pw-note">{tr('Henüz görev yok.')}</p>;
         }
-        const columns = ['Ajan', 'Görev', 'Dosya', 'Tutulan', 'Geri alınan', 'Test geçti', 'Test kaldı', 'Yasak', 'Ort. süre', 'Düello'];
+        const columns = [tr('Ajan'), tr('Görev'), tr('Dosya'), tr('Tutulan'), tr('Geri alınan'), tr('Test geçti'), tr('Test kaldı'), tr('Yasak'), tr('Ort. süre'), tr('Düello')];
+        const tabs = <span className="pw-segment">{([['score', tr('Karne')], ['usage', tr('Kullanım')]] as const).map(([id, name]) =>
+            <button key={id} aria-pressed={this.scoreTab === id} onClick={() => { this.scoreTab = id; this.update(); }}>{name}</button>)}</span>;
+        if (this.scoreTab === 'usage') {
+            return <React.Fragment>{tabs}<UsagePanel tasks={state.kind === 'connected' ? state.tasks : []} /></React.Fragment>;
+        }
         return <React.Fragment>
+            {tabs}
             <table className="pw-score">
                 <thead><tr>{columns.map(column => <th key={column}>{column}</th>)}</tr></thead>
                 <tbody>{rows.map(row => <tr key={row.name}>
                     <th>{row.name}</th><td>{row.tasks}</td><td>{row.files}</td><td>{row.kept}</td><td>{row.reverted}</td>
-                    <td>{row.passed}</td><td>{row.failed}</td><td>{row.violations}</td><td>{row.minutes} dk</td><td>{row.wins}</td>
+                    <td>{row.passed}</td><td>{row.failed}</td><td>{row.violations}</td><td>{row.minutes}{' '}{tr('dk')}</td><td>{row.wins}</td>
                 </tr>)}</tbody>
             </table>
-            <p className="pw-note">Az görevle sayılar yanıltıcıdır. Yalnızca saklanan son görevler sayılır; elle başlatılan görevde ajan adı, o sırada açık olan sekmeden alınır.</p>
+            <p className="pw-note">{tr('Az görevle sayılar yanıltıcıdır. Yalnızca saklanan son görevler sayılır; elle başlatılan görevde ajan adı, o sırada açık olan sekmeden alınır.')}</p>
         </React.Fragment>;
     }
 
@@ -155,26 +165,26 @@ export class TeamView extends ReactWidget {
         if (!state) {
             const ready = this.duelTask.trim() && this.workers.length > 0 && !this.duel.busy;
             return <div className="pw-form">
-                <label>Görev
-                    <textarea rows={4} value={this.duelTask} placeholder="İki ajana da aynı metin yazılır"
+                <label>{tr('Görev')}
+                    <textarea rows={4} value={this.duelTask} placeholder={tr('İki ajana da aynı metin yazılır')}
                         onChange={event => { this.duelTask = event.target.value; this.update(); }} />
                 </label>
-                {[0, 1].map(i => <label key={i}>{i ? 'İkinci ajan' : 'Birinci ajan'}
+                {[0, 1].map(i => <label key={i}>{i ? tr('İkinci ajan') : tr('Birinci ajan')}
                     {this.workerSelect(Math.min(this.picks[i], this.workers.length - 1), index => { this.picks[i] = index; this.update(); })}
                 </label>)}
-                <p className="pw-note">Proje bir Git deposu olmalı. Her ajan son commit’ten açılan ayrı bir klasörde çalışır; kurulu paketler (ör. node_modules) o klasörlerde bulunmaz. Enter’a her terminalde sen basarsın.</p>
+                <p className="pw-note">{tr('Proje bir Git deposu olmalı. Her ajan son commit’ten açılan ayrı bir klasörde çalışır; kurulu paketler (ör. node_modules) o klasörlerde bulunmaz. Enter’a her terminalde sen basarsın.')}</p>
                 <div><button className="theia-button" disabled={!ready} onClick={() => {
                     const chosen = this.picks.map(i => this.workers[Math.min(i, this.workers.length - 1)]);
                     this.close();
                     this.duel.start(this.duelTask.trim(), chosen);
-                }}>Düelloyu başlat</button></div>
+                }}>{tr('Düelloyu başlat')}</button></div>
             </div>;
         }
         return <React.Fragment>
             <p className="pw-quote">{state.task}</p>
             <div className="pw-zone-actions">
-                <button className="theia-button" disabled={this.duel.busy} onClick={() => this.duel.refresh()}>Sonuçları yenile</button>
-                <button className="theia-button secondary" disabled={this.duel.busy} onClick={() => this.duel.finish()}>Düelloyu bitir</button>
+                <button className="theia-button" disabled={this.duel.busy} onClick={() => this.duel.refresh()}>{tr('Sonuçları yenile')}</button>
+                <button className="theia-button secondary" disabled={this.duel.busy} onClick={() => this.duel.finish()}>{tr('Düelloyu bitir')}</button>
             </div>
             <div className="pw-duel">{state.contenders.map((contender, i) => this.renderContender(contender, i))}</div>
         </React.Fragment>;
@@ -185,21 +195,21 @@ export class TeamView extends ReactWidget {
         const sum = (key: 'added' | 'removed') => files?.reduce((total, file) => total + (file[key] ?? 0), 0) ?? 0;
         return <section key={contender.folder} aria-label={`${target.name} ${index ? 'B' : 'A'}`}>
             <h3>{target.name} <small>{index ? 'B' : 'A'}</small></h3>
-            <p className="pw-note">{!files ? 'Henüz bakılmadı.' : files.length ? `${files.length} dosya, +${sum('added')} −${sum('removed')}` : 'Değişiklik yok.'}</p>
+            <p className="pw-note">{!files ? tr('Henüz bakılmadı.') : files.length ? tr('{0} dosya, +{1} −{2}', files.length, sum('added'), sum('removed')) : tr('Değişiklik yok.')}</p>
             <ul>{files?.map(file => <li key={file.path}>
-                <button title={`${file.path}: ana projeyle farkı göster`} onClick={() => this.diff(contender, file.path)}>{file.path}</button>
+                <button title={tr('{0}: ana projeyle farkı göster', file.path)} onClick={() => this.diff(contender, file.path)}>{file.path}</button>
                 <small>+{file.added ?? '?'} −{file.removed ?? '?'}</small>
             </li>)}</ul>
             {this.duel.tests.command && <p className="pw-duel-test">
                 <button className="theia-button secondary" disabled={test === 'running'} onClick={() => this.duel.test(contender)}>
-                    {test === 'running' ? 'Test çalışıyor…' : 'Testi çalıştır'}
+                    {test === 'running' ? tr('Test çalışıyor…') : tr('Testi çalıştır')}
                 </button>
-                {test && test !== 'running' && <b data-status={test.status}>{STATUS[test.status]}{test.passed !== undefined && ` · ${test.passed} geçti, ${test.failed ?? 0} başarısız`}</b>}
+                {test && test !== 'running' && <b data-status={test.status}>{STATUS[test.status]}{test.passed !== undefined && (' ' + tr('· {0} geçti, {1} başarısız', test.passed, test.failed ?? 0))}</b>}
             </p>}
             <div className="pw-zone-actions">
-                <button className="theia-button secondary" onClick={() => { this.close(); this.duel.terminal(contender); }}>Terminale git</button>
+                <button className="theia-button secondary" onClick={() => { this.close(); this.duel.terminal(contender); }}>{tr('Terminale git')}</button>
                 <button className="theia-button" disabled={!files?.length || this.duel.busy}
-                    onClick={async () => { if (await this.duel.apply(contender)) { this.close(); } }}>Bunu uygula</button>
+                    onClick={async () => { if (await this.duel.apply(contender)) { this.close(); } }}>{tr('Bunu uygula')}</button>
             </div>
         </section>;
     }
@@ -211,7 +221,7 @@ export class TeamView extends ReactWidget {
         try {
             await open(this.opener, DiffUris.encode(left, right, `${left.path.base} (proje ↔ ${contender.target.name})`));
         } catch (error) {
-            this.messages.error(`Fark açılamadı (dosya bir tarafta yok olabilir): ${error instanceof Error ? error.message : error}`);
+            this.messages.error(tr('Fark açılamadı (dosya bir tarafta yok olabilir): {0}', error instanceof Error ? error.message : error));
         }
     }
 
@@ -234,39 +244,39 @@ export class TeamView extends ReactWidget {
         const record = task && this.relay.referee.records[task.before!];
         const inspecting = !!task && this.relay.referee.running?.task === task.before;
         return <div className="pw-form">
-            <label>Görev
-                <textarea rows={3} value={state.task} placeholder="Ekip ne yapsın?" onChange={event => this.relay.set({ task: event.target.value })} />
+            <label>{tr('Görev')}
+                <textarea rows={3} value={state.task} placeholder={tr('Ekip ne yapsın?')} onChange={event => this.relay.set({ task: event.target.value })} />
             </label>
             <div className="pw-roles">
-                {this.thinkerSelect('Planlayan', state.planner, planner => this.relay.set({ planner }))}
-                <label>Yapan{this.workerSelect(builder, index => this.relay.set({ builder: this.workers[index] }))}</label>
-                {this.thinkerSelect('İnceleyen', state.reviewer, reviewer => this.relay.set({ reviewer }))}
+                {this.thinkerSelect(tr('Planlayan'), state.planner, planner => this.relay.set({ planner }))}
+                <label>{tr('Yapan')}{this.workerSelect(builder, index => this.relay.set({ builder: this.workers[index] }))}</label>
+                {this.thinkerSelect(tr('İnceleyen'), state.reviewer, reviewer => this.relay.set({ reviewer }))}
             </div>
             <ol className="pw-steps">
-                <li><b>1. Plan</b>
+                <li><b>{tr('1. Plan')}</b>
                     {this.relay.planning
-                        ? <div className="pw-zone-actions"><span role="status">Plan yazılıyor…</span><button className="theia-button secondary" onClick={() => this.relay.cancel()}>İptal et</button></div>
-                        : <div><button className="theia-button" disabled={!state.task.trim() || !state.planner} onClick={() => this.relay.plan()}>{state.plan ? 'Planı yeniden yazdır' : 'Planı yazdır'}</button></div>}
-                    {state.plan !== undefined && <textarea rows={8} aria-label="Plan" value={state.plan} onChange={event => this.relay.set({ plan: event.target.value })} />}
+                        ? <div className="pw-zone-actions"><span role="status">{tr('Plan yazılıyor…')}</span><button className="theia-button secondary" onClick={() => this.relay.cancel()}>{tr('İptal et')}</button></div>
+                        : <div><button className="theia-button" disabled={!state.task.trim() || !state.planner} onClick={() => this.relay.plan()}>{state.plan ? tr('Planı yeniden yazdır') : tr('Planı yazdır')}</button></div>}
+                    {state.plan !== undefined && <textarea rows={8} aria-label={tr('Plan')} value={state.plan} onChange={event => this.relay.set({ plan: event.target.value })} />}
                 </li>
-                <li><b>2. Uygulama</b>
+                <li><b>{tr('2. Uygulama')}</b>
                     <div><button className="theia-button" disabled={!state.plan?.trim() || !state.builder}
-                        onClick={async () => { if (await this.relay.build()) { this.close(); } }}>Yapıcıya ver</button></div>
-                    {state.handed && <p className="pw-note">İstek terminale yazılır; Enter’a sen bas. Ajan bitince “Görevi bitir”e basıp buraya dön.</p>}
+                        onClick={async () => { if (await this.relay.build()) { this.close(); } }}>{tr('Yapıcıya ver')}</button></div>
+                    {state.handed && <p className="pw-note">{tr('İstek terminale yazılır; Enter’a sen bas. Ajan bitince “Görevi bitir”e basıp buraya dön.')}</p>}
                 </li>
-                <li><b>3. İnceleme</b>
+                <li><b>{tr('3. İnceleme')}</b>
                     <div><button className="theia-button" disabled={!state.handed || !state.reviewer || inspecting} onClick={() => this.relay.inspect()}>
-                        {inspecting ? 'İnceleniyor…' : 'İncelemeye gönder'}</button></div>
+                        {inspecting ? tr('İnceleniyor…') : tr('İncelemeye gönder')}</button></div>
                     {record && <ul className="pw-relay-findings">{record.findings.length
                         ? record.findings.map((finding, i) => <li key={i}><b>{finding.file}:{finding.line}</b> {finding.note}</li>)
-                        : <li>Sorun bulunmadı.</li>}</ul>}
+                        : <li>{tr('Sorun bulunmadı.')}</li>}</ul>}
                     {record && record.findings.length > 0 && <div><button className="theia-button" onClick={() => {
                         this.close();
                         this.relay.referee.sendAll(task!);
-                    }}>Bulguları yapıcıya gönder</button></div>}
+                    }}>{tr('Bulguları yapıcıya gönder')}</button></div>}
                 </li>
             </ol>
-            <div><button className="theia-button secondary" onClick={() => this.relay.reset()}>Yeni ekip görevi</button></div>
+            <div><button className="theia-button secondary" onClick={() => this.relay.reset()}>{tr('Yeni ekip görevi')}</button></div>
         </div>;
     }
 
@@ -278,11 +288,11 @@ export class TeamView extends ReactWidget {
             <select className="theia-select" value={custom !== undefined ? CUSTOM : known < 0 ? '' : known}
                 onChange={event => change(event.target.value === CUSTOM ? { choice: { command: '' }, name: 'komut' }
                     : event.target.value === '' ? undefined : this.thinkers[Number(event.target.value)])}>
-                <option value="">Seç…</option>
+                <option value="">{tr('Seç…')}</option>
                 {this.thinkers.map((thinker, i) => <option key={thinker.name} value={i}>{thinker.name}</option>)}
-                <option value={CUSTOM}>Özel komut…</option>
+                <option value={CUSTOM}>{tr('Özel komut…')}</option>
             </select>
-            {custom !== undefined && <input className="theia-input" aria-label={`${label} komutu`} placeholder="isteği standart girdiden okuyan komut"
+            {custom !== undefined && <input className="theia-input" aria-label={tr('{0} komutu', label)} placeholder={tr('isteği standart girdiden okuyan komut')}
                 value={custom} onChange={event => change({ choice: { command: event.target.value }, name: event.target.value.trim().split(' ')[0] || 'komut' })} />}
         </label>;
     }

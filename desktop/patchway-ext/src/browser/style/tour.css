@@ -63,3 +63,5 @@
 #patchway-tour .pw-tour-list li[data-done] > i.codicon[class*='codicon-'] { width: 20px; height: 20px; border: 2px solid var(--pw-green); border-radius: 99px; background: var(--pw-green); color: var(--pw-pop); font-size: 12px; }
 .pw-tour-list li[data-done] span { color: var(--pw-dim); text-decoration: line-through; }
 @media (prefers-reduced-motion: reduce) { .pw-tour-spot, .pw-tour-coach, .pw-tour-coach footer > span i { transition: none; } }
+/* İlk görev listesi, ayar ve ekip ekranlarının düğmelerini örtmez. */
+body.pw-configuring #patchway-tour[data-stage='list'] { display: none; }

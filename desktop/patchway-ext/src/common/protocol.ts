@@ -84,6 +84,8 @@ export interface Maintenance {
     prepare(root: string): Promise<void>;
     /** Elle görev sınırı: proje dosyalarının kopyasını alıp görevi başlatır veya bitirir. */
     manual(root: string, action: 'start' | 'stop', title: string): Promise<void>;
+    /** Arka ucun hata iletilerini arayüzle aynı dilde vermesi için. */
+    language(id: string): Promise<void>;
     /** Bu bilgisayarda PATH içinde bulunan komutlar ve yolları. */
     commands(names: string[]): Promise<Record<string, string>>;
 }

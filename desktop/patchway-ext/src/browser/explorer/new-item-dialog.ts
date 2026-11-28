@@ -1,6 +1,7 @@
 import { AbstractDialog, DialogError } from '@theia/core/lib/browser';
 import { KINDS, NewItem, NewKind, planNewItem } from '../../common/new-item.js';
 import { iconFor } from '../../common/file-icons.js';
+import { tr } from '../../common/i18n.js';
 
 /**
  * "Yeni" penceresi: tek alan, tür listesi ve oluşacak yolun canlı önizlemesi.
@@ -14,17 +15,17 @@ export class NewItemDialog extends AbstractDialog<NewItem> {
     protected chosen: NewKind | undefined;
 
     constructor(protected readonly folder: string, protected readonly exists: (path: string) => Promise<boolean>) {
-        super({ title: 'Yeni' });
+        super({ title: tr('Yeni') });
         this.addClass('pw-new');
         this.input.className = 'theia-input pw-new-input';
-        this.input.placeholder = 'ad, klasör/ad.ts veya klasör/';
-        this.input.setAttribute('aria-label', 'Ad');
+        this.input.placeholder = tr('ad, klasör/ad.ts veya klasör/');
+        this.input.setAttribute('aria-label', tr('Ad'));
         this.input.spellcheck = false;
 
         const list = document.createElement('div');
         list.className = 'pw-new-kinds';
         list.setAttribute('role', 'radiogroup');
-        list.setAttribute('aria-label', 'Tür');
+        list.setAttribute('aria-label', tr('Tür'));
         this.options = KINDS.map(({ kind, label, hint, sample }) => {
             const option = document.createElement('button');
             option.type = 'button';
@@ -45,8 +46,8 @@ export class NewItemDialog extends AbstractDialog<NewItem> {
 
         this.preview.className = 'pw-new-preview';
         this.contentNode.append(this.input, list, this.preview);
-        this.appendCloseButton('Vazgeç');
-        this.appendAcceptButton('Oluştur');
+        this.appendCloseButton(tr('Vazgeç'));
+        this.appendAcceptButton(tr('Oluştur'));
         this.paint();
     }
 
@@ -107,6 +108,6 @@ export class NewItemDialog extends AbstractDialog<NewItem> {
         if ('error' in plan) {
             return this.input.value ? plan.error : false;
         }
-        return await this.exists(value.path) ? 'Bu yolda aynı adda bir öğe var.' : '';
+        return await this.exists(value.path) ? tr('Bu yolda aynı adda bir öğe var.') : '';
     }
 }

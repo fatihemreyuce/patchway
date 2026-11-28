@@ -21,14 +21,15 @@ import { SendToAgent } from './send-to-agent.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 import { TestService } from './test-service.js';
+import { locale, tr } from '../common/i18n.js';
 
-export const OPEN_HISTORY: Command = { id: 'patchway.history.open', category: 'Patchway', label: 'Dosyanın zaman şeridi' };
+export const OPEN_HISTORY: Command = { id: 'patchway.history.open', category: 'Patchway', label: tr('Dosyanın zaman şeridi') };
 export interface HistoryOptions { uri: string }
 
 const COLORS: Record<string, string> = { 'Claude Code': '#f09a5c', Codex: '#12bfae', 'Gemini CLI': '#a08cff', Antigravity: '#4f8cff' };
 const OTHERS = ['#e0679b', '#d9b13b', '#5fb4e8', '#8cc152'];
 const TEST: Record<TestStatus, [string, string]> = {
-    passed: ['Test geçti', 'ok'], failed: ['Test kaldı', 'high'], cancelled: ['Test iptal', 'mid'], 'not-run': ['Test çalışmadı', 'mid'], unknown: ['Test belirsiz', 'mid'],
+    passed: [tr('Test geçti'), 'ok'], failed: [tr('Test kaldı'), 'high'], cancelled: [tr('Test iptal'), 'mid'], 'not-run': [tr('Test çalışmadı'), 'mid'], unknown: [tr('Test belirsiz'), 'mid'],
 };
 const STEP_TIME = 1500;
 
@@ -81,7 +82,7 @@ export class HistoryWidget extends ReactWidget {
     configure(options: HistoryOptions): void {
         this.uri = new URI(options.uri);
         this.id = `${HistoryWidget.ID}:${options.uri}`;
-        this.title.label = `${this.uri.path.base} · zaman şeridi`;
+        this.title.label = tr('{0} · zaman şeridi', this.uri.path.base);
         this.title.caption = this.title.label;
         this.load();
     }
@@ -103,7 +104,7 @@ export class HistoryWidget extends ReactWidget {
             for (const { task, file } of entries) {
                 const content = await this.review.contents(root!, file);
                 if ((file.before && content.before === undefined) || (file.after && content.after === undefined)) {
-                    throw new Error('Bu dosya metin olarak okunamıyor veya çok büyük.');
+                    throw new Error(tr('Bu dosya metin olarak okunamıyor veya çok büyük.'));
                 }
                 versions.push({ id: task.id, before: content.before, after: content.after });
             }
@@ -174,8 +175,8 @@ export class HistoryWidget extends ReactWidget {
     protected describe(step: HistoryStep): { who: string; title: string; color: string; entry?: Entry } {
         const entry = step.id ? this.entries.get(step.id) : undefined;
         if (!entry) {
-            return step.kind === 'base' ? { who: 'Önceden', title: 'ilk saklanan görevden önce', color: '#7d87ad' }
-                : { who: 'Görev dışı', title: 'elle değişiklik veya geri alma', color: '#8e9ac4' };
+            return step.kind === 'base' ? { who: tr('Önceden'), title: tr('ilk saklanan görevden önce'), color: '#7d87ad' }
+                : { who: tr('Görev dışı'), title: tr('elle değişiklik veya geri alma'), color: '#8e9ac4' };
         }
         const who = agentOf(entry.task, this.names);
         const hash = [...who].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
@@ -192,10 +193,10 @@ export class HistoryWidget extends ReactWidget {
             return <p className="pw-empty" role="alert">{this.error}</p>;
         }
         if (!this.steps) {
-            return <p className="pw-empty">Yükleniyor…</p>;
+            return <p className="pw-empty">{tr('Yükleniyor…')}</p>;
         }
         if (!this.steps.length) {
-            return <p className="pw-empty">Bu dosyayı saklanan görevlerden hiçbiri değiştirmemiş. Ajan değiştirince zaman şeridi burada oluşur.</p>;
+            return <p className="pw-empty">{tr('Bu dosyayı saklanan görevlerden hiçbiri değiştirmemiş. Ajan değiştirince zaman şeridi burada oluşur.')}</p>;
         }
         const step = this.steps[this.at];
         const lines = this.colored.get(this.at);
@@ -208,10 +209,10 @@ export class HistoryWidget extends ReactWidget {
                         <span className="pw-time-no">{row.state === 'removed' ? '−' : ++number}</span>
                         {lines?.[i] !== undefined ? <span className="pw-time-text" dangerouslySetInnerHTML={{ __html: lines[i] || ' ' }} />
                             : <span className="pw-time-text">{row.text || ' '}</span>}
-                        <span className="pw-time-tag">{row.state === 'removed' ? 'bu adımda silindi' : `${owner.who} · ${owner.title}`}</span>
+                        <span className="pw-time-tag">{row.state === 'removed' ? tr('bu adımda silindi') : `${owner.who} · ${owner.title}`}</span>
                     </div>;
                 })}
-                {!step.rows.length && <p className="pw-empty">Bu adımda dosya boş veya yok.</p>}
+                {!step.rows.length && <p className="pw-empty">{tr('Bu adımda dosya boş veya yok.')}</p>}
             </div>
             {this.renderStory(step)}
             {this.renderRail()}
@@ -220,7 +221,7 @@ export class HistoryWidget extends ReactWidget {
 
     protected renderStory(step: HistoryStep): React.ReactNode {
         const { who, title, color, entry } = this.describe(step);
-        const clock = entry && new Date(entry.task.startedAt).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+        const clock = entry && new Date(entry.task.startedAt).toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
         const result = entry && resultsFor(entry.task, this.tests.runs).after?.status;
         const decision = entry?.file.decision;
         const added = step.rows.findIndex(row => row.state === 'added');
@@ -237,31 +238,31 @@ export class HistoryWidget extends ReactWidget {
         }
         // Satır numaraları yalnızca son hâlde dosyadakilerle aynıdır.
         const latest = this.at === this.steps!.length - 1;
-        return <article className="pw-time-story" style={{ '--who': color } as React.CSSProperties} aria-label="Adımın ayrıntısı">
+        return <article className="pw-time-story" style={{ '--who': color } as React.CSSProperties} aria-label={tr('Adımın ayrıntısı')}>
             <header><i aria-hidden="true">{who.slice(0, 2)}</i><div><b>{title}</b><small>{who}{clock ? ` · ${clock}` : ''}</small></div></header>
             {entry?.task.reply && <blockquote title={entry.task.reply}>{entry.task.reply}</blockquote>}
             <p>
                 <span className="pw-chip" data-tone="ok">+{step.added}</span><span className="pw-chip" data-tone="high">−{step.removed}</span>
-                {entry && <span className="pw-chip" data-tone={decision === 'kept' ? 'ok' : decision ? 'mid' : 'none'}>{decision === 'kept' ? 'Tutuldu' : decision ? 'Geri alındı' : 'Karar bekliyor'}</span>}
+                {entry && <span className="pw-chip" data-tone={decision === 'kept' ? 'ok' : decision ? 'mid' : 'none'}>{decision === 'kept' ? tr('Tutuldu') : decision ? tr('Geri alındı') : tr('Karar bekliyor')}</span>}
                 {result && <span className="pw-chip" data-tone={TEST[result][1]}>{TEST[result][0]}</span>}
             </p>
             {entry && <div>
-                <button className="theia-button" onClick={() => this.rewind(entry.task)}><span className="codicon codicon-history" aria-hidden="true" />Görevden öncesine dön</button>
-                <button className="theia-button secondary" onClick={() => this.review.showDiff(this.tasks.root!, entry.file)}><span className="codicon codicon-diff" aria-hidden="true" />Farkı gör</button>
+                <button className="theia-button" onClick={() => this.rewind(entry.task)}><span className="codicon codicon-history" aria-hidden="true" />{tr('Görevden öncesine dön')}</button>
+                <button className="theia-button secondary" onClick={() => this.review.showDiff(this.tasks.root!, entry.file)}><span className="codicon codicon-diff" aria-hidden="true" />{tr('Farkı gör')}</button>
                 <button className="theia-button secondary" onClick={() => this.agent.note(this.path, latest && from ? { from, to } : undefined)}>
-                    <span className="codicon codicon-comment" aria-hidden="true" />Ajana sor</button>
+                    <span className="codicon codicon-comment" aria-hidden="true" />{tr('Ajana sor')}</button>
             </div>}
         </article>;
     }
 
     protected renderRail(): React.ReactNode {
         const steps = this.steps!;
-        return <div className="pw-time-rail" aria-label="Dosyanın zaman şeridi">
+        return <div className="pw-time-rail" aria-label={tr('Dosyanın zaman şeridi')}>
             <div>
-                <button className="pw-time-play" title="Baştan oynat" aria-label="Baştan oynat" onClick={() => this.play()}><span className="codicon codicon-play" aria-hidden="true" /></button>
-                <button title="Önceki adım" aria-label="Önceki adım" disabled={this.at === 0} onClick={() => this.go(this.at - 1)}><span className="codicon codicon-chevron-left" aria-hidden="true" /></button>
-                <button title="Sonraki adım" aria-label="Sonraki adım" disabled={this.at === steps.length - 1} onClick={() => this.go(this.at + 1)}><span className="codicon codicon-chevron-right" aria-hidden="true" /></button>
-                <h3>Bu dosya nasıl bu hâle geldi?<small>{this.at + 1} / {steps.length} · saklanan son görevler</small></h3>
+                <button className="pw-time-play" title={tr('Baştan oynat')} aria-label={tr('Baştan oynat')} onClick={() => this.play()}><span className="codicon codicon-play" aria-hidden="true" /></button>
+                <button title={tr('Önceki adım')} aria-label={tr('Önceki adım')} disabled={this.at === 0} onClick={() => this.go(this.at - 1)}><span className="codicon codicon-chevron-left" aria-hidden="true" /></button>
+                <button title={tr('Sonraki adım')} aria-label={tr('Sonraki adım')} disabled={this.at === steps.length - 1} onClick={() => this.go(this.at + 1)}><span className="codicon codicon-chevron-right" aria-hidden="true" /></button>
+                <h3>{tr('Bu dosya nasıl bu hâle geldi?')}<small>{this.at + 1} / {steps.length}{' '}{tr('· saklanan son görevler')}</small></h3>
             </div>
             <ol>{steps.map((step, i) => {
                 const { who, title, color } = this.describe(step);

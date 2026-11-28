@@ -15,6 +15,7 @@ import { Selected } from './message-writer.js';
 import { Review, ReviewService } from './review-service.js';
 import { SendToAgent } from './send-to-agent.js';
 import { TasksService } from './tasks-service.js';
+import { answerIn, tr } from '../common/i18n.js';
 
 const OWNER = 'patchway-hakem';
 
@@ -68,11 +69,11 @@ export class RefereeService {
             return;
         }
         if (!shared.length) {
-            this.messages.info('İncelenecek dosya yok; gizli bilgi taşıyabilecek dosyalar gönderilmez.');
+            this.messages.info(tr('İncelenecek dosya yok; gizli bilgi taşıyabilecek dosyalar gönderilmez.'));
             return;
         }
-        const selected = chosen ?? await this.headless.pick('Görevi hangi ajan incelesin?');
-        if (!selected || !await this.headless.consent(selected, 'hakem', 'görev metni ve kod farkı', shared.map(file => file.path))) {
+        const selected = chosen ?? await this.headless.pick(tr('Görevi hangi ajan incelesin?'));
+        if (!selected || !await this.headless.consent(selected, 'hakem', tr('görev metni ve kod farkı'), shared.map(file => file.path))) {
             return;
         }
         const id = `hakem-${Date.now()}`;
@@ -83,15 +84,15 @@ export class RefereeService {
             for (const file of shared) {
                 patches.push(await this.review.patch(root, file));
             }
-            const output = await this.headless.ask(buildReviewPrompt(task.title, patches), selected, id);
+            const output = await this.headless.ask(buildReviewPrompt(task.title, patches) + answerIn(), selected, id);
             const findings = parseFindings(output, shared.map(file => file.path));
             if (!findings) {
-                throw new Error(`Yanıt anlaşılamadı: ${output.slice(0, 200) || 'boş'}`);
+                throw new Error(tr('Yanıt anlaşılamadı: {0}', output.slice(0, 200) || tr('boş')));
             }
             this.records[task.before!] = { name: selected.name, at: new Date().toISOString(), findings };
             await this.save();
         } catch (error) {
-            this.messages.error(`Hakem inceleyemedi: ${error instanceof Error ? error.message : error}`);
+            this.messages.error(tr('Hakem inceleyemedi: {0}', error instanceof Error ? error.message : error));
         } finally {
             this.running = undefined;
             this.changed.fire();
@@ -123,7 +124,7 @@ export class RefereeService {
         const record = this.records[task.before!];
         if (record) {
             await this.files.write(this.tasks.root!.resolve(REFEREE_REPORT), findingsReport(record.name, record.findings));
-            await this.agent.text(`@${REFEREE_REPORT} dosyasındaki inceleme bulgularını değerlendir ve düzelt. `);
+            await this.agent.text((tr('@{0} dosyasındaki inceleme bulgularını değerlendir ve düzelt.', REFEREE_REPORT) + ' '));
         }
     }
 
@@ -148,7 +149,7 @@ export class RefereeService {
             this.problems.setMarkers(root.resolve(path), OWNER, list.map(({ name, finding }) => ({
                 range: { start: { line: finding.line - 1, character: 0 }, end: { line: finding.line - 1, character: 1000 } },
                 severity: finding.level === 'sorun' ? 2 : 3,
-                source: `Hakem (${name})`,
+                source: tr('Hakem ({0})', name),
                 message: finding.note,
             })));
         }

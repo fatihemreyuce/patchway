@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 export type NewKind = 'file' | 'ts' | 'react' | 'folder';
 export interface NewItem {
     kind: NewKind;
@@ -7,25 +8,25 @@ export interface NewItem {
 }
 
 export const KINDS: { kind: NewKind; label: string; hint: string; sample: string }[] = [
-    { kind: 'file', label: 'Dosya', hint: 'uzantısını sen yaz', sample: 'dosya' },
-    { kind: 'ts', label: 'TypeScript', hint: '.ts', sample: 'a.ts' },
-    { kind: 'react', label: 'React bileşeni', hint: '.tsx, iskeletle', sample: 'a.tsx' },
-    { kind: 'folder', label: 'Klasör', hint: 'veya sona / ekle', sample: 'klasor' },
+    { kind: 'file', label: tr('Dosya'), hint: tr('uzantısını sen yaz'), sample: 'dosya' },
+    { kind: 'ts', label: tr('TypeScript'), hint: '.ts', sample: 'a.ts' },
+    { kind: 'react', label: tr('React bileşeni'), hint: '.tsx, iskeletle', sample: 'a.tsx' },
+    { kind: 'folder', label: tr('Klasör'), hint: tr('veya sona / ekle'), sample: 'klasor' },
 ];
 
 const RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i;
 
 function segmentError(name: string): string | undefined {
     if (!name || name === '.' || name === '..') {
-        return 'Boş, "." veya ".." parçası olamaz.';
+        return tr('Boş, "." veya ".." parçası olamaz.');
     }
     if (/[:*?"<>|\u0000-\u001f]/.test(name)) {
-        return 'Adda : * ? " < > | kullanılamaz.';
+        return tr('Adda : * ? " < > | kullanılamaz.');
     }
     if (name !== name.trim() || name.endsWith('.')) {
-        return 'Ad boşlukla başlayıp bitemez, nokta ile bitemez.';
+        return tr('Ad boşlukla başlayıp bitemez, nokta ile bitemez.');
     }
-    return RESERVED.test(name) ? `"${name}" Windows tarafından ayrılmış.` : undefined;
+    return RESERVED.test(name) ? tr('"{0}" Windows tarafından ayrılmış.', name) : undefined;
 }
 
 function componentName(file: string): string {
@@ -41,7 +42,7 @@ function componentName(file: string): string {
 export function planNewItem(input: string, chosen?: NewKind): NewItem | { error: string } {
     let path = input.trim().replace(/\\/g, '/');
     if (!path) {
-        return { error: 'Bir ad yaz.' };
+        return { error: tr('Bir ad yaz.') };
     }
     const trailing = path.endsWith('/');
     path = trailing ? path.slice(0, -1) : path;
@@ -50,7 +51,7 @@ export function planNewItem(input: string, chosen?: NewKind): NewItem | { error:
     const parts = path.split('/');
     const last = parts.at(-1)!;
     if (extension && /^\.tsx?$/i.test(last)) {
-        return { error: 'Uzantıdan önce bir ad yaz.' };
+        return { error: tr('Uzantıdan önce bir ad yaz.') };
     }
     if (extension && last && !last.toLowerCase().endsWith(extension)) {
         parts[parts.length - 1] = last + extension;

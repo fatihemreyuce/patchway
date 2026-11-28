@@ -7,7 +7,7 @@ const MATCHER = 'Read|Edit|Write|Bash|PowerShell';
 describe('addPatchwayHooks', () => {
     it('boş ayara üç olayı ekler', () => {
         const result = JSON.parse(addPatchwayHooks(undefined));
-        assert.deepEqual(Object.keys(result.hooks), ['UserPromptSubmit', 'PostToolUse', 'Stop']);
+        assert.deepEqual(Object.keys(result.hooks), ['UserPromptSubmit', 'PostToolUse', 'Stop', 'Notification', 'PreToolUse']);
         assert.equal(result.hooks.PostToolUse[0].matcher, MATCHER);
         assert.deepEqual(result.hooks.Stop[0].hooks[0].args, ['${CLAUDE_PROJECT_DIR}/.patchway/hook.mjs']);
         assert.equal(result.hooks.Stop[0].hooks[0].command, 'node');

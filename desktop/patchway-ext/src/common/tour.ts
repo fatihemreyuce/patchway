@@ -1,3 +1,4 @@
+import { tr } from './i18n.js';
 /* İlk açılış turu: adımlar, balonun yeri ve "İlk görevin" listesi. */
 
 export interface Rect { left: number; top: number; width: number; height: number }
@@ -48,31 +49,31 @@ export interface Step { target: Target; icon: string; tone: string; title: strin
 
 export const STEPS: Step[] = [
     {
-        target: 'agent', icon: 'sparkle', tone: 'info', title: 'Ajanını seç',
-        text: 'Bu bilgisayarda kurulu ajanlar burada. Birine tıkla; kendi girişinle terminalde açılır.',
-        tip: 'Listede yoksa komutunu arama kutusuna yazıp Enter’a bas.',
+        target: 'agent', icon: 'sparkle', tone: 'info', title: tr('Ajanını seç'),
+        text: tr('Bu bilgisayarda kurulu ajanlar burada. Birine tıkla; kendi girişinle terminalde açılır.'),
+        tip: tr('Listede yoksa komutunu arama kutusuna yazıp Enter’a bas.'),
     },
     {
-        target: 'changes', icon: 'diff', tone: 'purple', title: 'Değişiklikleri incele',
-        text: 'Ajan bitince değişen dosyalar burada. Riskli olanlar öne çıkar; her birini tut veya geri al.',
-        tip: 'Claude Code dışındaki ajanlarda görevden önce “Görevi başlat”a bas.',
+        target: 'changes', icon: 'diff', tone: 'purple', title: tr('Değişiklikleri incele'),
+        text: tr('Ajan bitince değişen dosyalar burada. Riskli olanlar öne çıkar; her birini tut veya geri al.'),
+        tip: tr('Claude Code dışındaki ajanlarda görevden önce “Görevi başlat”a bas.'),
     },
     {
-        target: 'dock', icon: 'beaker', tone: 'ok', title: 'Testle doğrula',
-        text: 'Projende test varsa alttaki çubukta “Test bağla” çıkar. Önce ve sonra sonuçları görev kartında karşılaştırılır.',
-        tip: 'Test kırılırsa tek tuşla hatayı ajana geri gönderirsin.',
+        target: 'dock', icon: 'beaker', tone: 'ok', title: tr('Testle doğrula'),
+        text: tr('Projende test varsa alttaki çubukta “Test bağla” çıkar. Önce ve sonra sonuçları görev kartında karşılaştırılır.'),
+        tip: tr('Test kırılırsa tek tuşla hatayı ajana geri gönderirsin.'),
     },
     {
-        target: 'files', icon: 'files', tone: 'mid', title: 'Korkmadan dene',
-        text: 'Beğenmediğin bir görevin öncesine dönebilirsin. Dokunulmasını istemediğin dosyaya sağ tıklayıp yasak bölgeye ekle.',
-        tip: 'Bu turu Menü → Yardım → Tanıtım turu ile yeniden açabilirsin.',
+        target: 'files', icon: 'files', tone: 'mid', title: tr('Korkmadan dene'),
+        text: tr('Beğenmediğin bir görevin öncesine dönebilirsin. Dokunulmasını istemediğin dosyaya sağ tıklayıp yasak bölgeye ekle.'),
+        tip: tr('Bu turu Menü → Yardım → Tanıtım turu ile yeniden açabilirsin.'),
     },
 ];
 
 export type Item = 'agent' | 'task' | 'decide' | 'test';
 export const ITEMS: [Item, string][] = [
-    ['agent', 'Bir ajan veya terminal başlat'], ['task', 'Ajana küçük bir görev ver'],
-    ['decide', 'Bir değişikliği tut veya geri al'], ['test', 'Testi çalıştır'],
+    ['agent', tr('Bir ajan veya terminal başlat')], ['task', tr('Ajana küçük bir görev ver')],
+    ['decide', tr('Bir değişikliği tut veya geri al')], ['test', tr('Testi çalıştır')],
 ];
 
 /** Turdan sonra yapılmış liste maddeleri. */

@@ -1,7 +1,7 @@
 // Aşama 0 kabul denemesi: gerçek Electron uygulaması, gerçek dosya ve gerçek PowerShell.
 // Claude Code çalıştırılmaz; hook olayları betiğe elle verilir.
 // Kullanım: npm run e2e -- [ekran görüntüsü klasörü]
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -31,6 +31,13 @@ async function step(name, run) {
         results.push(`FAIL ${name}: ${error.message.split('\n')[0]}`);
         console.log(results.at(-1));
         await page.screenshot({ path: join(shots, `hata-${results.length}.png`) });
+        await tidy();
+    }
+}
+/** Düşen adımın açık bıraktığı pencere ve ekranlar sonraki adımları engellemesin. */
+async function tidy() {
+    for (const selector of ['.dialogBlock .pw-dialog-x', '.pw-sheet button[aria-label="Kapat"]', '#patchway-team button[aria-label="Kapat"]']) {
+        await page.locator(selector).first().click({ timeout: 1000 }).catch(() => undefined);
     }
 }
 const file = name => join(project, name);
@@ -1359,7 +1366,8 @@ try {
         });
         // Görevlerden sonra kullanıcı bir dosyayı kendisi değiştirir.
         writeFileSync(file('ozet.test.js'), 'benim değişikliğim\n');
-        await panel.getByText('sonraki görev').waitFor();
+        // Görev bitmeden dönülemez; kartın sonuçlanması beklenir.
+        await (await card('sonraki görev')).getByRole('button', { name: 'Tümünü tut' }).waitFor();
         const item = await card('özet görevi');
         await item.getByRole('button', { name: /Bu görevden öncesine dön/ }).click();
         const dialog = page.locator('.pw-rewind');
@@ -1603,6 +1611,311 @@ try {
         await view.locator('.pw-setting', { hasText: 'echo ayardan' }).getByRole('button', { name: 'Kaldır' }).click();
         await view.getByRole('button', { name: 'Ayarları kapat' }).click();
         await page.locator('.pw-agent-row[title="echo ayardan başlat"]').waitFor({ state: 'detached' });
+    });
+
+    // ---- Yedi yeni özellik ----
+    const run = async label => {
+        await page.keyboard.press('F1');
+        await page.locator('.quick-input-widget input').fill(`>Patchway: ${label}`);
+        await page.locator('.quick-input-list .monaco-list-row', { hasText: label }).first().click();
+    };
+    const sheet = page.locator('.pw-sheet');
+    const closeSheet = async () => {
+        await sheet.getByRole('button', { name: 'Kapat', exact: true }).click();
+        await sheet.waitFor({ state: 'detached' });
+    };
+    const overflow = [];
+    /** Ekranın kutusundan taşan görünür öğe not edilir. */
+    const fits = async (selector = '.pw-sheet-card') => {
+        const outside = await page.evaluate(card => {
+            const box = document.querySelector(card);
+            const edge = box.getBoundingClientRect();
+            return [...box.querySelectorAll('*')].filter(node => {
+                const rect = node.getBoundingClientRect();
+                return rect.width && (rect.right > edge.right + 1 || rect.left < edge.left - 1);
+            }).map(node => `${node.tagName}.${node.className}`).slice(0, 4);
+        }, selector);
+        if (outside.length) {
+            overflow.push(`${selector}: ${outside.join(', ')}`);
+        }
+    };
+    const shot = name => page.screenshot({ path: join(shots, `desktop-${name}.png`) });
+
+    await step('proje kuralları onayla ajan dosyalarına yazılır ve geri alınır', async () => {
+        writeFileSync(file('CLAUDE.md'), '# Kendi notum\n');
+        await run('Proje kuralları');
+        const area = sheet.getByRole('textbox', { name: 'Kural metni' });
+        await area.waitFor();
+        await area.fill('- Yeni kod için test yaz.\n- migrations klasörüne dokunma.');
+        await sheet.getByText('Değişecek').first().waitFor();
+        await fits();
+        const overlap = await page.evaluate(() => document.querySelector('.pw-rules textarea').getBoundingClientRect().right
+            - document.querySelector('.pw-rules aside').getBoundingClientRect().left);
+        if (overlap > 1) {
+            overflow.push(`metin kutusu listenin altına ${overlap}px taşıyor`);
+        }
+        await shot('kurallar');
+        await sheet.getByRole('button', { name: 'Değişiklikleri göster' }).click();
+        await page.locator('.pw-dialog-head h2', { hasText: '3 dosyaya yazılsın mı?' }).waitFor();
+        if (existsSync(file('AGENTS.md'))) {
+            throw new Error('onaydan önce yazıldı');
+        }
+        await shot('kurallar-onay');
+        await confirm('Dosyalara yaz');
+        await until(() => existsSync(file('GEMINI.md')), 'kurallar yazılmadı');
+        const written = raw0('CLAUDE.md');
+        if (!written.startsWith('# Kendi notum\n') || !written.includes('- Yeni kod için test yaz.') || existsSync(file('.github/copilot-instructions.md'))) {
+            throw new Error(`beklenmeyen içerik: ${written}`);
+        }
+        await sheet.getByText('Güncel').first().waitFor();
+        await closeSheet();
+        await page.locator('.theia-notification-list-item', { hasText: 'Kurallar 3 dosyaya yazıldı' }).getByRole('button', { name: 'Geri al' }).click();
+        await until(() => raw0('CLAUDE.md') === '# Kendi notum\n' && !existsSync(file('AGENTS.md')), 'geri alınmadı');
+    });
+
+    await step('bekleyen ajan üst çubukta görünür ve yanıtlanınca kalkar', async () => {
+        hook({ session_id: 'bekleyen', hook_event_name: 'Notification', notification_type: 'permission_prompt', message: 'Bash kullanmak için iznin gerekiyor' });
+        const button = page.locator('#patchway-info .pw-waiting-button');
+        await button.getByText('1 bekliyor').waitFor();
+        await button.click();
+        const list = page.locator('#patchway-waiting');
+        await list.getByText('Onay bekliyor').waitFor();
+        await list.getByText('Bash kullanmak için iznin gerekiyor').waitFor();
+        await fits('#patchway-waiting');
+        await shot('bekleyenler');
+        await page.keyboard.press('Escape');
+        await list.waitFor({ state: 'detached' });
+        hook({ session_id: 'bekleyen', hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command: 'npm test' } });
+        await button.getByText('1 bekliyor').waitFor({ state: 'detached' });
+    });
+
+    await step('komut bekçisi riskli komutu sorar, engeller veya izin verir', async () => {
+        await until(() => existsSync(file('.patchway/guard/alive')) && existsSync(file('.patchway/guard.json')), 'bekçi hazır değil');
+        const ask = command => new Promise(done => {
+            const child = spawn('node', [join(project, '.patchway/hook.mjs')]);
+            let output = '';
+            child.stdout.on('data', chunk => output += chunk);
+            child.on('close', () => done(output ? JSON.parse(output).hookSpecificOutput : undefined));
+            child.stdin.end(JSON.stringify({ session_id: 'bekci', hook_event_name: 'PreToolUse', tool_name: 'Bash', tool_input: { command } }));
+        });
+        const dialog = page.locator('.dialogBlock');
+        const first = ask('git push --force origin main');
+        await dialog.locator('mark', { hasText: 'push --force' }).waitFor();
+        await shot('bekci-soru');
+        await dialog.getByRole('textbox').fill('zorla gönderme');
+        await confirm('Engelle');
+        const denied = await first;
+        if (denied?.permissionDecision !== 'deny' || denied.permissionDecisionReason !== 'zorla gönderme') {
+            throw new Error(`engel iletilmedi: ${JSON.stringify(denied)}`);
+        }
+        const second = ask('rm -rf dist');
+        await dialog.getByText('Klasörü geri dönüşsüz siler').waitFor();
+        await confirm('Bu sefer izin ver');
+        if ((await second)?.permissionDecision !== 'allow') {
+            throw new Error('izin iletilmedi');
+        }
+        await run('Komut bekçisi');
+        await sheet.getByRole('radiogroup', { name: 'npm publish' }).getByRole('radio', { name: 'Engelle' }).click();
+        await sheet.getByRole('textbox', { name: 'Kendi kuralın' }).fill('terraform destroy');
+        await sheet.getByRole('button', { name: 'Ekle' }).click();
+        await until(() => raw0('.patchway/guard.json').includes('terraform destroy'), 'kural kaydedilmedi');
+        await fits();
+        await shot('bekci-kurallar');
+        const third = await ask('npm publish');
+        if (third?.permissionDecision !== 'deny') {
+            throw new Error('engelle kuralı sormadan engellemedi');
+        }
+        await sheet.getByRole('button', { name: 'Geçmiş' }).click();
+        await sheet.getByText('Kural engelledi').waitFor();
+        await sheet.getByText('İzin verdin').waitFor();
+        await shot('bekci-gecmis');
+        await closeSheet();
+    });
+
+    let colour = '#2864dc';
+    const web = createServer((request, response) => {
+        if (request.url.startsWith('/api/')) {
+            response.statusCode = 500;
+            response.end('hata');
+            return;
+        }
+        response.setHeader('content-type', 'text/html; charset=utf-8');
+        response.end(`<!doctype html><title>Manav</title><body style="margin:0;font:20px sans-serif"><header style="height:120px;background:${colour}"></header><h1>Manav</h1>
+<script>console.error('Sepet toplamı hesaplanamadı'); fetch('/api/kupon?anahtar=gizli');</script>`);
+    });
+    await new Promise(done => web.listen(0, '127.0.0.1', done));
+    const site = `http://127.0.0.1:${web.address().port}/`;
+    try {
+        await step('önizlemedeki hata ve başarısız istek ajana rapor olarak hazırlanır', async () => {
+            await run('Canlı önizleme');
+            const preview = page.locator('#patchway-preview');
+            const input = preview.getByRole('textbox', { name: 'Adres' });
+            await input.fill(site);
+            await input.press('Enter');
+            const drawer = preview.locator('.pw-problems');
+            await drawer.getByText('Sepet toplamı hesaplanamadı').waitFor({ timeout: 30000 });
+            await drawer.getByText('/api/kupon → 500').waitFor();
+            await shot('onizleme-hatalar');
+            await drawer.getByRole('button', { name: /Hataları ajana gönder \(2\)/ }).click();
+            await until(() => existsSync(file('.patchway/onizleme-hatalari.md')), 'rapor yazılmadı');
+            const report = raw0('.patchway/onizleme-hatalari.md');
+            if (!report.includes('Sepet toplamı hesaplanamadı') || !report.includes('/api/kupon → 500') || report.includes('gizli')) {
+                throw new Error(`rapor yanlış: ${report}`);
+            }
+        });
+
+        await step('görevin önce ve sonra görüntüsü alınır ve fark işaretlenir', async () => {
+            writeFileSync(file('.patchway/shots.json'), JSON.stringify({ pages: [{ url: site, on: true }], phone: false }));
+            hook({ session_id: 'goruntu', hook_event_name: 'UserPromptSubmit', prompt: 'başlık rengini değiştir' });
+            const folder = () => JSON.parse(readFileSync(file('.patchway/events.jsonl'), 'utf8').trim().split('\n').at(-1)).snapshot;
+            const key = folder();
+            const record = () => {
+                try {
+                    return JSON.parse(readFileSync(file(`.patchway/shots/${key}/record.json`), 'utf8'));
+                } catch {
+                    return undefined;
+                }
+            };
+            await until(() => record()?.shots[0].before, 'önceki görüntü alınmadı', 30000);
+            colour = '#0a877c';
+            writeFileSync(file('renk-gorev.txt'), 'yeşil');
+            hook({ session_id: 'goruntu', hook_event_name: 'Stop', last_assistant_message: 'Tamam.' });
+            await until(() => record()?.shots[0].after, 'sonraki görüntü alınmadı', 30000);
+            const item = panel.locator('.pw-task', { hasText: 'başlık rengini değiştir' });
+            if (await item.locator('.pw-summary').getAttribute('aria-expanded') !== 'true') {
+                await item.locator('.pw-summary').click();
+            }
+            await item.getByRole('button', { name: 'Görsel fark' }).click();
+            await sheet.getByText(/bölge değişti/).waitFor();
+            await fits();
+            await shot('gorsel-fark');
+            await sheet.getByRole('button', { name: 'Farkı işaretle' }).click();
+            await sheet.locator('.pw-shots-stage mark').first().waitFor();
+            await shot('gorsel-fark-isaret');
+            await sheet.getByRole('button', { name: 'Yan yana' }).click();
+            await fits();
+            await sheet.getByRole('button', { name: 'Hangi sayfalar' }).click();
+            await sheet.getByRole('switch', { name: site }).waitFor();
+            await fits();
+            await closeSheet();
+            writeFileSync(file('.patchway/shots.json'), '{ "pages": [] }');
+        });
+    } finally {
+        web.close();
+    }
+
+    await step('görevin token kullanımı kartta ve karnede görünür', async () => {
+        const transcript = join(temp, 'oturum.jsonl');
+        hook({ session_id: 'kullanim', hook_event_name: 'UserPromptSubmit', prompt: 'kullanım görevi' });
+        writeFileSync(transcript, JSON.stringify({ type: 'assistant', timestamp: new Date().toISOString(),
+            message: { id: 'm1', usage: { input_tokens: 38000, output_tokens: 21000, cache_read_input_tokens: 123000 } } }) + '\n');
+        hook({ session_id: 'kullanim', hook_event_name: 'Stop', transcript_path: transcript });
+        await panel.locator('.pw-task', { hasText: 'kullanım görevi' }).getByText(/token/).first().waitFor();
+        await run('Karne');
+        const team = page.locator('#patchway-team');
+        await team.getByRole('button', { name: 'Kullanım' }).click();
+        await team.locator('.pw-usage li button', { hasText: 'kullanım görevi' }).click();
+        await team.locator('.pw-usage li p', { hasText: 'Girdi' }).waitFor();
+        await fits('.pw-team-sheet');
+        await shot('kullanim');
+        await team.getByRole('button', { name: 'Kapat', exact: true }).click();
+    });
+
+    await step('görev kuyruğu sırayla yazar, test geçince sıradakine geçer', async () => {
+        // Gerçek ajan çalıştırılmaz; komut olarak yankı kullanılır.
+        const agent = { command: 'echo kuyruk', name: 'Yankı' };
+        writeFileSync(file('.patchway/queue.json'), JSON.stringify({ auto: false, items: [
+            { id: 'q1', text: 'birinci kuyruk görevi', agent, status: 'waiting' },
+            { id: 'q2', text: 'ikinci kuyruk görevi', agent, status: 'waiting' },
+        ] }));
+        await page.reload();
+        await ready(page);
+        await page.waitForTimeout(3000);
+        await run('Görev kuyruğu');
+        await sheet.getByText('ikinci kuyruk görevi').waitFor();
+        await page.waitForTimeout(1000);
+        if (!raw0('.patchway/queue.json').includes('"waiting"')) {
+            throw new Error('açılışta kendiliğinden başladı');
+        }
+        await fits();
+        await shot('kuyruk');
+        await sheet.getByRole('button', { name: 'Kuyruğu başlat' }).click();
+        await sheet.getByText('Yankı çalışıyor').waitFor({ timeout: 60000 });
+        await shot('kuyruk-calisiyor');
+        await page.waitForTimeout(8000);
+        await sheet.getByRole('button', { name: 'Görevi bitir' }).click();
+        await sheet.locator('li[data-status="done"]', { hasText: 'birinci' }).waitFor({ timeout: 60000 });
+        await sheet.locator('li[data-status="running"]', { hasText: 'ikinci' }).waitFor({ timeout: 60000 });
+        await page.waitForTimeout(8000);
+        await sheet.getByRole('button', { name: 'Görevi bitir' }).click();
+        await sheet.locator('li[data-status="done"]', { hasText: 'ikinci' }).waitFor({ timeout: 60000 });
+        await fits();
+        await shot('kuyruk-bitti');
+        await closeSheet();
+        await page.locator('.pw-agent-tab').getByRole('button', { name: /terminalini kapat/ }).first().click().catch(() => undefined);
+    });
+
+    await step('yeni ekranlarda taşan öğe yok', async () => {
+        if (overflow.length) {
+            throw new Error(overflow.join(' | '));
+        }
+    });
+
+    await step('arayüz dili değişir, bütün parçalar o dilde açılır ve geri dönülür', async () => {
+        const settings = page.locator('#patchway-settings');
+        // Dilden bağımsız seçiciler: dock'un son düğmesi ayarlar, altıncı bölüm dildir.
+        const openLanguages = async () => {
+            await page.locator('#patchway-run button').last().click();
+            await settings.locator('nav button').nth(5).click();
+        };
+        const choose = async id => {
+            await settings.locator(`button[data-language="${id}"]`).click();
+            await page.waitForTimeout(500);
+            if (id !== 'tr') {
+                await page.screenshot({ path: join(shots, `desktop-dil-secimi-${id}.png`) });
+            }
+            await settings.locator('.pw-lang-go').click();
+            await page.locator('.dialogBlock .theia-button.main').click();
+            await page.waitForFunction(wanted => document.documentElement.lang === wanted, id, { timeout: 60000 });
+            await ready(page);
+            await page.waitForTimeout(3000);
+        };
+        await openLanguages();
+        // Kaydedilmemiş dosya varken yeniden yüklenmez, neden olduğu söylenir.
+        await settings.locator('button[data-language="en"]').click();
+        await settings.locator('.pw-lang-go').click();
+        const warning = settings.locator('.pw-lang-warning');
+        if (await warning.waitFor({ timeout: 3000 }).then(() => true, () => false)) {
+            await settings.locator('header button').click();
+            await page.keyboard.press('Control+Alt+s');
+            await page.waitForFunction(() => !document.querySelector('.lm-TabBar-tab.theia-mod-dirty'));
+            await openLanguages();
+        } else {
+            await page.locator('.dialogBlock .theia-button.secondary').click();
+        }
+        const ids = await settings.locator('button[data-language]').evaluateAll(list => list.map(button => button.dataset.language));
+        const others = ids.filter(id => id !== 'tr');
+        for (const [index, id] of others.entries()) {
+            if (index) {
+                await openLanguages();
+            }
+            await choose(id);
+            await page.screenshot({ path: join(shots, `desktop-dil-${id}.png`) });
+            await page.locator('#patchway-header .pw-menu').click();
+            const menu = page.locator('body > .lm-Menu.pw-main-menu');
+            await menu.waitFor();
+            const seen = await page.evaluate(() => ['patchway-run', 'patchway-header', 'patchway-tasks']
+                .map(part => document.getElementById(part)?.innerText ?? '').join(' ') + document.querySelector('body > .lm-Menu.pw-main-menu').innerText);
+            const left = seen.match(/Dosyalar|Değişiklikler|Görevi başlat|Düzen|Çalıştır|Yardım|Test bağla/g);
+            if (left) {
+                throw new Error(`${id}: Türkçe metin kaldı: ${left.join(', ')}`);
+            }
+            await page.keyboard.press('Escape');
+        }
+        await openLanguages();
+        await choose('tr');
+        await page.locator('#patchway-run').getByText('Dosyalar').waitFor();
+        return `denenen diller: ${others.join(', ')}`;
     });
 
     await step('son projeler listeden açılır ve kaldırılır', async () => {

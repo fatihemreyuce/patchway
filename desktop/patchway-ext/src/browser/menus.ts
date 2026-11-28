@@ -2,6 +2,7 @@ import { CommonMenus, FrontendApplicationContribution, KeybindingRegistry } from
 import { CommandRegistry } from '@theia/core/lib/common/command';
 import { MAIN_MENU_BAR, MenuContribution, MenuModelRegistry } from '@theia/core/lib/common/menu';
 import { inject, injectable } from '@theia/core/shared/inversify';
+import { tr } from '../common/i18n.js';
 import { COMMANDS, HIDDEN, SUBMENUS } from '../common/menu-tr.js';
 
 /** Menüleri Türkçeleştirir, simgelerini ekler ve karşılığı olmayan maddeleri kaldırır. */
@@ -34,7 +35,7 @@ export class PatchwayMenus implements MenuContribution, FrontendApplicationContr
         for (const [id, [label]] of Object.entries(COMMANDS)) {
             const command = this.commands.getCommand(id);
             if (command) {
-                command.label = label;
+                command.label = tr(label);
             }
         }
         this.translate(this.menus.getMenu(MAIN_MENU_BAR));
@@ -45,16 +46,17 @@ export class PatchwayMenus implements MenuContribution, FrontendApplicationContr
         for (const child of node?.children ?? []) {
             const own = child.action && COMMANDS[child.action.commandId];
             if (own && child.action.label) {
-                child.action.label = own[0];
+                child.action.label = tr(own[0]);
             }
             // Birleştirilmiş alt menünün adı asıl düğümdedir.
             const target = child.delegate ?? child;
             const title = typeof target.label === 'string' && SUBMENUS[target.label];
             if (title && !child.action) {
+                const label = tr(title);
                 try {
-                    target.label = title;
+                    target.label = label;
                 } catch {
-                    Object.defineProperty(target, 'label', { value: title, configurable: true });
+                    Object.defineProperty(target, 'label', { value: label, configurable: true });
                 }
             }
             this.translate(child);

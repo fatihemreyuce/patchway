@@ -7,9 +7,10 @@ import { inject, injectable } from '@theia/core/shared/inversify';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { NAVIGATOR_CONTEXT_MENU } from '@theia/navigator/lib/browser/navigator-contribution';
 import { ForbiddenService } from './forbidden-service.js';
+import { tr } from '../common/i18n.js';
 
-const ADD: Command = { id: 'patchway.forbidden.add', category: 'Patchway', label: 'Yasak bölgeye ekle' };
-const REMOVE: Command = { id: 'patchway.forbidden.remove', category: 'Patchway', label: 'Yasak bölgeden çıkar' };
+const ADD: Command = { id: 'patchway.forbidden.add', category: 'Patchway', label: tr('Yasak bölgeye ekle') };
+const REMOVE: Command = { id: 'patchway.forbidden.remove', category: 'Patchway', label: tr('Yasak bölgeden çıkar') };
 
 /** Dosya ağacının sağ tık menüsünde yasak bölgeye ekleme ve çıkarma. */
 @injectable()

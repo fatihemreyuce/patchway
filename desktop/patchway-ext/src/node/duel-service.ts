@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { injectable } from '@theia/core/shared/inversify';
 import { Duel, DuelFile } from '../common/protocol.js';
+import { tr } from '../common/i18n.js';
 
 const PREFIX = 'patchway-duello-';
 const same = (a: string, b: string) => relative(a, b) === '';
@@ -16,10 +17,10 @@ export class DuelService implements Duel {
     async create(root: string, count: number): Promise<{ base: string; folders: string[]; dirty: boolean }> {
         const top = (await this.git(root, ['rev-parse', '--show-toplevel']).catch(() => '')).trim();
         if (!top || !same(realpathSync.native(top), realpathSync.native(root))) {
-            throw new Error('Düello için açık klasör bir Git deposunun kökü olmalı.');
+            throw new Error(tr('Düello için açık klasör bir Git deposunun kökü olmalı.'));
         }
         const base = (await this.git(root, ['rev-parse', '--verify', 'HEAD']).catch(() => {
-            throw new Error('Düello için depoda en az bir commit olmalı.');
+            throw new Error(tr('Düello için depoda en az bir commit olmalı.'));
         })).trim();
         const dirty = !!(await this.git(root, ['status', '--porcelain'])).trim();
         const parent = realpathSync.native(await mkdtemp(join(tmpdir(), PREFIX)));
@@ -50,7 +51,7 @@ export class DuelService implements Duel {
         try {
             await this.git(root, ['apply', '--whitespace=nowarn', patch]);
         } catch (error) {
-            throw new Error(`Fark uygulanamadı, dosyalara dokunulmadı: ${(error as Error).message}`);
+            throw new Error(tr('Fark uygulanamadı, dosyalara dokunulmadı: {0}', (error as Error).message));
         } finally {
             await rm(patch, { force: true });
         }
@@ -73,7 +74,7 @@ export class DuelService implements Duel {
     protected assertOwn(folder: string): void {
         const parent = dirname(resolve(folder));
         if (!basename(parent).startsWith(PREFIX) || !same(dirname(parent), realpathSync.native(tmpdir())) || !/^[a-d]$/.test(basename(folder))) {
-            throw new Error(`Düello klasörü değil: ${folder}`);
+            throw new Error(tr('Düello klasörü değil: {0}', folder));
         }
     }
 

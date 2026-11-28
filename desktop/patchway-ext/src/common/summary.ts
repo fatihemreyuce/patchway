@@ -3,6 +3,7 @@
  */
 import { diffLines } from 'diff';
 import { sensitive } from './git.js';
+import { tr } from './i18n.js';
 
 export interface SummaryFile {
     path: string;
@@ -69,13 +70,13 @@ export function summarize(files: SummaryFile[], covers: (path: string) => boolea
         const cases = (text: string | undefined) => text?.match(CASE)?.length ?? 0;
         const lost = category === 'test' && readable ? cases(file.before) - cases(file.after) : 0;
         const dependencies = /(^|\/)package\.json$/.test(file.path) ? newDependencies(file.before, file.after) : [];
-        const [level, reason, icon]: [Level, string, string] = covers(file.path) ? ['high', 'Yasak bölgede', 'lock']
-            : lost > 0 ? ['high', `${lost} test silinmiş`, 'beaker']
-                : sensitive(file.path) ? ['high', 'Gizli bilgi taşıyabilir', 'key']
-                    : dependencies.length ? ['mid', `Yeni bağımlılık: ${dependencies.slice(0, 3).join(', ')}`, 'package']
-                        : file.kind === 'deleted' ? ['mid', 'Dosya silinmiş', 'trash']
-                            : category === 'config' ? ['mid', 'Ayar veya paket dosyası', 'settings-gear']
-                                : ['low', !readable ? 'İkili veya çok büyük dosya' : file.kind === 'added' ? `Yeni dosya: +${added}` : `+${added} −${removed}`,
+        const [level, reason, icon]: [Level, string, string] = covers(file.path) ? ['high', tr('Yasak bölgede'), 'lock']
+            : lost > 0 ? ['high', tr('{0} test silinmiş', lost), 'beaker']
+                : sensitive(file.path) ? ['high', tr('Gizli bilgi taşıyabilir'), 'key']
+                    : dependencies.length ? ['mid', tr('Yeni bağımlılık: {0}', dependencies.slice(0, 3).join(', ')), 'package']
+                        : file.kind === 'deleted' ? ['mid', tr('Dosya silinmiş'), 'trash']
+                            : category === 'config' ? ['mid', tr('Ayar veya paket dosyası'), 'settings-gear']
+                                : ['low', !readable ? tr('İkili veya çok büyük dosya') : file.kind === 'added' ? tr('Yeni dosya: +{0}', added) : `+${added} −${removed}`,
                                     file.kind === 'added' ? 'new-file' : category === 'test' ? 'beaker' : 'file-code'];
         const item = { path: file.path, level, reason, icon, added, removed };
         summary.items.push(item);
@@ -84,7 +85,7 @@ export function summarize(files: SummaryFile[], covers: (path: string) => boolea
         }
     }
     if (largest) {
-        largest.reason = `En büyük değişiklik: +${largest.added} −${largest.removed}`;
+        largest.reason = tr('En büyük değişiklik: +{0} −{1}', largest.added, largest.removed);
     }
     const rank = { high: 0, mid: 1, low: 2 };
     const order = ['lock', 'beaker', 'key', 'package', 'trash'];

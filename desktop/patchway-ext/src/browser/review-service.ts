@@ -13,6 +13,7 @@ import {
     Change, changesBetween, checkRevert, Decision, isSnapshotId, Manifest, parseManifest, RevertCheck, statusOf,
 } from '../common/review.js';
 import { compose, decodeText, Hunk, hunksBetween, revertInChanged } from '../common/hunks.js';
+import { tr } from '../common/i18n.js';
 
 export interface ReviewedFile extends Change {
     decision?: Decision;
@@ -86,7 +87,7 @@ export class ReviewService {
         const left = await this.blob(root, (since === 'end' ? change.after : change.before) ?? EMPTY_HASH);
         const file = root.resolve(change.path);
         const right = await this.files.exists(file) ? file : await this.blob(root, EMPTY_HASH);
-        const label = `${file.path.base} (${since === 'end' ? 'görevin bitişi' : 'görev öncesi'} ↔ şimdi)`;
+        const label = tr('{0} ({1} ↔ şimdi)', file.path.base, since === 'end' ? tr('görevin bitişi') : tr('görev öncesi'));
         await open(this.opener, DiffUris.encode(left, right, label));
     }
 
@@ -101,7 +102,7 @@ export class ReviewService {
         const before = await content(change.before);
         const after = await content(change.after);
         return before === undefined || after === undefined
-            ? `${change.path}: ikili veya çok büyük dosya, içeriği verilmedi.`
+            ? tr('{0}: ikili veya çok büyük dosya, içeriği verilmedi.', change.path)
             : createTwoFilesPatch(change.path, change.path, before, after);
     }
 
@@ -120,12 +121,12 @@ export class ReviewService {
     /** Görevin başına dönmek için dosyalara ne yapılacağı. @param tasks yeniden eskiye görev listesi */
     async planRewind(root: URI, tasks: Task[], reviews: Record<string, Review>, target: Task): Promise<{ items: RewindItem[]; tasks: Task[] }> {
         if (tasks[0]?.status === 'running') {
-            throw new Error('Süren görev varken dönülemez; önce görevi bitir.');
+            throw new Error(tr('Süren görev varken dönülemez; önce görevi bitir.'));
         }
         const range = tasks.slice(0, tasks.findIndex(task => task.id === target.id) + 1).reverse().filter(task => reviews[task.id]);
         const start = await this.manifest(root, target.before);
         if (!start || range[0]?.id !== target.id) {
-            throw new Error('Bu görevin başındaki görüntü artık saklanmıyor.');
+            throw new Error(tr('Bu görevin başındaki görüntü artık saklanmıyor.'));
         }
         const changes = range.map(task => reviews[task.id].files.filter(file => !start.skipped.includes(file.path)));
         const current: Record<string, string | undefined> = {};
@@ -159,7 +160,7 @@ export class ReviewService {
             const file = root.resolve(item.path);
             this.assertSaved(file);
             if (await this.currentHash(file) !== item.current) {
-                throw new Error(`${item.path} bu sırada değişti; hiçbir dosyaya dokunulmadı. Yeniden dene.`);
+                throw new Error(tr('{0} bu sırada değişti; hiçbir dosyaya dokunulmadı. Yeniden dene.', item.path));
             }
             if (item.target) {
                 contents.set(item.path, await this.verified(root, item.target));
@@ -258,7 +259,7 @@ export class ReviewService {
         const current = await this.read(file);
         const text = current && decodeText(current);
         if (!texts?.hunks[index] || !current || text === undefined) {
-            throw new Error('Bu dosyada bölüm bazında geri alma yapılamıyor. Farkı açıp kontrol et.');
+            throw new Error(tr('Bu dosyada bölüm bazında geri alma yapılamıyor. Farkı açıp kontrol et.'));
         }
         const reverted = revertedIn(change.hunks);
         const untouched = text === compose(texts.after, texts.hunks, reverted);
@@ -266,7 +267,7 @@ export class ReviewService {
             ? compose(texts.after, texts.hunks, new Set([...reverted, index]))
             : revertInChanged(text, texts.after, texts.hunks[index]);
         if (next === undefined) {
-            throw new Error('Bu bölümün satırları görevden sonra değişmiş; otomatik geri alınamıyor. Farkı açıp elle düzelt.');
+            throw new Error(tr('Bu bölümün satırları görevden sonra değişmiş; otomatik geri alınamıyor. Farkı açıp elle düzelt.'));
         }
         const agentHash = this.agentHash(task, file, change);
         const risk = !untouched ? 'hunk-changed' : task.uncertain ? 'uncertain'
@@ -283,7 +284,7 @@ export class ReviewService {
             this.assertSaved(file);
             const again = await this.read(file);
             if (!again || await hashOf(again) !== currentHash) {
-                throw new Error('Dosya bu sırada yine değişti. Farkı kontrol edip yeniden dene.');
+                throw new Error(tr('Dosya bu sırada yine değişti. Farkı kontrol edip yeniden dene.'));
             }
         }
         await this.store(root, currentHash, current);
@@ -353,7 +354,7 @@ export class ReviewService {
             this.assertSaved(file);
             const again = await this.read(file);
             if ((again && await hashOf(again)) !== currentHash) {
-                throw new Error('Dosya bu sırada yine değişti. Farkı kontrol edip yeniden dene.');
+                throw new Error(tr('Dosya bu sırada yine değişti. Farkı kontrol edip yeniden dene.'));
             }
         }
         if (check !== 'already') {
@@ -375,7 +376,7 @@ export class ReviewService {
     protected assertSaved(file: URI): void {
         const target = normalize(file.path.fsPath());
         if (this.editors.all.some(widget => normalize(widget.editor.uri.path.fsPath()) === target && Saveable.isDirty(widget))) {
-            throw new Error(`${file.path.base} editörde kaydedilmemiş. Önce kaydet veya sekmeyi kapat.`);
+            throw new Error(tr('{0} editörde kaydedilmemiş. Önce kaydet veya sekmeyi kapat.', file.path.base));
         }
     }
 
@@ -403,7 +404,7 @@ export class ReviewService {
     protected async verified(root: URI, hash: string): Promise<Uint8Array> {
         const bytes = await this.read(this.blobUri(root, hash));
         if (!bytes || await hashOf(bytes) !== hash) {
-            throw new Error('Saklanan eski sürüm eksik veya bozulmuş; dosyaya dokunulmadı.');
+            throw new Error(tr('Saklanan eski sürüm eksik veya bozulmuş; dosyaya dokunulmadı.'));
         }
         return bytes;
     }

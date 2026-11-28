@@ -5,6 +5,7 @@ import URI from '@theia/core/lib/common/uri';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { TasksService } from '../tasks-service.js';
 import { ForbiddenService } from '../forbidden-service.js';
+import { tr } from '../../common/i18n.js';
 
 /** Ajanın değiştirip henüz karar vermediğin dosyalar (ve klasörleri) ağaçta teyel işareti taşır. */
 @injectable()
@@ -48,10 +49,10 @@ export class PendingDecorations implements DecorationsProvider, FrontendApplicat
     provideDecorations(uri: URI): Decoration | undefined {
         const path = this.zone.root?.relative(uri)?.toString();
         if (path && !this.pending.has(uri.toString()) && this.zone.rules.some(rule => rule.replace(/\/$/, '') === path)) {
-            return { letter: '⊘', colorId: 'list.errorForeground', tooltip: 'Yasak bölgede' };
+            return { letter: '⊘', colorId: 'list.errorForeground', tooltip: tr('Yasak bölgede') };
         }
         return this.pending.has(uri.toString())
-            ? { letter: '●', colorId: 'list.warningForeground', tooltip: 'Ajan değiştirdi, karar bekliyor', bubble: true }
+            ? { letter: '●', colorId: 'list.warningForeground', tooltip: tr('Ajan değiştirdi, karar bekliyor'), bubble: true }
             : undefined;
     }
 }

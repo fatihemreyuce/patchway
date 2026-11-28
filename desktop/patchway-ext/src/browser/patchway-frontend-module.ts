@@ -10,6 +10,10 @@ import '../../src/browser/style/tour.css';
 import '../../src/browser/style/dialogs.css';
 import '../../src/browser/style/preview.css';
 import '../../src/browser/style/history.css';
+import '../../src/browser/style/preferences.css';
+import '../../src/browser/style/language.css';
+import '../../src/browser/style/sheet.css';
+import '../../src/browser/style/waiting.css';
 import { KeybindingContribution, LabelProviderContribution } from '@theia/core/lib/browser';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
@@ -61,6 +65,16 @@ import { Tour } from './tour.js';
 import { PreviewCommands, PreviewWidget } from './preview-widget.js';
 import { HistoryCommands, HistoryOptions, HistoryWidget } from './history-widget.js';
 import { Duel, DUEL_PATH } from '../common/protocol.js';
+import { RulesView } from './rules-view.js';
+import { SheetCommands } from './sheet-commands.js';
+import { WaitingService } from './waiting-service.js';
+import { WaitingView } from './waiting-view.js';
+import { GuardService } from './guard-service.js';
+import { GuardView } from './guard-view.js';
+import { ShotService } from './shot-service.js';
+import { ShotsView } from './shots-view.js';
+import { QueueService } from './queue-service.js';
+import { QueueView } from './queue-view.js';
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(Maintenance).toDynamicValue(context =>
@@ -79,6 +93,21 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
         bind(service).toSelf().inSingletonScope();
     }
     bind(CommandContribution).toService(TeamCommands);
+    bind(RulesView).toSelf().inSingletonScope();
+    bind(WaitingService).toSelf().inSingletonScope();
+    bind(GuardService).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(GuardService);
+    bind(GuardView).toSelf().inSingletonScope();
+    bind(ShotService).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(ShotService);
+    bind(ShotsView).toSelf().inSingletonScope();
+    bind(QueueService).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(QueueService);
+    bind(QueueView).toSelf().inSingletonScope();
+    bind(WaitingView).toSelf().inSingletonScope();
+    bind(SheetCommands).toSelf().inSingletonScope();
+    bind(CommandContribution).toService(SheetCommands);
+    bind(MenuContribution).toService(SheetCommands);
     bind(HistoryWidget).toSelf();
     bind(WidgetFactory).toDynamicValue(context => ({
         id: HistoryWidget.ID,

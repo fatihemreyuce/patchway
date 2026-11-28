@@ -3,6 +3,7 @@
  * kuralı "/" ile biter.
  */
 import { mention } from './mention.js';
+import { tr } from './i18n.js';
 
 export const FORBIDDEN_FILE = '.patchway/forbidden.json';
 
@@ -33,4 +34,4 @@ export const suggestRules = (names: string[], rules: string[]): string[] =>
     names.filter(name => RISKY.test(name) && !rules.includes(name)).sort();
 
 export const forbiddenPrompt = (rules: string[]): string =>
-    `Şu dosya ve klasörlere dokunma: ${rules.map(rule => mention(rule)).join('')}`;
+    tr('Şu dosya ve klasörlere dokunma: {0}', rules.map(rule => mention(rule)).join(''));

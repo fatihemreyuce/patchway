@@ -16,9 +16,10 @@ import { failurePrompt, failureReport, REPORT } from '../common/test-report.js';
 import type { TestRun } from '../common/test-runs.js';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { AgentPanel } from './agent-panel.js';
+import { tr } from '../common/i18n.js';
 
-const SEND_EDITOR: Command = { id: 'patchway.agent.sendSelection', category: 'Patchway', label: 'Ajana gönder' };
-const SEND_FILES: Command = { id: 'patchway.agent.sendFiles', category: 'Patchway', label: 'Ajana gönder' };
+const SEND_EDITOR: Command = { id: 'patchway.agent.sendSelection', category: 'Patchway', label: tr('Ajana gönder') };
+const SEND_FILES: Command = { id: 'patchway.agent.sendFiles', category: 'Patchway', label: tr('Ajana gönder') };
 
 /** Editördeki satırları veya ağaçtaki dosyaları açık ajan terminaline başvuru olarak yazar. */
 @injectable()
@@ -58,8 +59,8 @@ export class SendToAgent implements CommandContribution, MenuContribution, Keybi
             return;
         }
         const note = await ask({
-            tone: 'info', icon: 'comment', title: `Ajana not: ${path.split('/').pop()}${lines ? `, satır ${lines.from}` : ''}`,
-            placeholder: 'ör. burada hata yakalamayı kaldırma', ok: 'Terminale yaz', okIcon: 'arrow-right',
+            tone: 'info', icon: 'comment', title: tr('Ajana not: {0}{1}', path.split('/').pop(), lines ? tr(', satır {0}', lines.from) : ''),
+            placeholder: tr('ör. burada hata yakalamayı kaldırma'), ok: tr('Terminale yaz'), okIcon: 'arrow-right',
             validate: input => !!input.trim(),
         });
         if (note) {
@@ -91,7 +92,7 @@ export class SendToAgent implements CommandContribution, MenuContribution, Keybi
             await this.files.write(root.resolve(REPORT), failureReport(run, changed));
             await this.send(failurePrompt(changed));
         } catch (error) {
-            this.messages.error(`Test hatası gönderilemedi: ${error instanceof Error ? error.message : error}`);
+            this.messages.error(tr('Test hatası gönderilemedi: {0}', error instanceof Error ? error.message : error));
         }
     }
 
@@ -117,7 +118,7 @@ export class SendToAgent implements CommandContribution, MenuContribution, Keybi
     protected panel(): AgentPanel | undefined {
         const panel = this.shell.getWidgets('right').find((widget): widget is AgentPanel => widget instanceof AgentPanel);
         if (!panel?.hasTerminal) {
-            this.messages.info('Önce sağdaki panelden bir ajan veya terminal başlat.');
+            this.messages.info(tr('Önce sağdaki panelden bir ajan veya terminal başlat.'));
             return undefined;
         }
         return panel;

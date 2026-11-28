@@ -6,6 +6,7 @@ import { injectable } from '@theia/core/shared/inversify';
 import { findCommands } from '../common/agents.js';
 import { HOOK_SCRIPT } from '../common/hook-script.js';
 import { Maintenance } from '../common/protocol.js';
+import { setLanguage, tr } from '../common/i18n.js';
 
 @injectable()
 export class MaintenanceService implements Maintenance {
@@ -24,11 +25,15 @@ export class MaintenanceService implements Maintenance {
     manual(root: string, action: 'start' | 'stop', title: string): Promise<void> {
         return new Promise((done, fail) => {
             const child = this.script(['--manual', root, action, title]);
-            child.on('error', () => fail(new Error('Görev kaydı başlatılamadı.')));
-            child.on('exit', code => code === 0 ? done() : fail(new Error('Proje dosyalarının kopyası alınamadı.')));
+            child.on('error', () => fail(new Error(tr('Görev kaydı başlatılamadı.'))));
+            child.on('exit', code => code === 0 ? done() : fail(new Error(tr('Proje dosyalarının kopyası alınamadı.'))));
             child.stdin.on('error', () => undefined);
             child.stdin.end(HOOK_SCRIPT);
         });
+    }
+
+    async language(id: string): Promise<void> {
+        setLanguage(id);
     }
 
     async commands(names: string[]): Promise<Record<string, string>> {

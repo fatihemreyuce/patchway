@@ -12,9 +12,10 @@ import { OpenEditorsWidget } from '@theia/navigator/lib/browser/open-editors-wid
 import { WorkspaceCommands } from '@theia/workspace/lib/browser/workspace-commands';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { NewItemDialog } from './new-item-dialog.js';
+import { tr } from '../../common/i18n.js';
 
-export const NEW_ITEM: Command = { id: 'patchway.new', category: 'Patchway', label: 'Yeni…', iconClass: 'codicon codicon-add' };
-export const LOCATE: Command = { id: 'patchway.locate', category: 'Patchway', label: 'Açık dosyayı ağaçta göster', iconClass: 'codicon codicon-target' };
+export const NEW_ITEM: Command = { id: 'patchway.new', category: 'Patchway', label: tr('Yeni…'), iconClass: 'codicon codicon-add' };
+export const LOCATE: Command = { id: 'patchway.locate', category: 'Patchway', label: tr('Açık dosyayı ağaçta göster'), iconClass: 'codicon codicon-target' };
 
 /** Proje paneli: JetBrains düzeninden esinlenen başlık, "Yeni" penceresi ve kısayollar. */
 @injectable()
@@ -52,7 +53,7 @@ export class ExplorerContribution implements FrontendApplicationContribution, Co
 
     rename(container: ViewContainer): void {
         // Proje adı ağacın bölüm başlığında görünür.
-        container.setTitleOptions({ label: 'Proje', iconClass: 'codicon codicon-files', closeable: true });
+        container.setTitleOptions({ label: tr('Proje'), iconClass: 'codicon codicon-files', closeable: true });
         container.getParts().find(part => part.wrapped instanceof OpenEditorsWidget)?.setHidden(true);
     }
 
@@ -80,7 +81,7 @@ export class ExplorerContribution implements FrontendApplicationContribution, Co
     }
 
     registerToolbarItems(toolbar: TabBarToolbarRegistry): void {
-        toolbar.registerItem({ id: NEW_ITEM.id, command: NEW_ITEM.id, tooltip: 'Yeni (Alt+Insert)', priority: -2 });
+        toolbar.registerItem({ id: NEW_ITEM.id, command: NEW_ITEM.id, tooltip: tr('Yeni (Alt+Insert)'), priority: -2 });
         toolbar.registerItem({ id: LOCATE.id, command: LOCATE.id, tooltip: LOCATE.label, priority: -1 });
     }
 
@@ -111,7 +112,7 @@ export class ExplorerContribution implements FrontendApplicationContribution, Co
             }
             await this.reveal(target);
         } catch (error) {
-            this.messages.error(`Oluşturulamadı: ${error instanceof Error ? error.message : error}`);
+            this.messages.error(tr('Oluşturulamadı: {0}', error instanceof Error ? error.message : error));
         }
     }
 

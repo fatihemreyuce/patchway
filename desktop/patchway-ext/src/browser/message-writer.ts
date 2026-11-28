@@ -6,10 +6,11 @@ import { WRITERS } from '../common/commit-writer.js';
 import { GitFile } from '../common/git.js';
 import { CommitWriter, Maintenance, WriterChoice } from '../common/protocol.js';
 import { readSettings } from './settings-store.js';
+import { tr } from '../common/i18n.js';
 
 const CHOICE = 'patchway.commit.writer';
 const AGREED = 'patchway.commit.agreed';
-const CUSTOM = 'Özel komut…';
+const CUSTOM = tr('Özel komut…');
 
 export interface Selected { choice: WriterChoice; name: string }
 
@@ -48,8 +49,8 @@ export class MessageWriter {
         const items: { label: string; description?: string; agent?: string }[] = AGENTS
             .filter(agent => installed[agent.id] && WRITERS[agent.id])
             .map(agent => ({ label: agent.name, description: installed[agent.id], agent: agent.id }));
-        items.push({ label: CUSTOM, description: 'isteği standart girdiden okuyan herhangi bir komut' });
-        const picked = await this.quickInput.showQuickPick(items, { placeholder: 'Commit mesajını hangi ajan yazsın?' });
+        items.push({ label: CUSTOM, description: tr('isteği standart girdiden okuyan herhangi bir komut') });
+        const picked = await this.quickInput.showQuickPick(items, { placeholder: tr('Commit mesajını hangi ajan yazsın?') });
         if (!picked) {
             return undefined;
         }
@@ -58,8 +59,8 @@ export class MessageWriter {
             selected = { choice: { agent: picked.agent }, name: picked.label };
         } else {
             const command = await ask({
-                tone: 'privacy', icon: 'terminal', title: 'Mesaj yazan komut', placeholder: 'ör. opencode run',
-                ok: 'Kullan', okIcon: 'check', validate: input => !!input.trim(),
+                tone: 'privacy', icon: 'terminal', title: tr('Mesaj yazan komut'), placeholder: tr('ör. opencode run'),
+                ok: tr('Kullan'), okIcon: 'check', validate: input => !!input.trim(),
             });
             if (!command) {
                 return undefined;
@@ -75,13 +76,13 @@ export class MessageWriter {
         const key = `${AGREED}:${JSON.stringify(selected.choice)}`;
         if (!window.localStorage.getItem(key)) {
             const agreed = await consent({
-                tone: 'privacy', icon: 'sparkle', title: `${selected.name} mesajı yazsın mı?`, lead: 'Bu işlem aboneliğinden harcar.',
+                tone: 'privacy', icon: 'sparkle', title: tr('{0} mesajı yazsın mı?', selected.name), lead: tr('Bu işlem aboneliğinden harcar.'),
                 facts: [
-                    { icon: 'cloud-upload', title: 'Giden: seçili dosyaların kod farkı', text: `${selected.name} aracılığıyla onun sağlayıcısına.` },
-                    { icon: 'folder', title: 'Ajan boş bir klasörde çalışır', text: 'Projene dokunmaz.' },
+                    { icon: 'cloud-upload', title: tr('Giden: seçili dosyaların kod farkı'), text: tr('{0} aracılığıyla onun sağlayıcısına.', selected.name) },
+                    { icon: 'folder', title: tr('Ajan boş bir klasörde çalışır'), text: tr('Projene dokunmaz.') },
                 ],
-                files: files.map(file => file.path), note: '.env ve anahtarlar gönderilmez',
-                remember: `${selected.name} için bir daha sorma`, ok: 'Gönder', okIcon: 'send',
+                files: files.map(file => file.path), note: tr('.env ve anahtarlar gönderilmez'),
+                remember: tr('{0} için bir daha sorma', selected.name), ok: tr('Gönder'), okIcon: 'send',
             });
             if (!agreed) {
                 return undefined;

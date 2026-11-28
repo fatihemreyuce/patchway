@@ -5,6 +5,7 @@ import { inject, injectable, postConstruct } from '@theia/core/shared/inversify'
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { FORBIDDEN_FILE, forbiddenBy, parseRules, suggestRules } from '../common/forbidden.js';
+import { tr } from '../common/i18n.js';
 
 /** Projenin yasak bölge kuralları; bu bilgisayarda `.patchway` içinde durur. */
 @injectable()
@@ -50,7 +51,7 @@ export class ForbiddenService {
                 const key = `${this.running}/${path}`;
                 if (this.running && path && forbiddenBy(this.rules, path) && !this.warned.has(key)) {
                     this.warned.add(key);
-                    this.messages.warn(`Yasak bölge: görev sürerken ${path} değişti.`);
+                    this.messages.warn(tr('Yasak bölge: görev sürerken {0} değişti.', path));
                 }
             }
         });

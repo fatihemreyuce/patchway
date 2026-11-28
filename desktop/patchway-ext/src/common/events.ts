@@ -1,3 +1,4 @@
+import { parseUsage, Usage } from './usage.js';
 /** Sınırı kullanıcının verdiği görevlerin oturum kimliği; hook betiğindekiyle aynıdır. */
 export const MANUAL_SESSION = 'patchway-manual';
 
@@ -17,6 +18,8 @@ export interface Task {
     status: TaskStatus;
     steps: Step[];
     reply?: string;
+    /** Görevde harcanan token; yalnızca Claude Code görevlerinde. */
+    usage?: Usage;
     /** Ajanın durduğu an; yarıda kalan görevde sıradaki görevin başlangıcı. */
     endedAt?: string;
     /** Sıradaki görevin başlangıcı. */
@@ -110,6 +113,7 @@ export function tasksFromLog(log: string): Task[] {
             current.status = 'review';
             current.endedAt = String(event.at ?? '');
             current.after = text(event.snapshot);
+            current.usage = parseUsage(event.usage);
             if (typeof event.last_assistant_message === 'string') {
                 current.reply = event.last_assistant_message;
             }

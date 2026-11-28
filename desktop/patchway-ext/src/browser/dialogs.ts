@@ -1,5 +1,6 @@
 import { AbstractDialog, DialogError, DialogProps } from '@theia/core/lib/browser/dialogs';
 import { Message } from '@theia/core/lib/browser/widgets';
+import { tr } from '../common/i18n.js';
 
 /** Pencerenin rengi: bilgi, dışarıya veri gönderme, uyarı, geri alınması zor işlem, soru. */
 export type Tone = 'info' | 'privacy' | 'warn' | 'danger' | 'ok';
@@ -35,7 +36,7 @@ export interface AskOptions extends Heading {
 /** Listede en fazla bu kadar dosya adı yazılır. */
 const FILES = 8;
 
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
+export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);
     node.className = className;
     if (text !== undefined) {
@@ -44,7 +45,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', 
     return node;
 }
 
-function icon(name: string): HTMLElement {
+export function icon(name: string): HTMLElement {
     const node = element('i', `codicon codicon-${name}`);
     node.setAttribute('aria-hidden', 'true');
     return node;
@@ -67,7 +68,7 @@ export abstract class PatchwayDialog<T> extends AbstractDialog<T> {
         }
         const close = element('button', 'pw-dialog-x');
         close.type = 'button';
-        close.setAttribute('aria-label', 'Pencereyi kapat');
+        close.setAttribute('aria-label', tr('Pencereyi kapat'));
         close.appendChild(icon('close'));
         close.addEventListener('click', () => this.close());
         head.append(badge, text, close);
@@ -79,7 +80,7 @@ export abstract class PatchwayDialog<T> extends AbstractDialog<T> {
         this.controlPanel.appendChild(note);
     }
 
-    protected buttons(ok: string, okIcon: string | undefined, cancel = 'Vazgeç'): void {
+    protected buttons(ok: string, okIcon: string | undefined, cancel = tr('Vazgeç')): void {
         this.appendCloseButton(cancel);
         const accept = this.appendAcceptButton(ok);
         if (okIcon) {
@@ -121,7 +122,7 @@ class Confirm extends PatchwayDialog<{ remember: boolean }> {
             const files = element('div', 'pw-dialog-files');
             files.append(...options.files.slice(0, FILES).map(file => element('code', '', file)));
             if (options.files.length > FILES) {
-                files.appendChild(element('span', '', `ve ${options.files.length - FILES} dosya daha`));
+                files.appendChild(element('span', '', tr('ve {0} dosya daha', options.files.length - FILES)));
             }
             body.appendChild(files);
         }

@@ -1,0 +1,61 @@
+/* Gelişmiş ayarlar (Theia'nın ayar ekranı): arama hapı, yuvarlak kategori listesi ve kart biçiminde ayarlar. */
+.theia-settings-container { background: transparent !important; }
+.theia-settings-container .lm-Widget, .theia-settings-container .settings-main-scroll-container { background: transparent !important; }
+
+/* Arama */
+.theia-settings-container .settings-header { padding: 4px 20px 3px !important; }
+.theia-settings-container .settings-search-container { position: relative; display: flex; align-items: center; width: 100%; max-width: 1040px; margin: 0 auto !important; }
+.theia-settings-container .settings-search-container::before { content: '\ea6d'; position: absolute; left: 16px; z-index: 1; color: var(--pw-accent); font: 16px codicon; pointer-events: none; }
+.theia-settings-container input.settings-search-input { width: 100%; height: 36px !important; padding: 0 44px !important; border: 1px solid var(--pw-line) !important; border-radius: 13px !important; outline: 0 !important; background: var(--pw-hover) !important; box-shadow: inset 0 1px 0 var(--pw-shine); font-size: 14px; }
+.theia-settings-container input.settings-search-input:focus { border-color: var(--pw-accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--pw-accent) 22%, transparent); }
+.theia-settings-container .settings-search-container .option-buttons { position: absolute; right: 10px; display: flex; align-items: center; }
+.theia-settings-container .settings-search-container .option { display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 9px; background: none; color: var(--pw-dim); cursor: pointer; }
+.theia-settings-container .settings-search-container .option:hover { background: var(--pw-pick); color: var(--theia-foreground); }
+
+/* Kapsam: kullanıcı ve çalışma alanı */
+.theia-settings-container .preferences-tabbar-widget { border: 0 !important; }
+.theia-settings-container .preferences-tabbar-widget .lm-TabBar-content { flex: 0 0 auto; width: max-content; gap: 2px; margin: 0 0 0 20px; padding: 3px; border: 1px solid var(--pw-line); border-radius: 12px; }
+.theia-settings-container .preferences-tabbar-widget .tabbar-underline, .theia-settings-container .preferences-tabbar-widget .lm-TabBar-tab::after, .theia-settings-container .preferences-tabbar-widget::after { display: none !important; }
+.theia-settings-container .preferences-tabbar-widget .lm-TabBar-tab.preferences-scope-tab { display: flex; align-items: center; justify-content: center; min-height: 0; height: 28px; padding: 0 14px; border: 0 !important; border-radius: 9px !important; background: none !important; box-shadow: none !important; color: var(--pw-dim); line-height: 28px; }
+.theia-settings-container .preferences-tabbar-widget .lm-TabBar-tab.preferences-scope-tab.lm-mod-current { background: var(--pw-fill) !important; color: var(--pw-on-fill); font-weight: 600; }
+.theia-settings-container .preferences-tabbar-widget .lm-TabBar-tab.lm-mod-current .lm-TabBar-tabLabel { color: var(--pw-on-fill) !important; }
+
+/* Kategoriler */
+.theia-settings-container .preferences-tree-widget .theia-TreeNode { align-items: center; min-height: 32px; margin: 1px 10px 1px 16px; border-radius: 10px; line-height: 32px; color: var(--pw-dim); outline: 0 !important; }
+.theia-settings-container .preferences-tree-widget .theia-TreeNode:hover { background: var(--pw-hover) !important; color: var(--theia-foreground); }
+.theia-settings-container .preferences-tree-widget .theia-TreeNode.theia-mod-selected { background: linear-gradient(90deg, color-mix(in srgb, #4f8cff 32%, transparent), color-mix(in srgb, #12bfae 16%, transparent)) !important; box-shadow: inset 3px 0 0 var(--pw-accent); color: var(--theia-foreground) !important; font-weight: 600; }
+.theia-settings-container .preferences-tree-widget .theia-TreeNodeSegment { color: inherit !important; }
+
+/* Bölüm başlıkları */
+.theia-settings-container .settings-main-scroll-container { padding: 0 20px 24px 8px; }
+.theia-settings-container .settings-main-scroll-container ul { padding-left: 0; }
+.theia-settings-container .settings-section-title { margin: 0; padding: 14px 4px 10px !important; font-weight: 700; letter-spacing: -.01em; }
+.theia-settings-container .settings-section-category-title { font-size: 21px !important; }
+.theia-settings-container .settings-section-subcategory-title { font-size: 15px !important; color: var(--pw-dim); }
+.theia-settings-container .theia-settings-pinned-category-header { max-width: 780px; border-bottom: 1px solid var(--pw-line); background: color-mix(in srgb, var(--pw-pop) 82%, transparent) !important; backdrop-filter: blur(20px); border-radius: 0 0 14px 14px; }
+.theia-settings-container .theia-settings-pinned-category-header .settings-section-title { padding-left: 18px !important; }
+
+/* Her ayar bir kart */
+.theia-settings-container li.single-pref { position: relative; max-width: 780px; margin: 0 0 8px !important; padding: 14px 18px 16px !important; border: 1px solid var(--pw-line); border-radius: 16px; background: var(--pw-hover) !important; transition: border-color .15s; }
+.theia-settings-container li.single-pref:hover { border-color: color-mix(in srgb, var(--pw-accent) 45%, transparent); }
+.theia-settings-container li.single-pref:focus-within { border-color: var(--pw-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pw-accent) 18%, transparent); }
+.theia-settings-container li.single-pref.theia-mod-focus, .theia-settings-container li.single-pref:focus { outline: 0 !important; }
+.theia-settings-container li.single-pref .pref-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 0 26px 0 0; }
+.theia-settings-container .preference-leaf-headline-prefix { padding: 1px 8px; border-radius: 99px; background: color-mix(in srgb, var(--pw-accent) 15%, transparent); color: var(--pw-accent) !important; font-size: 10.5px; font-weight: 600; line-height: 1.7; }
+.theia-settings-container .preference-leaf-headline-name { font-size: 13.5px; font-weight: 600; }
+.theia-settings-container li.single-pref .pref-context-gutter { position: absolute; top: 12px; right: 12px; width: auto; height: auto; }
+.theia-settings-container li.single-pref .pref-context-gutter .action-label { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; color: var(--pw-dim); }
+.theia-settings-container li.single-pref .pref-context-gutter .action-label:hover { background: var(--pw-pick); color: var(--theia-foreground); }
+.theia-settings-container li.single-pref .pref-content-container { width: 100%; padding: 0; }
+.theia-settings-container li.single-pref .pref-description { padding: 4px 0 0; color: var(--pw-dim); line-height: 1.55; }
+.theia-settings-container li.single-pref .pref-description p { margin: 0 0 4px; }
+.theia-settings-container li.single-pref .pref-input { padding: 10px 0 0 !important; }
+.theia-settings-container li.single-pref input.theia-input, .theia-settings-container li.single-pref textarea, .theia-settings-container li.single-pref .theia-select-component, .theia-settings-container li.single-pref select { box-sizing: border-box; min-height: 36px; padding: 0 12px; border: 1px solid var(--pw-line) !important; border-radius: 11px !important; background: color-mix(in srgb, var(--pw-pop) 70%, transparent) !important; }
+.theia-settings-container li.single-pref .theia-select-component { display: flex; align-items: center; width: 340px; max-width: 100%; }
+.theia-settings-container li.single-pref input.theia-input { width: 340px; max-width: 100%; }
+.theia-settings-container li.single-pref input.theia-input:focus, .theia-settings-container li.single-pref textarea:focus, .theia-settings-container li.single-pref .theia-select-component:focus { border-color: var(--pw-accent) !important; outline: 0 !important; }
+.theia-settings-container li.single-pref input[type='checkbox'] { width: 18px; height: 18px; accent-color: #2f6fe8; }
+.theia-settings-container li.single-pref .theia-button { border-radius: 10px; }
+.theia-settings-container li.single-pref a { color: var(--pw-accent); }
+.theia-settings-container .preferences-searchbar-widget { overflow: visible !important; }
+.theia-settings-container .preferences-tabbar-widget .lm-TabBar-content { align-self: flex-start; height: 36px; margin-top: 5px; }

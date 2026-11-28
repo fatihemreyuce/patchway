@@ -1,5 +1,6 @@
 // Patchway: Claude Code olaylarını events.jsonl dosyasına ekler ve görev başında/sonunda
-// proje dosyalarının anlık görüntüsünü alır. Hiçbir şey yazdırmaz, ajanı engellemez.
+// proje dosyalarının anlık görüntüsünü alır. Yalnızca komut bekçisi açıkken ve bir kural
+// eşleştiğinde ajanı durdurur; onun dışında hiçbir şey yazdırmaz.
 // Hook'u olmayan ajanlar için görev sınırı uygulamadan elle de verilebilir.
 import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
@@ -7,7 +8,8 @@ import {
     appendFileSync, chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync,
     writeFileSync,
 } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // `--warm <proje>`: uygulama ilk kopyayı arka planda hazırlar ve eskileri temizler.
@@ -195,9 +197,33 @@ const attempt = run => {
     }
 };
 
+/**
+ * Görevde harcanan token: oturum kaydından yalnızca sayılar toplanır. Aynı yanıt birden çok satıra
+ * yazılabilir; her ileti kimliği bir kez, son haliyle sayılır.
+ */
+function usageSince(transcript, session) {
+    const asked = readFileSync(join(store, 'events.jsonl'), 'utf8').split('\n').reverse()
+        .map(line => attempt(() => JSON.parse(line)))
+        .find(event => event?.session_id === session && event.hook_event_name === 'UserPromptSubmit');
+    // İki kaydın saati arasında küçük oynama olabilir.
+    const start = Date.parse(asked.at) - 1000;
+    const replies = new Map();
+    for (const line of readFileSync(transcript, 'utf8').split('\n')) {
+        const entry = line.includes('"usage"') ? attempt(() => JSON.parse(line)) : undefined;
+        if (entry?.type === 'assistant' && entry.message?.usage && Date.parse(entry.timestamp) >= start) {
+            replies.set(entry.message.id ?? entry.uuid, entry.message.usage);
+        }
+    }
+    if (!replies.size) {
+        return undefined;
+    }
+    const sum = name => [...replies.values()].reduce((total, usage) => total + (Number(usage[name]) || 0), 0);
+    return { input: sum('input_tokens') + sum('cache_creation_input_tokens'), output: sum('output_tokens'), cache: sum('cache_read_input_tokens') };
+}
+
 /** Olayı kaydeder; görev başında ve sonunda görüntü alır. */
 function record(input) {
-    const { hook_event_name, session_id, prompt, tool_name, tool_input, last_assistant_message } = input;
+    const { hook_event_name, session_id, prompt, tool_name, tool_input, last_assistant_message, message, notification_type } = input;
     const cut = (value, length) => typeof value === 'string' ? value.slice(0, length) : undefined;
     // Olay kaydına dosya içerikleri ve komut çıktıları yazılmaz.
     const event = {
@@ -208,11 +234,15 @@ function record(input) {
             description: cut(tool_input.description, 200),
         },
         last_assistant_message,
+        message: cut(message, 300), notification_type,
     };
     if (hook_event_name === 'UserPromptSubmit' || hook_event_name === 'Stop') {
         event.snapshot = attempt(() => whileBusy(takeSnapshot)) ?? null;
     } else if (tool_name === 'Edit' || tool_name === 'Write') {
         event.file_hash = attempt(() => hashOf(readFileSync(resolve(root, tool_input.file_path))));
+    }
+    if (hook_event_name === 'Stop' && input.transcript_path) {
+        event.usage = attempt(() => usageSince(input.transcript_path, session_id));
     }
     // Elle verilen sınırda görüntü alınamadıysa görev yarım kaydedilmez; kullanıcıya hata döner.
     if (manual && !event.snapshot) {
@@ -221,11 +251,110 @@ function record(input) {
     appendFileSync(join(store, 'events.jsonl'), JSON.stringify(event) + '\n');
 }
 
+// ---- Komut bekçisi ----
+
+/** Uygulamanın açık olduğunu bildiren dosya bundan eskiyse karar Claude Code'a bırakılır. */
+const ALIVE = 90 * 1000;
+/** Testte kısaltılabilir. */
+const ANSWER = Number(process.env.PATCHWAY_GUARD_WAIT) || 10 * 60 * 1000;
+const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+const within = (folder, path) => {
+    const rest = relative(folder, path);
+    return !rest.startsWith('..') && !isAbsolute(rest);
+};
+
+/** Eşleşen ilk açık kural; `block` olan `ask` olandan önce gelir. */
+function matchedRule(config, input) {
+    const command = typeof input.tool_input?.command === 'string' ? input.tool_input.command : undefined;
+    const file = typeof input.tool_input?.file_path === 'string' ? resolve(root, input.tool_input.file_path) : undefined;
+    const matches = rule => {
+        if (rule.pattern) {
+            return command !== undefined && new RegExp(rule.pattern, 'i').test(command);
+        }
+        if (rule.text) {
+            return command !== undefined && command.toLowerCase().includes(rule.text.toLowerCase());
+        }
+        if (rule.id === 'outside') {
+            // Claude Code'un kendi notları ve geçici dosyaları proje dışıdır ama olağandır.
+            return file !== undefined && ![root, join(homedir(), '.claude'), tmpdir()].some(folder => within(folder, file));
+        }
+        if (rule.id === 'patchway') {
+            // Bekçinin kendi ayarı ve bağlantı dosyaları.
+            const own = /(^|[\\/])(\.patchway[\\/](hook\.mjs|guard)|\.claude[\\/]settings)/i;
+            return own.test(command ?? '') || (file !== undefined && own.test(file));
+        }
+        return false;
+    };
+    const found = [...config.rules, ...config.custom].filter(rule => rule.mode !== 'off' && matches(rule));
+    return found.find(rule => rule.mode === 'block') ?? found[0];
+}
+
+const answer = (permissionDecision, permissionDecisionReason) => process.stdout.write(JSON.stringify({
+    hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision, permissionDecisionReason },
+}));
+
+function guard(input) {
+    const config = readJson(join(store, 'guard.json'), undefined);
+    if (!config?.enabled) {
+        return;
+    }
+    const rule = matchedRule(config, input);
+    if (!rule) {
+        return;
+    }
+    const folder = join(store, 'guard');
+    const command = String(input.tool_input?.command ?? input.tool_input?.file_path ?? '').slice(0, 2000);
+    const finish = (decision, outcome, note) => {
+        mkdirSync(folder, { recursive: true });
+        appendFileSync(join(folder, 'log.jsonl'),
+            JSON.stringify({ at: new Date().toISOString(), command, rule: rule.id, outcome, note }) + '\n');
+        answer(decision, note);
+    };
+    if (rule.mode === 'block') {
+        return finish('deny', 'rule', config.messages.blocked);
+    }
+    const alive = attempt(() => Date.now() - statSync(join(folder, 'alive')).mtimeMs);
+    if (alive === undefined || alive > ALIVE) {
+        return finish('ask', 'passed', config.messages.closed);
+    }
+    const id = `${Date.now()}-${randomBytes(4).toString('hex')}`;
+    const request = join(folder, 'requests', `${id}.json`);
+    const reply = join(folder, 'answers', `${id}.json`);
+    mkdirSync(dirname(request), { recursive: true });
+    writeWhole(request, JSON.stringify({
+        id, at: new Date().toISOString(), tool: input.tool_name, command, rule: rule.id, until: Date.now() + ANSWER,
+    }));
+    try {
+        const deadline = Date.now() + ANSWER;
+        while (Date.now() < deadline) {
+            const decided = readJson(reply, undefined);
+            if (decided) {
+                rmSync(reply, { force: true });
+                return decided.decision === 'allow'
+                    ? finish('allow', 'allowed', config.messages.allowed)
+                    : finish('deny', 'blocked', String(decided.note || config.messages.blocked).slice(0, 500));
+            }
+            pause(250);
+        }
+        finish('deny', 'timeout', config.messages.timeout);
+    } finally {
+        rmSync(request, { force: true });
+    }
+}
+
 function handleEvent() {
     const chunks = [];
     process.stdin.on('data', chunk => chunks.push(chunk));
     process.stdin.on('end', () => {
-        attempt(() => record(JSON.parse(Buffer.concat(chunks).toString('utf8'))));
+        attempt(() => {
+            const input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+            if (input.hook_event_name === 'PreToolUse') {
+                guard(input);
+            } else {
+                record(input);
+            }
+        });
     });
 }
 

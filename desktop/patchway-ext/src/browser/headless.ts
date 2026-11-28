@@ -5,8 +5,9 @@ import { AGENTS, installedAgents } from '../common/agents.js';
 import { WRITERS } from '../common/commit-writer.js';
 import { CommitWriter, Maintenance, WriterChoice } from '../common/protocol.js';
 import { Selected } from './message-writer.js';
+import { tr } from '../common/i18n.js';
 
-const CUSTOM = 'Özel komut…';
+const CUSTOM = tr('Özel komut…');
 
 /** Terminal açmadan, tek seferlik ve yazma yetkisi olmadan ajana soru sorar. */
 @injectable()
@@ -36,8 +37,8 @@ export class Headless {
             return picked?.selected;
         }
         const command = await ask({
-            tone: 'privacy', icon: 'terminal', title: 'Kendi komutun', lead: 'İsteği standart girdiden okuyan bir komut yaz.',
-            placeholder: 'ör. opencode run', ok: 'Kullan', okIcon: 'check', validate: input => !!input.trim(),
+            tone: 'privacy', icon: 'terminal', title: tr('Kendi komutun'), lead: tr('İsteği standart girdiden okuyan bir komut yaz.'),
+            placeholder: tr('ör. opencode run'), ok: tr('Kullan'), okIcon: 'check', validate: input => !!input.trim(),
         });
         return command ? this.custom(command) : undefined;
     }
@@ -50,14 +51,14 @@ export class Headless {
         }
         const own = 'command' in selected.choice;
         const agreed = await consent({
-            tone: 'privacy', icon: 'sparkle', title: `${selected.name} çalışsın mı?`,
-            lead: own ? 'Kendi komutun çalışacak.' : 'Bu işlem aboneliğinden harcar.',
+            tone: 'privacy', icon: 'sparkle', title: tr('{0} çalışsın mı?', selected.name),
+            lead: own ? tr('Kendi komutun çalışacak.') : tr('Bu işlem aboneliğinden harcar.'),
             facts: [
-                { icon: 'cloud-upload', title: `Giden: ${shared}`, text: `${selected.name} aracılığıyla onun sağlayıcısına.` },
-                own ? { icon: 'warning', title: 'Komutun sınırlanamaz', text: 'Ne yapacağını Patchway denetleyemez.' }
-                    : { icon: 'folder', title: 'Ajan boş bir klasörde çalışır', text: 'Projene dokunmaz.' },
+                { icon: 'cloud-upload', title: tr('Giden: {0}', shared), text: tr('{0} aracılığıyla onun sağlayıcısına.', selected.name) },
+                own ? { icon: 'warning', title: tr('Komutun sınırlanamaz'), text: tr('Ne yapacağını Patchway denetleyemez.') }
+                    : { icon: 'folder', title: tr('Ajan boş bir klasörde çalışır'), text: tr('Projene dokunmaz.') },
             ],
-            files, note: '.env ve anahtarlar gönderilmez', remember: `${selected.name} için bir daha sorma`, ok: 'Gönder', okIcon: 'send',
+            files, note: tr('.env ve anahtarlar gönderilmez'), remember: tr('{0} için bir daha sorma', selected.name), ok: tr('Gönder'), okIcon: 'send',
         });
         if (agreed?.remember) {
             window.localStorage.setItem(key, '1');

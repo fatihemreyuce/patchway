@@ -3,12 +3,13 @@ import { ReactDialog } from '@theia/core/lib/browser/dialogs/react-dialog';
 import * as React from '@theia/core/shared/react';
 import { Task } from '../common/events.js';
 import { Preview, RewindItem } from '../common/rewind.js';
+import { locale, tr } from '../common/i18n.js';
 
 const ACTION = {
-    revert: { label: 'Eski haline', icon: 'discard', tone: 'info' }, restore: { label: 'Geri gelecek', icon: 'history', tone: 'ok' },
-    delete: { label: 'Silinecek', icon: 'trash', tone: 'high' },
+    revert: { label: tr('Eski haline'), icon: 'discard', tone: 'info' }, restore: { label: tr('Geri gelecek'), icon: 'history', tone: 'ok' },
+    delete: { label: tr('Silinecek'), icon: 'trash', tone: 'high' },
 };
-const clock = (value: string) => new Date(value).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+const clock = (value: string) => new Date(value).toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 /** Geçmişte en fazla bu kadar geri alınacak görev yazılır. */
 const SHOWN = 4;
 
@@ -21,9 +22,9 @@ export class RewindDialog extends ReactDialog<RewindItem[]> {
     /** @param tasks hedef görevden en yeniye geri alınacak görevler */
     constructor(protected readonly items: RewindItem[], protected readonly tasks: Task[], protected readonly previous: Task | undefined,
         protected readonly previews: Record<string, Preview>) {
-        super({ title: 'Görevden öncesine dön' } as DialogProps);
+        super({ title: tr('Görevden öncesine dön') } as DialogProps);
         this.addClass('pw-rewind');
-        this.appendCloseButton('Vazgeç');
+        this.appendCloseButton(tr('Vazgeç'));
         this.appendAcceptButton(Dialog.OK);
         this.label();
     }
@@ -34,7 +35,7 @@ export class RewindDialog extends ReactDialog<RewindItem[]> {
 
     protected label(): void {
         const count = this.value.length;
-        this.acceptButton!.textContent = count ? `${count} dosyayı geri döndür` : 'Dönülecek dosya yok';
+        this.acceptButton!.textContent = count ? tr('{0} dosyayı geri döndür', count) : tr('Dönülecek dosya yok');
         this.acceptButton!.disabled = !count;
     }
 
@@ -61,32 +62,32 @@ export class RewindDialog extends ReactDialog<RewindItem[]> {
         return <div className="pw-rewind-body">
             <header>
                 <i className="codicon codicon-history" aria-hidden="true" />
-                <div><h2>Görevden öncesine dön</h2><p>{this.tasks.length} görevin değişiklikleri geri alınacak</p></div>
-                <div className="pw-rewind-time"><b>{clock(this.tasks[0].startedAt)}</b><span>bu saatteki hâline</span></div>
+                <div><h2>{tr('Görevden öncesine dön')}</h2><p>{this.tasks.length}{' '}{tr('görevin değişiklikleri geri alınacak')}</p></div>
+                <div className="pw-rewind-time"><b>{clock(this.tasks[0].startedAt)}</b><span>{tr('bu saatteki hâline')}</span></div>
             </header>
             <div className="pw-rewind-columns">
                 <section className="pw-history">
-                    <h3>Görev geçmişi</h3>
+                    <h3>{tr('Görev geçmişi')}</h3>
                     <ol>
                         {undone.slice(0, SHOWN).map(task => <li key={task.id} data-undo="true">
-                            <b title={task.title}>{task.title}</b><small>{clock(task.startedAt)} · geri alınır</small>
+                            <b title={task.title}>{task.title}</b><small>{clock(task.startedAt)}{' '}{tr('· geri alınır')}</small>
                         </li>)}
-                        {hidden > 0 && <li data-undo="true"><small>ve {hidden} görev daha</small></li>}
-                        <li className="pw-cut">buraya dönülür</li>
-                        {this.previous && <li><b title={this.previous.title}>{this.previous.title}</b><small>{clock(this.previous.startedAt)} · kalır</small></li>}
+                        {hidden > 0 && <li data-undo="true"><small>{tr('ve')}{' '}{hidden}{' '}{tr('görev daha')}</small></li>}
+                        <li className="pw-cut">{tr('buraya dönülür')}</li>
+                        {this.previous && <li><b title={this.previous.title}>{this.previous.title}</b><small>{clock(this.previous.startedAt)}{' '}{tr('· kalır')}</small></li>}
                     </ol>
                 </section>
                 <section className="pw-plan">
-                    <h3>Dosyalara ne olacak?</h3>
+                    <h3>{tr('Dosyalara ne olacak?')}</h3>
                     <p className="pw-counts">
-                        {counts.filter(entry => entry.count).map(entry => <span key={entry.label} className="pw-chip" data-tone={entry.tone}>{entry.count} {entry.label.toLocaleLowerCase('tr')}</span>)}
-                        {asked > 0 && <span className="pw-chip" data-tone="mid">{asked} karar senin</span>}
+                        {counts.filter(entry => entry.count).map(entry => <span key={entry.label} className="pw-chip" data-tone={entry.tone}>{entry.count} {entry.label.toLocaleLowerCase(locale())}</span>)}
+                        {asked > 0 && <span className="pw-chip" data-tone="mid">{asked}{' '}{tr('karar senin')}</span>}
                     </p>
                     <ul>{this.items.map(item => this.renderItem(item))}</ul>
                 </section>
             </div>
             <p className="pw-rewind-note"><i className="codicon codicon-shield" aria-hidden="true" />
-                <span>Şimdiki hâlin yedeği alınır, dönüşü geri alabilirsin. Git commit’leri, .env ve node_modules değişmez.</span></p>
+                <span>{tr('Şimdiki hâlin yedeği alınır, dönüşü geri alabilirsin. Git commit’leri, .env ve node_modules değişmez.')}</span></p>
         </div>;
     }
 
@@ -99,18 +100,18 @@ export class RewindDialog extends ReactDialog<RewindItem[]> {
                 <i className={`codicon codicon-${item.ask ? 'question' : action.icon}`} aria-hidden="true" />
                 <code title={item.path}>{item.path}</code>
                 {view && <span className="pw-stat"><b>+{view.added}</b><s>−{view.removed}</s></span>}
-                <span className="pw-chip">{item.ask ? 'Sonradan değişmiş' : action.label}</span>
+                <span className="pw-chip">{item.ask ? tr('Sonradan değişmiş') : action.label}</span>
             </div>
             {item.ask && <React.Fragment>
                 {view && <div className="pw-plan-diff">
-                    <small>Dönülecek hâl</small>{view.target.length ? view.target.map((line, i) => <code key={'t' + i} data-side="target">{line || ' '}</code>) : <code data-side="target">(dosya yok)</code>}
-                    <small>Şimdiki hâl</small>{view.current.length ? view.current.map((line, i) => <code key={'c' + i} data-side="current">{line || ' '}</code>) : <code data-side="current">(dosya yok)</code>}
+                    <small>{tr('Dönülecek hâl')}</small>{view.target.length ? view.target.map((line, i) => <code key={'t' + i} data-side="target">{line || ' '}</code>) : <code data-side="target">{tr('(dosya yok)')}</code>}
+                    <small>{tr('Şimdiki hâl')}</small>{view.current.length ? view.current.map((line, i) => <code key={'c' + i} data-side="current">{line || ' '}</code>) : <code data-side="current">{tr('(dosya yok)')}</code>}
                 </div>}
                 <div className="pw-decide-row">
-                    <span>{revert ? 'Şimdiki hâl gider (yedeği kalır).' : 'Dosya olduğu gibi kalır.'}</span>
-                    <span className="pw-choice" role="radiogroup" aria-label={`${item.path} için karar`}>
+                    <span>{revert ? tr('Şimdiki hâl gider (yedeği kalır).') : tr('Dosya olduğu gibi kalır.')}</span>
+                    <span className="pw-choice" role="radiogroup" aria-label={tr('{0} için karar', item.path)}>
                         {[false, true].map(value => <button key={String(value)} type="button" role="radio" aria-checked={revert === value}
-                            onClick={() => this.choose(item.path, value)}>{value ? 'Geri al' : 'Benimki kalsın'}</button>)}
+                            onClick={() => this.choose(item.path, value)}>{value ? tr('Geri al') : tr('Benimki kalsın')}</button>)}
                     </span>
                 </div>
             </React.Fragment>}

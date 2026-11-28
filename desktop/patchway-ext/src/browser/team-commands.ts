@@ -2,11 +2,12 @@ import { Command, CommandContribution, CommandRegistry } from '@theia/core/lib/c
 import { MenuContribution, MenuModelRegistry } from '@theia/core/lib/common/menu';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { TeamTab, TeamView } from './team-view.js';
+import { tr } from '../common/i18n.js';
 
 const COMMANDS: [TeamTab, Command][] = [
-    ['duel', { id: 'patchway.team.duel', category: 'Patchway', label: 'Düello' }],
-    ['relay', { id: 'patchway.team.relay', category: 'Patchway', label: 'Ekip' }],
-    ['score', { id: 'patchway.team.score', category: 'Patchway', label: 'Karne' }],
+    ['duel', { id: 'patchway.team.duel', category: 'Patchway', label: tr('Düello') }],
+    ['relay', { id: 'patchway.team.relay', category: 'Patchway', label: tr('Ekip') }],
+    ['score', { id: 'patchway.team.score', category: 'Patchway', label: tr('Karne') }],
 ];
 
 @injectable()

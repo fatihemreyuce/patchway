@@ -12,6 +12,7 @@ import { Target } from './agent-panel.js';
 import { agentPanel } from './targets.js';
 import { TasksService } from './tasks-service.js';
 import { TestService } from './test-service.js';
+import { tr } from '../common/i18n.js';
 
 export interface Contender {
     target: Target;
@@ -93,7 +94,7 @@ export class DuelModel {
             const contenders = chosen.map((target, i) => ({ target, folder: created.folders[i] }));
             this.save({ task, base: created.base, contenders });
             if (created.dirty) {
-                this.messages.warn('Düello son commit’ten başladı; commit edilmemiş değişikliklerin klasörlerde yok.');
+                this.messages.warn(tr('Düello son commit’ten başladı; commit edilmemiş değişikliklerin klasörlerde yok.'));
             }
             // Terminaller sırayla hazırlanır; biri beklerken ekran kullanılabilir.
             this.busy = false;
@@ -149,10 +150,10 @@ export class DuelModel {
 
     async apply(contender: Contender): Promise<boolean> {
         const confirmed = await confirm({
-            tone: 'ok', icon: 'check', title: `${contender.target.name} kazansın mı?`, lead: 'Onun değişiklikleri ana projene uygulanır.',
-            facts: [{ icon: 'trash', title: 'Düello klasörleri silinir', text: 'Diğer ajanın sonucu da gider.' },
-                { icon: 'git-commit', title: 'Commit atılmaz', text: 'Değişiklikleri sen inceleyip commit’lersin.' }],
-            ok: 'Uygula', okIcon: 'check',
+            tone: 'ok', icon: 'check', title: tr('{0} kazansın mı?', contender.target.name), lead: tr('Onun değişiklikleri ana projene uygulanır.'),
+            facts: [{ icon: 'trash', title: tr('Düello klasörleri silinir'), text: tr('Diğer ajanın sonucu da gider.') },
+                { icon: 'git-commit', title: tr('Commit atılmaz'), text: tr('Değişiklikleri sen inceleyip commit’lersin.') }],
+            ok: tr('Uygula'), okIcon: 'check',
         });
         if (!confirmed) {
             return false;
@@ -164,15 +165,15 @@ export class DuelModel {
             window.localStorage.setItem(this.key('.wins'), JSON.stringify({ ...wins, [contender.target.name]: (wins[contender.target.name] ?? 0) + 1 }));
             applied = true;
             await this.clean();
-            this.messages.info(`${contender.target.name} sonucu uygulandı.`);
+            this.messages.info(tr('{0} sonucu uygulandı.', contender.target.name));
         });
         return applied;
     }
 
     async finish(): Promise<void> {
         const confirmed = await confirm({
-            tone: 'danger', icon: 'trash', title: 'Düello bitsin mi?', lead: 'İki çalışma klasörü ve içlerindeki değişiklikler silinir.',
-            note: 'Ana projene dokunulmaz', cancel: 'Düello sürsün', ok: 'Sil', okIcon: 'trash',
+            tone: 'danger', icon: 'trash', title: tr('Düello bitsin mi?'), lead: tr('İki çalışma klasörü ve içlerindeki değişiklikler silinir.'),
+            note: tr('Ana projene dokunulmaz'), cancel: tr('Düello sürsün'), ok: tr('Sil'), okIcon: 'trash',
         });
         if (confirmed) {
             await this.guard(() => this.clean());

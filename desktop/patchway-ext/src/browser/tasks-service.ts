@@ -11,6 +11,8 @@ import { ForbiddenService } from './forbidden-service.js';
 import { NAMES_FILE, parseNames } from '../common/scorecard.js';
 import { Maintenance } from '../common/protocol.js';
 import { TestService } from './test-service.js';
+import { tr } from '../common/i18n.js';
+import { HookWaiting, hookWaiting } from '../common/waiting.js';
 
 export type TasksState =
     | { kind: 'loading' }
@@ -20,7 +22,7 @@ export type TasksState =
      * Görev kaydı olan veya Claude Code'a bağlı proje. `claude`: hook'lar kurulu.
      * `outdated`: projedeki ayar veya betik eski bir Patchway sürümünden kalma.
      */
-    | { kind: 'connected'; tasks: Task[]; reviews: Record<string, Review>; claude: boolean; outdated: boolean };
+    | { kind: 'connected'; tasks: Task[]; reviews: Record<string, Review>; claude: boolean; outdated: boolean; waiting: HookWaiting[] };
 
 @injectable()
 export class TasksService {
@@ -162,6 +164,7 @@ export class TasksService {
             reviews: await this.review.reviews(this.root!, tasks),
             claude,
             outdated: claude && (status === 'outdated' || script !== HOOK_SCRIPT),
+            waiting: hookWaiting(log ?? '', Date.now()),
         };
     }
 
@@ -172,7 +175,7 @@ export class TasksService {
         }
         // Claude Code hook'u projede `node` komutuyla çalışır.
         if (!(await this.maintenance.commands(['node'])).node) {
-            throw new Error('Node.js bulunamadı. Claude Code bağlantısı için Node.js kurup Patchway’i yeniden aç.');
+            throw new Error(tr('Node.js bulunamadı. Claude Code bağlantısı için Node.js kurup Patchway’i yeniden aç.'));
         }
         const settings = addPatchwayHooks(await this.text(this.settings));
         await this.files.write(this.root.resolve('.patchway/.gitignore'), '*\n');

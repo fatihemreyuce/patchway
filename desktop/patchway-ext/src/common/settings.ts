@@ -8,6 +8,10 @@ export interface PatchwaySettings {
     hiddenAgents: string[];
     /** Bakılmayan ajan durunca bildirim çıkar. */
     notifyIdle: boolean;
+    /** Pencere arkadayken bekleyen ajan Windows bildirimi gösterir. */
+    notifyDesktop: boolean;
+    /** Bekleyen ajan için kısa ses. */
+    notifySound: boolean;
     /** Terminal isteminde yalnızca klasör adı görünür. */
     shortPrompt: boolean;
     /** Panelden oluşturulan depo gizli başlar. */
@@ -19,7 +23,7 @@ export interface PatchwaySettings {
 export const SETTINGS_KEY = 'patchway.settings';
 
 export const DEFAULTS: PatchwaySettings = {
-    followSystem: false, sky: 'full', hiddenAgents: [], notifyIdle: true, shortPrompt: true, privateRepo: true, askWriter: false,
+    followSystem: false, sky: 'full', hiddenAgents: [], notifyIdle: true, notifyDesktop: true, notifySound: false, shortPrompt: true, privateRepo: true, askWriter: false,
 };
 
 const SKIES: PatchwaySettings['sky'][] = ['full', 'soft', 'off'];
@@ -31,13 +35,15 @@ export function parseSettings(raw: string | null): PatchwaySettings {
     } catch {
         saved = undefined;
     }
-    const flag = (name: 'followSystem' | 'notifyIdle' | 'shortPrompt' | 'privateRepo' | 'askWriter') =>
+    const flag = (name: 'followSystem' | 'notifyIdle' | 'notifyDesktop' | 'notifySound' | 'shortPrompt' | 'privateRepo' | 'askWriter') =>
         typeof saved?.[name] === 'boolean' ? saved[name] : DEFAULTS[name];
     return {
         followSystem: flag('followSystem'),
         sky: SKIES.includes(saved?.sky) ? saved.sky : DEFAULTS.sky,
         hiddenAgents: Array.isArray(saved?.hiddenAgents) ? saved.hiddenAgents.filter((id: unknown) => typeof id === 'string') : [],
         notifyIdle: flag('notifyIdle'),
+        notifyDesktop: flag('notifyDesktop'),
+        notifySound: flag('notifySound'),
         shortPrompt: flag('shortPrompt'),
         privateRepo: flag('privateRepo'),
         askWriter: flag('askWriter'),

@@ -8,6 +8,7 @@ import { Saveable } from '@theia/core/lib/browser/saveable';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { TestRunner } from '../common/protocol.js';
 import { classify, MANIFESTS, parseRuns, stripColors, suggestCommand, TestRun } from '../common/test-runs.js';
+import { tr } from '../common/i18n.js';
 
 /** Panelde saklanan en eski çalıştırma sayısı sınırı ve her birinin çıktı uzunluğu. */
 const KEEP_RUNS = 40;
@@ -88,11 +89,11 @@ export class TestService {
         const root = this.root!;
         await this.detect();
         const command = (await ask({
-            tone: 'ok', icon: 'beaker', title: this.command ? 'Test komutu' : 'Test bağla',
-            lead: this.command ? 'Proje klasöründe çalıştırılır.' : 'Görevden önce ve sonra çalıştırıp ajanın bir şeyi bozup bozmadığını gör.',
-            initial: this.command || this.suggestion, placeholder: 'ör. npm test, pytest, cargo test',
-            ok: this.command ? 'Kaydet' : 'Bağla', okIcon: 'check',
-            validate: value => value.trim() ? '' : 'Bir komut yaz.',
+            tone: 'ok', icon: 'beaker', title: this.command ? tr('Test komutu') : tr('Test bağla'),
+            lead: this.command ? tr('Proje klasöründe çalıştırılır.') : tr('Görevden önce ve sonra çalıştırıp ajanın bir şeyi bozup bozmadığını gör.'),
+            initial: this.command || this.suggestion, placeholder: tr('ör. npm test, pytest, cargo test'),
+            ok: this.command ? tr('Kaydet') : tr('Bağla'), okIcon: 'check',
+            validate: value => value.trim() ? '' : tr('Bir komut yaz.'),
         }))?.trim();
         if (!command) {
             return false;
@@ -117,7 +118,7 @@ export class TestService {
             return undefined;
         }
         if (this.editors.all.some(widget => Saveable.isDirty(widget))) {
-            throw new Error('Kaydedilmemiş dosyalar var. Testin güncel kodu denemesi için önce kaydet.');
+            throw new Error(tr('Kaydedilmemiş dosyalar var. Testin güncel kodu denemesi için önce kaydet.'));
         }
         const root = this.root!;
         const command = this.command;

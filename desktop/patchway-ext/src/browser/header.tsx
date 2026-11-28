@@ -7,6 +7,7 @@ import * as React from '@theia/core/shared/react';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { PatchwayMenus } from './menus.js';
+import { tr } from '../common/i18n.js';
 
 /** Başlık çubuğu: menü, proje adı ve Git dalı, ortada dosya araması. */
 @injectable()
@@ -62,16 +63,16 @@ export class Header extends ReactWidget {
     protected render(): React.ReactNode {
         return <React.Fragment>
             <div className="pw-brand">
-                <button className="pw-menu" title="Menü" aria-label="Menü" onClick={this.openMenu}>
+                <button className="pw-menu" title={tr('Menü')} aria-label={tr('Menü')} onClick={this.openMenu}>
                     <span className="codicon codicon-menu" aria-hidden="true" />
                 </button>
                 <div>
-                    <b>{this.project ?? 'Patchway'}</b>
+                    <b>{this.project ?? tr('Patchway')}</b>
                     {this.branch && <small><span className="codicon codicon-git-branch" aria-hidden="true" />{this.branch}</small>}
                 </div>
             </div>
             <button className="pw-search" onClick={() => this.commands.executeCommand('file-search.openFile')}>
-                <span className="codicon codicon-search" aria-hidden="true" />Dosya veya komut ara<kbd>Ctrl P</kbd>
+                <span className="codicon codicon-search" aria-hidden="true" />{tr('Dosya veya komut ara')}<kbd>{tr('Ctrl P')}</kbd>
             </button>
         </React.Fragment>;
     }

@@ -1,6 +1,7 @@
 /* Ajan karnesi: bu projedeki görevlerin ajana göre özeti. */
 import { MANUAL_SESSION, Task } from './events.js';
 import { resultsFor, TestRun } from './test-runs.js';
+import { tr } from './i18n.js';
 
 /** Görevi yapan ajanın adı: görüntü kimliği -> ad. */
 export const NAMES_FILE = '.patchway/agents.json';
@@ -31,7 +32,7 @@ export function parseNames(text: string | undefined): Record<string, string> {
 
 /** Kayıtlı ad yoksa hook ile gelen görev Claude Code'undur. */
 export const agentOf = (task: Task, names: Record<string, string>): string =>
-    names[task.before ?? ''] ?? (task.sessionId === MANUAL_SESSION ? 'Bilinmiyor' : 'Claude Code');
+    names[task.before ?? ''] ?? (task.sessionId === MANUAL_SESSION ? tr('Bilinmiyor') : 'Claude Code');
 
 export function scorecard({ tasks, reviews, runs, names, covers, wins }: {
     tasks: Task[];

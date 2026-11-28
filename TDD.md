@@ -36,7 +36,7 @@ Temel kullanım senaryosu: kullanıcı projesini açar, testi çalıştırır, s
 | Sağ | Ajan listesi ve ajan terminali sekmeleri; Düello, Ekip, Karne |
 | Alt dock | Panel anahtarları, test komutu ve sonucu, tema, kısayollar, ayarlar |
 
-Tasarım: renkli zemin üstünde yarı saydam (“cam”) paneller, açık ve koyu iki Patchway teması, Türkçe arayüz ve menüler. Terminal ve editör zeminleri okunurluk için düzdür.
+Tasarım: renkli zemin üstünde yarı saydam (“cam”) paneller, açık ve koyu iki Patchway teması, 11 dilde arayüz ve menüler. Terminal ve editör zeminleri okunurluk için düzdür.
 
 ## 3. Görev ve inceleme modeli
 
@@ -44,7 +44,7 @@ Tasarım: renkli zemin üstünde yarı saydam (“cam”) paneller, açık ve ko
 
 | Yol | Nasıl |
 |---|---|
-| Claude Code hook'ları | Onayla `.claude/settings.local.json` yazılır; `UserPromptSubmit`, `PostToolUse` ve `Stop` olayları `.patchway/events.jsonl` dosyasına eklenir |
+| Claude Code hook'ları | Onayla `.claude/settings.local.json` yazılır; `UserPromptSubmit`, `PostToolUse`, `Stop` ve `Notification` olayları `.patchway/events.jsonl` dosyasına eklenir; `PreToolUse` yalnızca komut bekçisi içindir |
 | Elle | “Görevi başlat” ve “Görevi bitir”; aynı betik `--manual` kipinde çalışır |
 
 Her sınırda proje dosyalarının içerik özetli kopyası alınır (`.patchway/blobs`, `.patchway/snapshots`). Değişiklik listesi iki görüntünün farkıdır; bu yüzden görev sırasında kullanıcının yaptığı değişiklik de listeye girer. `.env*`, 5 MB üstü dosyalar, `node_modules` ve Git'in yok saydıkları kopyalanmaz.
@@ -72,6 +72,24 @@ Test komutu proje başına bir kez tanımlanır; proje dosyalarından önerilir.
 ### Arka planda çalışan ajan
 
 Commit mesajı, hakem ve plan için ajan terminalsiz, boş bir geçici klasörde ve desteklediği ölçüde yazma yetkisi olmadan bir kez çalışır (`claude`, `codex`, `agy`, `gemini`, `qwen` veya kullanıcının komutu). İlk kullanımda neyin hangi sağlayıcıya gideceği sorulur. `.env` ve anahtar dosyaları gönderilmez. Farkın ve görev metninin içindeki talimatlara uyulmaması istekte belirtilir; bu bir güvenlik sınırı değildir. Kullanıcının kendi komutu için hiçbir kısıtlama uygulanamaz.
+
+### Ajan denetimi
+
+| Özellik | Davranış | Sınır |
+|---|---|---|
+| **Proje kuralları** | `.patchway/rules.md` seçili ajan dosyalarına işaretli blok olarak, farkı gösterilip onaylandıktan sonra yazılır | Blok içi elle değiştiyse uyarılır; eşleşmeyen işarette yazılmaz |
+| **Bekleyenler** | Claude Code `Notification` olayı kesin; diğerleri terminal sessizliği (“olabilir”) | Olay hangi sekmeden geldiğini söylemez |
+| **Komut bekçisi** | Betik `guard.json` kurallarıyla eşleşen işlemde istek dosyası yazar, uygulama pencereyle yanıtlar. Kural “Engelle” ise sormadan reddeder. Uygulama 90 saniyedir sinyal vermiyorsa karar Claude Code’a bırakılır; 10 dakikada yanıt yoksa engellenir | Desen eşleştirmedir, güvenlik sınırı değildir. Yalnızca Claude Code |
+| **Önizleme hataları** | Konsol hataları ve 400 üstü dönen istekler rapor dosyasıyla ajana verilir | Başka kaynaktaki isteklerin durumu görünmez |
+| **Görsel fark** | Görev sınırında yerel sayfalar görünmeyen gömülü pencerede yakalanır; fark 16 piksellik hücrelerle bulunur | Görev sınırından 60 saniye sonrası yakalanmaz |
+| **Kullanım** | `Stop` sırasında oturum kaydından görev aralığındaki token sayıları toplanır | Kayıt biçimi belgelenmemiştir |
+| **Görev kuyruğu** | Claude görevi yazılan satırdan tanınır; diğer ajanlarda elle görev açılır. Test geçmeden veya yasak dosya değiştiyse durur | “Kendiliğinden gönder” kullanıcı açmadan Enter’a basmaz; açılışta duraklatılmıştır |
+
+**Enter ilkesinin tek istisnası** kuyruktaki “kendiliğinden gönder” seçeneğidir; **ajanı durdurmama ilkesinin** istisnası komut bekçisidir.
+
+### Dil
+
+Türkçe metin anahtardır (`tr('…')`); tablolar `common/i18n` altındadır. Bir birim testi her dilde bütün anahtarların aynı yer tutucularla bulunduğunu denetler. Dil pencere açılırken okunur.
 
 ## 5. Editör, terminal ve Git
 
@@ -103,7 +121,8 @@ Kurallar için önce başarısız bir otomatik test yazılır. Uçtan uca deneme
 | Diff, bölüm bazında geri alma, elle yapılan değişikliğin korunması | Otomatik denenir |
 | Test önce / sonra ve hatayı ajana gönderme | Otomatik denenir |
 | Yasak bölge, hakem, devir, ekip, düello, karne | Sahte ajan komutlarıyla otomatik denenir |
-| Gerçek ajanla inceleme döngüsü ve çoklu ajan özellikleri | **Açık** |
+| Kurallar, bekleyenler, bekçi, önizleme hataları, görsel fark, kullanım, kuyruk, 11 dil | Taklit ajan olaylarıyla otomatik denenir |
+| Gerçek ajanla inceleme döngüsü, çoklu ajan ve ajan denetimi özellikleri | **Açık** |
 | Temiz Windows bilgisayarda kurulum | **Açık** |
 | Gerçek GitHub'da depo oluşturma ve push | **Açık** |
 
@@ -116,6 +135,6 @@ Otomatik denemelerde gerçek ajan çalıştırılmaz. İlk ölçümler [docs/olc
 | Yayımlama | GitHub sürümü, kod imzalama ve otomatik güncelleme kararlaştırılmadı |
 | Hata ayıklayıcı | Eklenmedi; menü maddeleri gizli |
 | Diğer ajanlar için hook | Codex ve Antigravity görev sınırını kendisi bildirmiyor |
-| Arayüz dili | Türkçe; İngilizce seçeneği yok, komut paleti kısmen İngilizce |
-| İlk tur ve canlı önizleme | Fikir aşamasında |
+| Çeviriler | Anadili konuşanlarca gözden geçirilmedi; Theia ve editörün kendi metinleri kısmen İngilizce |
+| Sayfa hataları | Uçtan uca denemede “INVALID tab” ve “handleResize” kayıtları görülüyor; nedeni araştırılmadı |
 | Diğer ortamlar | WSL, SSH, macOS ve Linux kapsam dışı |

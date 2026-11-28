@@ -1,6 +1,7 @@
 import * as React from '@theia/core/shared/react';
 import { validRepositoryName } from '../common/github.js';
 import { GitHubRepository } from '../common/protocol.js';
+import { tr } from '../common/i18n.js';
 
 /** GitHub logosu. */
 const MARK = <svg className="pw-github" viewBox="0 0 16 16" aria-hidden="true">
@@ -29,39 +30,39 @@ export function ConnectCard(props: ConnectProps): React.ReactElement {
     const { accounts, account, name, isPrivate, busy, signingIn } = props;
     const signedIn = Array.isArray(accounts) && accounts.length > 0;
     const valid = validRepositoryName(name);
-    return <section className="pw-connect" aria-label="GitHub’a bağla">
+    return <section className="pw-connect" aria-label={tr('GitHub’a bağla')}>
         <header>
             {MARK}
             <div>
-                <h3>GitHub’da yayınla</h3>
+                <h3>{tr('GitHub’da yayınla')}</h3>
                 {signedIn
                     ? accounts.length > 1
-                        ? <select aria-label="GitHub hesabı" value={account} onChange={event => props.onAccount(event.target.value)}>
+                        ? <select aria-label={tr('GitHub hesabı')} value={account} onChange={event => props.onAccount(event.target.value)}>
                             {accounts.map(item => <option key={item}>{item}</option>)}
                         </select>
-                        : <p><i aria-hidden="true" />{account} olarak girildi</p>
-                    : <p>Bu proje henüz yalnızca bilgisayarında.</p>}
+                        : <p><i aria-hidden="true" />{account}{' '}{tr('olarak girildi')}</p>
+                    : <p>{tr('Bu proje henüz yalnızca bilgisayarında.')}</p>}
             </div>
         </header>
-        {accounts === 'loading' ? <p className="pw-connect-note">Hesap kontrol ediliyor…</p>
+        {accounts === 'loading' ? <p className="pw-connect-note">{tr('Hesap kontrol ediliyor…')}</p>
             : !signedIn ? <React.Fragment>
                 {accounts === undefined
-                    ? <p className="pw-connect-note">Giriş için Git Credential Manager gerekli; Git for Windows ile birlikte gelir.</p>
+                    ? <p className="pw-connect-note">{tr('Giriş için Git Credential Manager gerekli; Git for Windows ile birlikte gelir.')}</p>
                     : <React.Fragment>
                         <button className="pw-connect-main" disabled={busy || signingIn} onClick={props.onLogin}>
-                            {signingIn ? 'Tarayıcıda girişi tamamla…' : 'GitHub ile giriş yap'}
+                            {signingIn ? tr('Tarayıcıda girişi tamamla…') : tr('GitHub ile giriş yap')}
                         </button>
-                        <p className="pw-connect-note">Giriş tarayıcında açılır; parolan Patchway’e verilmez.</p>
+                        <p className="pw-connect-note">{tr('Giriş tarayıcında açılır; parolan Patchway’e verilmez.')}</p>
                     </React.Fragment>}
             </React.Fragment> : <React.Fragment>
                 <label className="pw-connect-name">
                     <span>{account} /</span>
-                    <input value={name} spellCheck={false} aria-label="Depo adı" aria-invalid={!valid}
+                    <input value={name} spellCheck={false} aria-label={tr('Depo adı')} aria-invalid={!valid}
                         onChange={event => props.onName(event.target.value)}
                         onKeyDown={event => event.key === 'Enter' && valid && !busy && props.onCreate()} />
                 </label>
-                <div className="pw-connect-visibility" role="radiogroup" aria-label="Görünürlük">
-                    {([[true, 'lock', 'Gizli', 'Yalnızca sen'], [false, 'globe', 'Herkese açık', 'Herkes görür']] as const)
+                <div className="pw-connect-visibility" role="radiogroup" aria-label={tr('Görünürlük')}>
+                    {([[true, 'lock', tr('Gizli'), tr('Yalnızca sen')], [false, 'globe', tr('Herkese açık'), tr('Herkes görür')]] as const)
                         .map(([value, icon, title, note]) => <button key={title} role="radio" aria-checked={isPrivate === value}
                             onClick={() => props.onPrivate(value)}>
                             <span className={`codicon codicon-${icon}`} aria-hidden="true" />
@@ -69,15 +70,15 @@ export function ConnectCard(props: ConnectProps): React.ReactElement {
                         </button>)}
                 </div>
                 <button className="pw-connect-main" disabled={busy || !valid} onClick={props.onCreate}>
-                    {busy ? 'Oluşturuluyor…' : 'Depo oluştur ve bağla'}
+                    {busy ? tr('Oluşturuluyor…') : tr('Depo oluştur ve bağla')}
                 </button>
             </React.Fragment>}
         <footer>
-            {signedIn && <button onClick={props.onPick} disabled={busy}>Var olan depoyu seç</button>}
-            <button onClick={props.onAddress} disabled={busy}>Adresi elle gir</button>
+            {signedIn && <button onClick={props.onPick} disabled={busy}>{tr('Var olan depoyu seç')}</button>}
+            <button onClick={props.onAddress} disabled={busy}>{tr('Adresi elle gir')}</button>
         </footer>
     </section>;
 }
 
 export const repositoryItems = (repositories: GitHubRepository[]) => repositories.map(repository =>
-    ({ label: repository.name, description: repository.private ? 'gizli' : 'herkese açık', url: repository.url }));
+    ({ label: repository.name, description: repository.private ? 'gizli' : tr('herkese açık'), url: repository.url }));

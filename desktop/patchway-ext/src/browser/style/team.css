@@ -30,10 +30,11 @@
 .pw-referee > .pw-link:hover { text-decoration: underline; }
 
 /* Ajan listesinin altındaki birlikte çalışma düğmeleri */
-.pw-agent-team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--pw-line); }
+.pw-agent-team { display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr)); gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--pw-line); }
 .pw-agent-team button { display: flex; align-items: center; justify-content: center; gap: 6px; height: 32px; border: 1px solid var(--pw-line); border-radius: 10px; background: none; color: var(--theia-foreground); font: inherit; font-size: 12px; cursor: pointer; }
 .pw-agent-team button:hover { background: var(--pw-hover); border-color: var(--pw-accent); }
 .pw-agent-team .codicon { color: var(--pw-accent); }
+.pw-agent-team .pw-agent-wide { grid-column: 1 / -1; }
 
 /* Birlikte çalışma ekranı: ayar ekranıyla aynı yerde durur. */
 #patchway-team { position: fixed; top: 54px; right: 0; bottom: 74px; left: 0; z-index: 550; display: flex; justify-content: center; padding: 0 20px 6px; font-size: 13px; }

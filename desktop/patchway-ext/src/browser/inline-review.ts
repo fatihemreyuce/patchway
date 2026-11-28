@@ -10,6 +10,7 @@ import { ReviewActions } from './review-actions.js';
 import { ReviewedFile, ReviewService } from './review-service.js';
 import { SendToAgent } from './send-to-agent.js';
 import { TasksService } from './tasks-service.js';
+import { tr } from '../common/i18n.js';
 
 const LINE = 19;
 const TOOLBAR = 28;
@@ -163,7 +164,7 @@ export class InlineReview implements FrontendApplicationContribution {
         const bar = document.createElement('div');
         bar.className = 'pw-inline-bar';
         const label = document.createElement('span');
-        label.textContent = `Ajanın değişikliği · satır ${line}`;
+        label.textContent = tr('Ajanın değişikliği · satır {0}', line);
         const root = this.tasks.root!;
         const button = (text: string, click: () => void) => {
             const element = document.createElement('button');
@@ -179,9 +180,9 @@ export class InlineReview implements FrontendApplicationContribution {
         const lines = { from: line, to: line + Math.max(hunk.added.length, 1) - 1 };
         bar.append(label,
             // Not yazmak karar vermez; diğer düğmeleri kilitlemez.
-            button('Not yaz', () => this.agent.note(file.path, lines)),
-            button('Geri al', () => this.actions.act(() => this.review.revertHunk(root, task, file, index, this.actions.ask(file.path)))),
-            button('Tut', () => this.actions.act(() => this.review.keepHunk(root, task, file, index))));
+            button(tr('Not yaz'), () => this.agent.note(file.path, lines)),
+            button(tr('Geri al'), () => this.actions.act(() => this.review.revertHunk(root, task, file, index, this.actions.ask(file.path)))),
+            button(tr('Tut'), () => this.actions.act(() => this.review.keepHunk(root, task, file, index))));
         const removed = document.createElement('pre');
         removed.style.lineHeight = `${LINE}px`;
         removed.textContent = hunk.removed.map(text => text.replace(/\r?\n$/, '')).join('\n');

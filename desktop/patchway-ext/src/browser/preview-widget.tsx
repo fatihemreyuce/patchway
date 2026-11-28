@@ -10,9 +10,12 @@ import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { Device, localUrl, Note, parsePick, parsePreview, Pick, previewPrompt, PreviewState, previewReport, REPORT, suggestUrl, WIDTHS } from '../common/preview.js';
 import { CANCEL, markers, PICK } from '../common/preview-page.js';
 import { SendToAgent } from './send-to-agent.js';
+import { addProblem, errorsPrompt, errorsReport, ERRORS_REPORT, FAILED_REQUESTS, fromConsole, fromRequests, Problem, problemKey } from '../common/preview-errors.js';
+import { ProblemDrawer } from './preview-errors.js';
+import { tr } from '../common/i18n.js';
 
-export const OPEN_PREVIEW: Command = { id: 'patchway.preview.open', category: 'Patchway', label: 'Canlı önizleme' };
-const DEVICES: [Device, string, string][] = [['desktop', 'device-desktop', 'Masaüstü'], ['tablet', 'layout-sidebar-left', 'Tablet'], ['phone', 'device-mobile', 'Telefon']];
+export const OPEN_PREVIEW: Command = { id: 'patchway.preview.open', category: 'Patchway', label: tr('Canlı önizleme') };
+const DEVICES: [Device, string, string][] = [['desktop', 'device-desktop', tr('Masaüstü')], ['tablet', 'layout-sidebar-left', tr('Tablet')], ['phone', 'device-mobile', tr('Telefon')]];
 /** Electron'un sayfa gömme öğesinden kullanılan parçalar. */
 interface Webview extends HTMLElement {
     loadURL(url: string): Promise<void>;
@@ -43,12 +46,18 @@ export class PreviewWidget extends ReactWidget {
     protected ready = false;
     protected readonly stage = document.createElement('div');
     protected readonly observer = new ResizeObserver(() => this.resizeView());
+    /** Sayfa açıldığından beri görülen konsol hataları ve başarısız istekler. */
+    protected logged: Problem[] = [];
+    protected requests: Problem[] = [];
+    /** Bundan önce başlayan istekler temizlenmiş sayılır (sayfanın saati, ms). */
+    protected cleared = 0;
+    protected readonly picked = new Map<string, boolean>();
 
     @postConstruct()
     protected init(): void {
         this.id = PreviewWidget.ID;
-        this.title.label = 'Önizleme';
-        this.title.caption = 'Canlı önizleme';
+        this.title.label = tr('Önizleme');
+        this.title.caption = tr('Canlı önizleme');
         this.title.iconClass = 'codicon codicon-open-preview';
         this.title.closable = true;
         this.addClass('pw-preview');
@@ -56,7 +65,50 @@ export class PreviewWidget extends ReactWidget {
         this.stage.className = 'pw-preview-stage';
         this.observer.observe(this.stage);
         this.toDispose.push({ dispose: () => this.observer.disconnect() });
+        const timer = window.setInterval(() => this.checkRequests(), 1500);
+        this.toDispose.push({ dispose: () => window.clearInterval(timer) });
         this.load();
+    }
+
+    protected async checkRequests(): Promise<void> {
+        if (!this.view || !this.ready || !this.isVisible) {
+            return;
+        }
+        const found = await this.view.executeJavaScript(FAILED_REQUESTS).then(value => fromRequests(value, this.cleared), () => this.requests);
+        if (JSON.stringify(found) !== JSON.stringify(this.requests)) {
+            this.requests = found;
+            this.update();
+        }
+    }
+
+    protected forgetProblems(): void {
+        this.logged = [];
+        this.requests = [];
+        this.cleared = 0;
+        this.picked.clear();
+    }
+
+    protected async clearProblems(): Promise<void> {
+        this.forgetProblems();
+        this.cleared = Number(await this.view?.executeJavaScript('performance.now()').catch(() => 0)) || 0;
+        this.update();
+    }
+
+    protected async sendProblems(problems: Problem[]): Promise<void> {
+        const root = this.workspace.tryGetRoots()[0]?.resource;
+        if (!root || !this.saved.url) {
+            return;
+        }
+        try {
+            const ignore = root.resolve('.patchway/.gitignore');
+            if (!await this.files.exists(ignore)) {
+                await this.files.write(ignore, '*\n');
+            }
+            await this.files.write(root.resolve(ERRORS_REPORT), errorsReport(this.saved.url, problems));
+            await this.agent.text(errorsPrompt(problems.length));
+        } catch (error) {
+            this.messages.error(tr('Hatalar gönderilemedi: {0}', error instanceof Error ? error.message : error));
+        }
     }
 
     protected get key(): string {
@@ -84,7 +136,7 @@ export class PreviewWidget extends ReactWidget {
     protected open(input: string): void {
         const url = localUrl(input);
         if (!url) {
-            this.error = 'Yalnızca bu bilgisayardaki adresler açılır, ör. localhost:5173';
+            this.error = tr('Yalnızca bu bilgisayardaki adresler açılır, ör. localhost:5173');
             this.update();
             return;
         }
@@ -105,7 +157,16 @@ export class PreviewWidget extends ReactWidget {
             this.resizeView();
             this.mark();
         });
+        this.forgetProblems();
+        view.addEventListener('console-message', event => {
+            const problem = fromConsole(event);
+            if (problem) {
+                this.logged = addProblem(this.logged, problem);
+                this.update();
+            }
+        });
         view.addEventListener('did-start-loading', () => {
+            this.forgetProblems();
             this.error = '';
             this.picking = false;
             this.update();
@@ -113,7 +174,7 @@ export class PreviewWidget extends ReactWidget {
         view.addEventListener('did-fail-load', (event: any) => {
             // -3: yükleme yenisi için kesildi.
             if (event.isMainFrame && event.errorCode !== -3) {
-                this.error = 'Sayfa açılamadı. Geliştirme sunucun çalışıyor mu? (ör. terminalde npm run dev)';
+                this.error = tr('Sayfa açılamadı. Geliştirme sunucun çalışıyor mu? (ör. terminalde npm run dev)');
                 this.update();
             }
         });
@@ -206,7 +267,7 @@ export class PreviewWidget extends ReactWidget {
             await this.files.write(root.resolve(REPORT), previewReport(url, WIDTHS[device], notes));
             await this.agent.text(previewPrompt(notes.length));
         } catch (error) {
-            this.messages.error(`İstekler gönderilemedi: ${error instanceof Error ? error.message : error}`);
+            this.messages.error(tr('İstekler gönderilemedi: {0}', error instanceof Error ? error.message : error));
         }
     }
 
@@ -230,18 +291,18 @@ export class PreviewWidget extends ReactWidget {
         const { notes, device, url } = this.saved;
         return <div className="pw-preview-root">
             <form className="pw-preview-bar" onSubmit={event => { event.preventDefault(); this.open(this.address); }}>
-                <button type="button" title="Yenile" aria-label="Yenile" disabled={!this.view} onClick={() => this.ready ? this.view!.reload() : this.open(this.address)}>
+                <button type="button" title={tr('Yenile')} aria-label={tr('Yenile')} disabled={!this.view} onClick={() => this.ready ? this.view!.reload() : this.open(this.address)}>
                     <span className="codicon codicon-refresh" aria-hidden="true" />
                 </button>
-                <input aria-label="Adres" spellCheck={false} value={this.address} placeholder="localhost:5173"
+                <input aria-label={tr('Adres')} spellCheck={false} value={this.address} placeholder="localhost:5173"
                     onChange={event => { this.address = event.target.value; this.update(); }} />
-                <button type="submit">Aç</button>
-                <span className="pw-preview-devices" role="group" aria-label="Ekran boyu">
-                    {DEVICES.map(([id, icon, label]) => <button type="button" key={id} aria-pressed={device === id} aria-label={label} title={`${label} (${WIDTHS[id]} px)`}
+                <button type="submit">{tr('Aç')}</button>
+                <span className="pw-preview-devices" role="group" aria-label={tr('Ekran boyu')}>
+                    {DEVICES.map(([id, icon, label]) => <button type="button" key={id} aria-pressed={device === id} aria-label={label} title={tr('{0} ({1} px)', label, WIDTHS[id])}
                         onClick={() => this.device(id)}><span className={`codicon codicon-${icon}`} aria-hidden="true" /></button>)}
                 </span>
                 <button type="button" className="pw-preview-mark" aria-pressed={this.picking} disabled={!this.view} onClick={() => this.pick()}>
-                    <span className="codicon codicon-target" aria-hidden="true" />{this.picking ? 'Vazgeç' : 'İşaretle'}
+                    <span className="codicon codicon-target" aria-hidden="true" />{this.picking ? tr('Vazgeç') : tr('İşaretle')}
                 </button>
             </form>
             <div className="pw-preview-main">
@@ -249,18 +310,21 @@ export class PreviewWidget extends ReactWidget {
                     {this.error && <p className="pw-preview-error" role="alert"><span className="codicon codicon-warning" aria-hidden="true" />{this.error}</p>}
                     {!url && !this.error && <div className="pw-preview-empty">
                         <span className="codicon codicon-open-preview" aria-hidden="true" />
-                        <p>Geliştirme sunucunu başlat (ör. <code>npm run dev</code>), sonra adresi yazıp <b>Aç</b>’a bas.</p>
+                        <p>{tr('Geliştirme sunucunu başlat (ör.')}{' '}<code>{tr('npm run dev')}</code>{tr('), sonra adresi yazıp')}{' '}<b>{tr('Aç')}</b>{tr('’a bas.')}</p>
                     </div>}
-                    {this.picking && <p className="pw-preview-hint" role="status">Sayfada değiştirmek istediğin öğeye tıkla. Esc ile vazgeç.</p>}
+                    {this.picking && <p className="pw-preview-hint" role="status">{tr('Sayfada değiştirmek istediğin öğeye tıkla. Esc ile vazgeç.')}</p>}
                     <div className="pw-preview-host" ref={this.host} />
+                    {this.view && !this.error && <ProblemDrawer problems={[...this.logged, ...this.requests]} picked={this.picked}
+                        pick={(problem, on) => { this.picked.set(problemKey(problem), on); this.update(); }}
+                        send={problems => this.sendProblems(problems)} clear={() => this.clearProblems()} />}
                 </div>
-                <aside aria-label="İşaretlerin">
-                    <h3>İşaretlerin</h3>
+                <aside aria-label={tr('İşaretlerin')}>
+                    <h3>{tr('İşaretlerin')}</h3>
                     <div className="pw-preview-list">
                         {this.draft && <div className="pw-preview-draft">
                             <b>{this.draft.name}</b>
                             <code title={this.draft.selector}>{this.draft.component ? `<${this.draft.component}> ` : ''}{this.draft.selector}</code>
-                            <textarea rows={3} aria-label="İstek" placeholder="ör. bu düğme tıklanabilir görünsün" value={this.text}
+                            <textarea rows={3} aria-label={tr('İstek')} placeholder={tr('ör. bu düğme tıklanabilir görünsün')} value={this.text}
                                 onChange={event => { this.text = event.target.value; this.update(); }}
                                 onKeyDown={event => {
                                     if (event.key === 'Enter' && !event.shiftKey) {
@@ -269,22 +333,22 @@ export class PreviewWidget extends ReactWidget {
                                     }
                                 }} />
                             <div>
-                                <button className="theia-button" disabled={!this.text.trim()} onClick={() => this.add()}>Ekle</button>
-                                <button className="theia-button secondary" onClick={() => { this.draft = undefined; this.update(); }}>Vazgeç</button>
+                                <button className="theia-button" disabled={!this.text.trim()} onClick={() => this.add()}>{tr('Ekle')}</button>
+                                <button className="theia-button secondary" onClick={() => { this.draft = undefined; this.update(); }}>{tr('Vazgeç')}</button>
                             </div>
                         </div>}
                         {notes.length > 0 ? <ol>{notes.map((note, i) => <li key={i}>
                             <i aria-hidden="true">{i + 1}</i>
                             <div><b>{note.note}</b><small title={note.selector}>{note.name}{note.component ? ` · ${note.component}` : ''}</small></div>
-                            <button title="İşareti sil" aria-label={`${i + 1}. işareti sil`} onClick={() => this.remove(note)}>
+                            <button title={tr('İşareti sil')} aria-label={tr('{0}. işareti sil', i + 1)} onClick={() => this.remove(note)}>
                                 <span className="codicon codicon-close" aria-hidden="true" />
                             </button>
-                        </li>)}</ol> : !this.draft && <p className="pw-note">Henüz işaret yok. “İşaretle”ye basıp beğenmediğin yere tıkla.</p>}
+                        </li>)}</ol> : !this.draft && <p className="pw-note">{tr('Henüz işaret yok. “İşaretle”ye basıp beğenmediğin yere tıkla.')}</p>}
                     </div>
                     <button className="pw-preview-send" disabled={!notes.length} onClick={() => this.send()}>
-                        <span className="codicon codicon-sparkle" aria-hidden="true" />Ajana gönder
+                        <span className="codicon codicon-sparkle" aria-hidden="true" />{tr('Ajana gönder')}
                     </button>
-                    {notes.length > 0 && <button className="pw-preview-clear" onClick={() => { this.save({ notes: [] }); this.mark(); }}>İşaretleri temizle</button>}
+                    {notes.length > 0 && <button className="pw-preview-clear" onClick={() => { this.save({ notes: [] }); this.mark(); }}>{tr('İşaretleri temizle')}</button>}
                 </aside>
             </div>
         </div>;

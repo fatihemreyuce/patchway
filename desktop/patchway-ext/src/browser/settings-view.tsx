@@ -17,16 +17,24 @@ import { SettingsStore } from './settings-store.js';
 import { TestService } from './test-service.js';
 import { DARK_THEME, LIGHT_THEME } from './theme.js';
 import { rememberTheme } from './theme-choice.js';
+import { Language, LANGUAGE_KEY, translate, tr } from '../common/i18n.js';
+import { Saveable } from '@theia/core/lib/browser';
+import { WindowService } from '@theia/core/lib/browser/window/window-service';
+import { EditorManager } from '@theia/editor/lib/browser';
+import { confirm } from './dialogs.js';
+import { LanguagePicker } from './language-view.js';
+import { closeOtherSheets } from './sheet.js';
 
-type Section = 'look' | 'editor' | 'terminal' | 'agents' | 'git' | 'keys';
+type Section = 'look' | 'editor' | 'terminal' | 'agents' | 'git' | 'lang' | 'keys';
 
 const SECTIONS: { id: Section; title: string; icon: string; note: string }[] = [
-    { id: 'look', title: 'Görünüm', icon: 'symbol-color', note: 'Değişiklikler anında uygulanır.' },
-    { id: 'editor', title: 'Editör', icon: 'edit', note: 'Aşağıdaki örnek, seçimlerinle birlikte değişir.' },
-    { id: 'terminal', title: 'Terminal', icon: 'terminal', note: 'Ajan terminali ve alttaki PowerShell için.' },
-    { id: 'agents', title: 'Ajanlar', icon: 'sparkle', note: 'Bu bilgisayarda bulunan ajanlar ve davranışları.' },
-    { id: 'git', title: 'Git ve test', icon: 'git-branch', note: 'Test komutu bu projeye aittir.' },
-    { id: 'keys', title: 'Kısayollar', icon: 'keyboard', note: 'Alt+Shift+Y bu listeyi her yerden açar.' },
+    { id: 'look', title: tr('Görünüm'), icon: 'symbol-color', note: tr('Değişiklikler anında uygulanır.') },
+    { id: 'editor', title: tr('Editör'), icon: 'edit', note: tr('Aşağıdaki örnek, seçimlerinle birlikte değişir.') },
+    { id: 'terminal', title: tr('Terminal'), icon: 'terminal', note: tr('Ajan terminali ve alttaki PowerShell için.') },
+    { id: 'agents', title: tr('Ajanlar'), icon: 'sparkle', note: tr('Bu bilgisayarda bulunan ajanlar ve davranışları.') },
+    { id: 'git', title: tr('Git ve test'), icon: 'git-branch', note: tr('Test komutu bu projeye aittir.') },
+    { id: 'lang', title: tr('Dil'), icon: 'globe', note: tr('Menüler, paneller ve pencereler bu dilde görünür.') },
+    { id: 'keys', title: tr('Kısayollar'), icon: 'keyboard', note: tr('Alt+Shift+Y bu listeyi her yerden açar.') },
 ];
 
 /** Bu bilgisayarda bulunmayan yazı tipi seçeneklerde gösterilmez. */
@@ -67,6 +75,8 @@ export class SettingsView extends ReactWidget {
     @inject(GitHub) protected readonly github: GitHub;
     @inject(TestService) protected readonly tests: TestService;
     @inject(MessageWriter) protected readonly writer: MessageWriter;
+    @inject(EditorManager) protected readonly editors: EditorManager;
+    @inject(WindowService) protected readonly windows: WindowService;
 
     protected section: Section = 'look';
     protected query = '';
@@ -83,7 +93,7 @@ export class SettingsView extends ReactWidget {
         this.id = SettingsView.ID;
         this.addClass('pw-settings');
         this.node.setAttribute('role', 'dialog');
-        this.node.setAttribute('aria-label', 'Ayarlar');
+        this.node.setAttribute('aria-label', tr('Ayarlar'));
         this.toDispose.push(this.preferences.onPreferenceChanged(() => this.update()));
         this.toDispose.push(this.store.onDidChange(() => this.update()));
         this.toDispose.push(this.themes.onDidColorThemeChange(() => this.update()));
@@ -100,6 +110,7 @@ export class SettingsView extends ReactWidget {
         if (this.isAttached) {
             this.close();
         } else {
+            closeOtherSheets(this);
             Widget.attach(this, document.body);
             this.setShell(true);
             this.query = '';
@@ -189,9 +200,9 @@ export class SettingsView extends ReactWidget {
             });
         };
         return <div className="pw-step" role="group" aria-label={label}>
-            <button aria-label={`${label}: azalt`} onClick={() => step(-1)}>−</button>
+            <button aria-label={tr('{0}: azalt', label)} onClick={() => step(-1)}>−</button>
             <output aria-live="polite">{value}</output>
-            <button aria-label={`${label}: artır`} onClick={() => step(1)}>+</button>
+            <button aria-label={tr('{0}: artır', label)} onClick={() => step(1)}>+</button>
         </div>;
     }
 
@@ -202,34 +213,34 @@ export class SettingsView extends ReactWidget {
         const set = (change: Partial<PatchwaySettings>) => this.store.set(change);
         const family = this.read<string>('editor.fontFamily', '');
         return [
-            { section: 'look', group: 'look', title: 'Windows temasını izle', note: 'Sistem açık veya koyuya geçince Patchway da geçer', control:
-                this.toggleControl('Windows temasını izle', settings.followSystem, followSystem => set({ followSystem })) },
-            { section: 'look', group: 'look', title: 'Arka plan renkleri', note: 'Cam panellerin arkasındaki renk geçişi', control:
-                this.choice('Arka plan renkleri', [['full', 'Canlı'], ['soft', 'Sakin'], ['off', 'Kapalı']], settings.sky, sky => set({ sky })) },
+            { section: 'look', group: 'look', title: tr('Windows temasını izle'), note: tr('Sistem açık veya koyuya geçince Patchway da geçer'), control:
+                this.toggleControl(tr('Windows temasını izle'), settings.followSystem, followSystem => set({ followSystem })) },
+            { section: 'look', group: 'look', title: tr('Arka plan renkleri'), note: tr('Cam panellerin arkasındaki renk geçişi'), control:
+                this.choice(tr('Arka plan renkleri'), [['full', tr('Canlı')], ['soft', tr('Sakin')], ['off', tr('Kapalı')]], settings.sky, sky => set({ sky })) },
 
-            { section: 'editor', group: 'editor', title: 'Editör yazı boyutu', control: this.stepper('Editör yazı boyutu', 'editor.fontSize', 14) },
-            { section: 'editor', group: 'editor', title: 'Yazı tipi', control: this.choice('Yazı tipi',
+            { section: 'editor', group: 'editor', title: tr('Editör yazı boyutu'), control: this.stepper(tr('Editör yazı boyutu'), 'editor.fontSize', 14) },
+            { section: 'editor', group: 'editor', title: tr('Yazı tipi'), control: this.choice(tr('Yazı tipi'),
                 this.fonts.map(font => [font, font.replace(/ (Code|Mono)$/, '')]), this.fonts.find(font => family.replace(/['"]/g, '').startsWith(font)),
                 font => this.write('editor.fontFamily', `'${font}', Consolas, monospace`)) },
-            { section: 'editor', group: 'editor', title: 'Sekme genişliği', note: 'Dosyanın kendi girintisi algılanırsa o kullanılır', control:
-                this.choice('Sekme genişliği', [[2, '2'], [4, '4'], [8, '8']], this.read('editor.tabSize', 4), size => this.write('editor.tabSize', size)) },
-            { section: 'editor', group: 'editor', title: 'Uzun satırları kaydır', note: 'Satırlar pencere genişliğinde alta geçer', control:
-                this.toggleControl('Uzun satırları kaydır', this.read('editor.wordWrap', 'off') !== 'off', on => this.write('editor.wordWrap', on ? 'on' : 'off')) },
-            { section: 'editor', group: 'editor', title: 'Otomatik kaydet', note: 'Yazmayı bırakınca dosya kendiliğinden kaydedilir', control:
-                this.toggleControl('Otomatik kaydet', this.read('files.autoSave', 'off') !== 'off', on => this.write('files.autoSave', on ? 'afterDelay' : 'off')) },
+            { section: 'editor', group: 'editor', title: tr('Sekme genişliği'), note: tr('Dosyanın kendi girintisi algılanırsa o kullanılır'), control:
+                this.choice(tr('Sekme genişliği'), [[2, '2'], [4, '4'], [8, '8']], this.read('editor.tabSize', 4), size => this.write('editor.tabSize', size)) },
+            { section: 'editor', group: 'editor', title: tr('Uzun satırları kaydır'), note: tr('Satırlar pencere genişliğinde alta geçer'), control:
+                this.toggleControl(tr('Uzun satırları kaydır'), this.read('editor.wordWrap', 'off') !== 'off', on => this.write('editor.wordWrap', on ? 'on' : 'off')) },
+            { section: 'editor', group: 'editor', title: tr('Otomatik kaydet'), note: tr('Yazmayı bırakınca dosya kendiliğinden kaydedilir'), control:
+                this.toggleControl(tr('Otomatik kaydet'), this.read('files.autoSave', 'off') !== 'off', on => this.write('files.autoSave', on ? 'afterDelay' : 'off')) },
 
-            { section: 'terminal', group: 'terminal', title: 'Terminal yazı boyutu', control: this.stepper('Terminal yazı boyutu', 'terminal.integrated.fontSize', 13) },
-            { section: 'terminal', group: 'terminal', title: 'İmleç', control: this.choice('İmleç', [['block', 'Blok'], ['line', 'Çizgi'], ['underline', 'Alt çizgi']],
+            { section: 'terminal', group: 'terminal', title: tr('Terminal yazı boyutu'), control: this.stepper(tr('Terminal yazı boyutu'), 'terminal.integrated.fontSize', 13) },
+            { section: 'terminal', group: 'terminal', title: tr('İmleç'), control: this.choice(tr('İmleç'), [['block', tr('Blok')], ['line', tr('Çizgi')], ['underline', tr('Alt çizgi')]],
                 this.read('terminal.integrated.cursorStyle', 'block'), style => this.write('terminal.integrated.cursorStyle', style)) },
-            { section: 'terminal', group: 'terminal', title: 'Kısa istem', note: 'Uzun yol yerine yalnızca klasör adı; yeni açılan terminallerde', control:
-                this.toggleControl('Kısa istem', settings.shortPrompt, shortPrompt => set({ shortPrompt })) },
+            { section: 'terminal', group: 'terminal', title: tr('Kısa istem'), note: tr('Uzun yol yerine yalnızca klasör adı; yeni açılan terminallerde'), control:
+                this.toggleControl(tr('Kısa istem'), settings.shortPrompt, shortPrompt => set({ shortPrompt })) },
 
             ...this.agentRows(settings, set),
 
-            { section: 'git', group: 'github', title: 'GitHub hesabı', note: 'Kimliği Git saklar; Patchway parola veya anahtar tutmaz', control: this.account() },
-            { section: 'git', group: 'github', title: 'Yeni depo görünürlüğü', control: this.choice('Yeni depo görünürlüğü',
-                [[true, 'Gizli'], [false, 'Herkese açık']], settings.privateRepo, privateRepo => set({ privateRepo })) },
-            { section: 'git', group: 'test', title: 'Test komutu', note: 'Alttaki çalıştır düğmesi ve görevlerin önce / sonra sonucu', control: this.testControl() },
+            { section: 'git', group: 'github', title: tr('GitHub hesabı'), note: tr('Kimliği Git saklar; Patchway parola veya anahtar tutmaz'), control: this.account() },
+            { section: 'git', group: 'github', title: tr('Yeni depo görünürlüğü'), control: this.choice(tr('Yeni depo görünürlüğü'),
+                [[true, tr('Gizli')], [false, tr('Herkese açık')]], settings.privateRepo, privateRepo => set({ privateRepo })) },
+            { section: 'git', group: 'test', title: tr('Test komutu'), note: tr('Alttaki çalıştır düğmesi ve görevlerin önce / sonra sonucu'), control: this.testControl() },
         ];
     }
 
@@ -242,35 +253,39 @@ export class SettingsView extends ReactWidget {
         if (current === 'custom') {
             options.push(['custom', this.writer.selected!.name]);
         }
-        options.push(['ask', 'Her seferinde sor']);
+        options.push(['ask', tr('Her seferinde sor')]);
         const visible = (agent: Agent) => !settings.hiddenAgents.includes(agent.id);
         return [
             ...ready.map((agent): Row => ({
-                section: 'agents', group: 'Ajan listesinde göster', title: agent.name,
-                note: `${this.found[agent.id]}${WRITERS[agent.id] ? ', commit mesajı yazabilir' : ''}`,
+                section: 'agents', group: tr('Ajan listesinde göster'), title: agent.name,
+                note: `${this.found[agent.id]}${WRITERS[agent.id] ? tr(', commit mesajı yazabilir') : ''}`,
                 icon: agent.monogram ? <i className="pw-monogram">{agent.name[0]}</i> : <i className={`pw-logo pw-logo-${agent.id}`} aria-hidden="true" />,
-                control: this.toggleControl(`${agent.name} listede görünsün`, visible(agent), on => set({
+                control: this.toggleControl(tr('{0} listede görünsün', agent.name), visible(agent), on => set({
                     hiddenAgents: on ? settings.hiddenAgents.filter(id => id !== agent.id) : [...settings.hiddenAgents, agent.id],
                 })),
             })),
-            { section: 'agents', group: 'behaviour', title: 'Commit mesajını yazan', note: '“Ajanla yaz” düğmesinin kullandığı', control:
-                this.choice('Commit mesajını yazan', options, current, id => {
+            { section: 'agents', group: 'behaviour', title: tr('Commit mesajını yazan'), note: tr('“Ajanla yaz” düğmesinin kullandığı'), control:
+                this.choice(tr('Commit mesajını yazan'), options, current, id => {
                     if (id !== 'ask' && id !== 'custom') {
                         this.writer.select({ choice: { agent: id }, name: AGENTS.find(agent => agent.id === id)!.name });
                     }
                     set({ askWriter: id === 'ask' });
                 }) },
-            { section: 'agents', group: 'behaviour', title: 'Durunca bildir', note: 'Bakmadığın bir ajan uzun bir işi bitirince', control:
-                this.toggleControl('Durunca bildir', settings.notifyIdle, notifyIdle => set({ notifyIdle })) },
+            { section: 'agents', group: 'behaviour', title: tr('Komut bekçisi'), note: tr('Riskli komut ve dosya yazmalarında sorar veya engeller'),
+                control: <button className="theia-button secondary" onClick={() => { this.close(); this.commands.executeCommand('patchway.guard.open'); }}>{tr('Kuralları aç')}</button> },
+            { section: 'agents', group: 'behaviour', title: tr('Görsel fark sayfaları'), note: tr('Görev başında ve sonunda görüntüsü alınan yerel sayfalar'),
+                control: <button className="theia-button secondary" onClick={() => { this.close(); this.commands.executeCommand('patchway.shots.setup'); }}>{tr('Sayfaları seç')}</button> },
+            { section: 'agents', group: 'behaviour', title: tr('Durunca bildir'), note: tr('Bakmadığın bir ajan uzun bir işi bitirince'), control:
+                this.toggleControl(tr('Durunca bildir'), settings.notifyIdle, notifyIdle => set({ notifyIdle })) },
             ...customCommands().map((command): Row => ({
-                section: 'agents', group: 'Kendi komutların', title: command,
+                section: 'agents', group: tr('Kendi komutların'), title: command,
                 control: <button className="pw-quiet" onClick={() => {
                     saveCustomCommands(customCommands().filter(other => other !== command));
                     this.update();
-                }}>Kaldır</button>,
+                }}>{tr('Kaldır')}</button>,
             })),
-            { section: 'agents', group: 'Kendi komutların', title: 'Özel komut ekle', note: 'Ajan listesinde görünür; Enter ile ekle', control:
-                <input className="pw-text" aria-label="Özel komut" placeholder="ör. aider --model sonnet" value={this.command}
+            { section: 'agents', group: tr('Kendi komutların'), title: tr('Özel komut ekle'), note: tr('Ajan listesinde görünür; Enter ile ekle'), control:
+                <input className="pw-text" aria-label={tr('Özel komut')} placeholder={tr('ör. aider --model sonnet')} value={this.command}
                     onChange={event => { this.command = event.target.value; this.update(); }}
                     onKeyDown={event => {
                         if (event.key === 'Enter' && this.command.trim()) {
@@ -285,10 +300,10 @@ export class SettingsView extends ReactWidget {
     protected account(): React.ReactNode {
         const accounts = this.accounts;
         if (accounts === 'loading') {
-            return <span className="pw-muted">Kontrol ediliyor…</span>;
+            return <span className="pw-muted">{tr('Kontrol ediliyor…')}</span>;
         }
         if (!accounts) {
-            return <span className="pw-muted">Git Credential Manager bulunamadı</span>;
+            return <span className="pw-muted">{tr('Git Credential Manager bulunamadı')}</span>;
         }
         return <span className="pw-account">
             {accounts.length > 0 && <React.Fragment><i aria-hidden="true" />{accounts.join(', ')}</React.Fragment>}
@@ -296,13 +311,13 @@ export class SettingsView extends ReactWidget {
                 await this.github.login();
                 this.accounts = await this.github.accounts();
                 this.update();
-            })}>{accounts.length ? 'Başka hesap ekle' : 'GitHub ile giriş yap'}</button>
+            })}>{accounts.length ? tr('Başka hesap ekle') : tr('GitHub ile giriş yap')}</button>
         </span>;
     }
 
     protected testControl(): React.ReactNode {
         if (!this.tests.ready) {
-            return <span className="pw-muted">Önce bir proje aç</span>;
+            return <span className="pw-muted">{tr('Önce bir proje aç')}</span>;
         }
         const value = this.testCommand ?? this.tests.command;
         const save = () => this.act(async () => {
@@ -312,7 +327,7 @@ export class SettingsView extends ReactWidget {
                 this.update();
             }
         });
-        return <input className="pw-text" aria-label="Test komutu" placeholder="ör. npm test" value={value}
+        return <input className="pw-text" aria-label={tr('Test komutu')} placeholder={tr('ör. npm test')} value={value}
             onChange={event => { this.testCommand = event.target.value; this.update(); }}
             onBlur={save} onKeyDown={event => event.key === 'Enter' && save()} />;
     }
@@ -326,10 +341,10 @@ export class SettingsView extends ReactWidget {
         const keys = SHORTCUTS.filter(shortcut => query ? matches(query, shortcut.label, keyLabel(shortcut.key)) : this.section === 'keys');
         const groups = [...new Set(rows.map(row => row.group))];
         return <div className="pw-settings-sheet">
-            <nav aria-label="Ayar bölümleri">
+            <nav aria-label={tr('Ayar bölümleri')}>
                 <label className="pw-find">
                     <span className="codicon codicon-search" aria-hidden="true" />
-                    <input type="search" placeholder="Ayar ara" aria-label="Ayar ara" value={this.query}
+                    <input type="search" placeholder={tr('Ayar ara')} aria-label={tr('Ayar ara')} value={this.query}
                         onChange={event => { this.query = event.target.value; this.update(); }} />
                 </label>
                 {SECTIONS.map(item => <button key={item.id} aria-current={!query && item.id === this.section}
@@ -337,16 +352,16 @@ export class SettingsView extends ReactWidget {
                     <span className={`codicon codicon-${item.icon}`} aria-hidden="true" />{item.title}
                 </button>)}
                 <button className="pw-advanced" onClick={() => { this.close(); this.commands.executeCommand('preferences:open'); }}>
-                    Tüm ayarlar (gelişmiş)
+                    {tr('Tüm ayarlar (gelişmiş)')}
                 </button>
             </nav>
             <div className="pw-settings-body">
                 <header>
                     <div>
-                        <h1>{query ? 'Arama sonuçları' : section.title}</h1>
+                        <h1>{query ? tr('Arama sonuçları') : section.title}</h1>
                         {!query && <p>{section.note}</p>}
                     </div>
-                    <button title="Kapat (Esc)" aria-label="Ayarları kapat" onClick={() => this.close()}>
+                    <button title={tr('Kapat (Esc)')} aria-label={tr('Ayarları kapat')} onClick={() => this.close()}>
                         <span className="codicon codicon-close" aria-hidden="true" />
                     </button>
                 </header>
@@ -354,8 +369,9 @@ export class SettingsView extends ReactWidget {
                     {!query && this.section === 'look' && this.renderThemes()}
                     {!query && this.section === 'editor' && this.renderCode()}
                     {!query && this.section === 'terminal' && this.renderShell()}
+                    {!query && this.section === 'lang' && <LanguagePicker apply={language => this.useLanguage(language)} />}
                     {groups.map(group => <section key={group} className="pw-card-list">
-                        {/^[A-ZÇĞİÖŞÜ]/.test(group) && <h2>{group}</h2>}
+                        {!/^[a-z]+$/.test(group) && <h2>{group}</h2>}
                         {rows.filter(row => row.group === group).map(row => <div key={row.title} className="pw-setting">
                             {row.icon}
                             <div><b>{row.title}</b>{row.note && <small>{row.note}</small>}</div>
@@ -369,17 +385,36 @@ export class SettingsView extends ReactWidget {
                             <span>{keyLabel(key.key).split('+').map(part => <kbd key={part}>{part}</kbd>)}</span>
                         </div>)}
                     </section>)}
-                    {query && !rows.length && !keys.length && <p className="pw-none">Aramaya uyan ayar yok.</p>}
+                    {query && !rows.length && !keys.length && <p className="pw-none">{tr('Aramaya uyan ayar yok.')}</p>}
                 </div>
             </div>
         </div>;
     }
 
+    /** Pencere yeniden yüklenince yeni dil bütün parçalarda geçerli olur. */
+    protected async useLanguage(language: Language): Promise<string | undefined> {
+        // Uyarı seçim ekranında gösterilir; bildirimler ayar penceresinin altında kalır.
+        if (this.editors.all.some(widget => Saveable.isDirty(widget))) {
+            return tr('Önce kaydedilmemiş dosyalarını kaydet.');
+        }
+        const confirmed = await confirm({
+            tone: 'info', icon: 'globe', title: translate(language.id, 'Dil değiştirilsin mi?'),
+            facts: [{ icon: 'terminal', title: translate(language.id, 'Açık ajan ve terminal oturumları kapanır.') }],
+            cancel: translate(language.id, 'Vazgeç'), ok: translate(language.id, 'Yeniden yükle'), okIcon: 'refresh',
+        });
+        if (confirmed) {
+            window.localStorage.setItem(LANGUAGE_KEY, language.id);
+            // Düz location.reload Electron penceresinde tamamlanmaz; Theia'nın yolu kullanılır.
+            this.windows.reload();
+        }
+        return undefined;
+    }
+
     protected renderThemes(): React.ReactNode {
         const light = this.themes.getCurrentTheme().type === 'light';
-        return <div className="pw-themes" role="radiogroup" aria-label="Tema">
-            {([[DARK_THEME.id, 'Koyu', !light], [LIGHT_THEME.id, 'Açık', light]] as const).map(([id, name, active]) =>
-                <button key={id} role="radio" aria-checked={active} data-theme-card={name === 'Koyu' ? 'dark' : 'light'}
+        return <div className="pw-themes" role="radiogroup" aria-label={tr('Tema')}>
+            {([[DARK_THEME.id, tr('Koyu'), !light], [LIGHT_THEME.id, tr('Açık'), light]] as const).map(([id, name, active]) =>
+                <button key={id} role="radio" aria-checked={active} data-theme-card={id === DARK_THEME.id ? 'dark' : 'light'}
                     onClick={() => {
                         // Elle seçim, sistemi izlemeyi kapatır.
                         this.store.set({ followSystem: false });
@@ -412,7 +447,7 @@ export class SettingsView extends ReactWidget {
             fontFamily: this.read('terminal.integrated.fontFamily', 'monospace'), fontSize: this.number('terminal.integrated.fontSize', 13),
         };
         const prompt = this.store.value.shortPrompt ? 'sepet ›' : 'PS C:\\projeler\\sepet>';
-        return <pre className="pw-preview" style={style} aria-label="Terminal örneği">
+        return <pre className="pw-preview" style={style} aria-label={tr('Terminal örneği')}>
             {prompt} npm test{'\n'}<s>✔</s> toplam indirimi uygular{'\n'}
             {prompt} <span className="pw-cursor" data-cursor={this.read('terminal.integrated.cursorStyle', 'block')} />
         </pre>;

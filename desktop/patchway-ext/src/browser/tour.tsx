@@ -12,8 +12,9 @@ import { AgentPanel } from './agent-panel.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 import { TestService } from './test-service.js';
+import { tr } from '../common/i18n.js';
 
-const START: Command = { id: 'patchway.tour.start', category: 'Patchway', label: 'Tanıtım turu' };
+const START: Command = { id: 'patchway.tour.start', category: 'Patchway', label: tr('Tanıtım turu') };
 /** Tur sırasında arkada kalıp odak ve tıklama almayan bölgeler. */
 const BEHIND = ['theia-app-shell', 'patchway-header', 'patchway-run', 'patchway-info'];
 
@@ -210,26 +211,26 @@ export class Tour extends ReactWidget implements FrontendApplicationContribution
     }
 
     protected renderWelcome(): React.ReactNode {
-        const cards = [['sparkle', 'info', 'Görev ver', 'Kendi ajanın, kendi hesabın. Patchway anahtar istemez.'],
-            ['diff', 'purple', 'İncele', 'Her değişikliği dosya veya bölüm olarak tut ya da geri al.'],
-            ['check', 'ok', 'Doğrula', 'Testi önce ve sonra çalıştırıp karşılaştır.']];
+        const cards = [['sparkle', 'info', tr('Görev ver'), tr('Kendi ajanın, kendi hesabın. Patchway anahtar istemez.')],
+            ['diff', 'purple', tr('İncele'), tr('Her değişikliği dosya veya bölüm olarak tut ya da geri al.')],
+            ['check', 'ok', tr('Doğrula'), tr('Testi önce ve sonra çalıştırıp karşılaştır.')]];
         return <React.Fragment>
             <div className="pw-tour-shade" />
-            <div className="pw-tour-welcome" role="dialog" aria-modal="true" aria-label="Patchway’e hoş geldin">
+            <div className="pw-tour-welcome" role="dialog" aria-modal="true" aria-label={tr('Patchway’e hoş geldin')}>
                 <span className="pw-tour-logo" aria-hidden="true" />
-                <h1>Ajan yazar, sen karar verirsin</h1>
-                <p>Patchway ajanının ne değiştirdiğini gösterir; tutarsın, geri alırsın ve testle doğrularsın.</p>
+                <h1>{tr('Ajan yazar, sen karar verirsin')}</h1>
+                <p>{tr('Patchway ajanının ne değiştirdiğini gösterir; tutarsın, geri alırsın ve testle doğrularsın.')}</p>
                 <ul>{cards.map(([icon, tone, title, text]) => <li key={title} data-tone={tone}>
                     <i className={`codicon codicon-${icon}`} aria-hidden="true" /><b>{title}</b><small>{text}</small>
                 </li>)}</ul>
                 <div>
-                    <button className="pw-tour-quiet" onClick={() => this.go(STEPS.length)}>Şimdilik atla</button>
-                    <button className="pw-tour-main" onClick={() => this.go(0)}>1 dakikalık tura başla<span className="codicon codicon-arrow-right" aria-hidden="true" /></button>
+                    <button className="pw-tour-quiet" onClick={() => this.go(STEPS.length)}>{tr('Şimdilik atla')}</button>
+                    <button className="pw-tour-main" onClick={() => this.go(0)}>{tr('1 dakikalık tura başla')}<span className="codicon codicon-arrow-right" aria-hidden="true" /></button>
                 </div>
                 <p className="pw-tour-keys">
-                    <kbd aria-label="Sol ok"><span className="codicon codicon-chevron-left" aria-hidden="true" /></kbd>
-                    <kbd aria-label="Sağ ok"><span className="codicon codicon-chevron-right" aria-hidden="true" /></kbd>
-                    ile gez <i aria-hidden="true" /> <kbd>Esc</kbd> ile kapat
+                    <kbd aria-label={tr('Sol ok')}><span className="codicon codicon-chevron-left" aria-hidden="true" /></kbd>
+                    <kbd aria-label={tr('Sağ ok')}><span className="codicon codicon-chevron-right" aria-hidden="true" /></kbd>
+                    {tr('ile gez')}{' '}<i aria-hidden="true" /> <kbd>{tr('Esc')}</kbd>{' '}{tr('ile kapat')}
                 </p>
             </div>
         </React.Fragment>;
@@ -243,18 +244,18 @@ export class Tour extends ReactWidget implements FrontendApplicationContribution
             <div className="pw-tour-coach" role="dialog" aria-modal="true" aria-label={step.title}>
                 <header data-tone={step.tone}>
                     <i className={`codicon codicon-${step.icon}`} aria-hidden="true" />
-                    <div><small>ADIM {index + 1} / {STEPS.length}</small><h2>{step.title}</h2></div>
+                    <div><small>{tr('ADIM')}{' '}{index + 1} / {STEPS.length}</small><h2>{step.title}</h2></div>
                 </header>
                 <p>{step.text}</p>
-                <p className="pw-tour-tip"><b>İpucu</b><span>{step.tip}</span></p>
+                <p className="pw-tour-tip"><b>{tr('İpucu')}</b><span>{step.tip}</span></p>
                 <footer>
                     <span aria-hidden="true">{STEPS.map((other, i) => <i key={other.target} data-state={i === index ? 'on' : i < index ? 'past' : undefined} />)}</span>
-                    <button className="pw-tour-quiet" onClick={() => this.go(STEPS.length)}>Atla</button>
+                    <button className="pw-tour-quiet" onClick={() => this.go(STEPS.length)}>{tr('Atla')}</button>
                     {index > 0 && <button className="pw-tour-quiet pw-tour-back" onClick={() => this.go(index - 1)}>
-                        <span className="codicon codicon-arrow-left" aria-hidden="true" />Geri
+                        <span className="codicon codicon-arrow-left" aria-hidden="true" />{tr('Geri')}
                     </button>}
                     <button className="pw-tour-main" onClick={() => this.go(index + 1)}>
-                        {last ? 'Bitir' : 'İleri'}<span className={`codicon codicon-${last ? 'check' : 'arrow-right'}`} aria-hidden="true" />
+                        {last ? tr('Bitir') : tr('İleri')}<span className={`codicon codicon-${last ? 'check' : 'arrow-right'}`} aria-hidden="true" />
                     </button>
                 </footer>
             </div>
@@ -263,15 +264,15 @@ export class Tour extends ReactWidget implements FrontendApplicationContribution
 
     protected renderList(): React.ReactNode {
         const done = this.state?.done ?? [];
-        return <aside className="pw-tour-list" aria-label="İlk görevin">
+        return <aside className="pw-tour-list" aria-label={tr('İlk görevin')}>
             <header>
-                <b>{done.length === ITEMS.length ? 'Hazırsın!' : 'İlk görevin'}</b>
+                <b>{done.length === ITEMS.length ? tr('Hazırsın!') : tr('İlk görevin')}</b>
                 <span>{done.length} / {ITEMS.length}</span>
-                <button className="pw-tour-quiet" title="Listeyi kapat" aria-label="Listeyi kapat" onClick={() => this.dismiss()}>
+                <button className="pw-tour-quiet" title={tr('Listeyi kapat')} aria-label={tr('Listeyi kapat')} onClick={() => this.dismiss()}>
                     <span className="codicon codicon-close" aria-hidden="true" />
                 </button>
             </header>
-            <div role="progressbar" aria-label="Tamamlanan" aria-valuemin={0} aria-valuemax={ITEMS.length} aria-valuenow={done.length}>
+            <div role="progressbar" aria-label={tr('Tamamlanan')} aria-valuemin={0} aria-valuemax={ITEMS.length} aria-valuenow={done.length}>
                 <i style={{ width: `${done.length / ITEMS.length * 100}%` }} />
             </div>
             <ul>{ITEMS.map(([item, label]) => <li key={item} data-done={done.includes(item) || undefined}>

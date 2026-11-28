@@ -13,6 +13,7 @@ import { Selected } from './message-writer.js';
 import { RefereeService } from './referee-service.js';
 import { agentPanel } from './targets.js';
 import { TasksService } from './tasks-service.js';
+import { tr } from '../common/i18n.js';
 
 export interface Relay {
     task: string;
@@ -62,7 +63,7 @@ export class RelayModel {
 
     async plan(): Promise<void> {
         const { task, planner } = this.state;
-        if (!planner || this.planning || !await this.headless.consent(planner, 'plan', 'görev metni ve dosya adları')) {
+        if (!planner || this.planning || !await this.headless.consent(planner, 'plan', tr('görev metni ve dosya adları'))) {
             return;
         }
         this.planning = `plan-${Date.now()}`;
@@ -70,11 +71,11 @@ export class RelayModel {
         try {
             const plan = await this.headless.ask(buildPlanPrompt(task, await this.names(this.tasks.root!)), planner, this.planning);
             if (!plan) {
-                throw new Error('Ajan boş yanıt verdi.');
+                throw new Error(tr('Ajan boş yanıt verdi.'));
             }
             this.set({ plan, handed: undefined });
         } catch (error) {
-            this.messages.error(`Plan yazılamadı: ${error instanceof Error ? error.message : error}`);
+            this.messages.error(tr('Plan yazılamadı: {0}', error instanceof Error ? error.message : error));
         } finally {
             this.planning = undefined;
             this.changed.fire();
@@ -115,7 +116,7 @@ export class RelayModel {
             if (!await this.files.exists(ignore)) {
                 await this.files.write(ignore, '*\n');
             }
-            await this.files.write(root.resolve(PLAN_FILE), `# Görev\n${task}\n\n# Plan\n${plan}\n`);
+            await this.files.write(root.resolve(PLAN_FILE), (tr('# Görev\n{0}\n\n# Plan\n{1}', task, plan) + '\n'));
             const handed = new Date().toISOString();
             // Claude Code bağlıysa görev sınırını kendi bildirir.
             const hooked = builder.logo === 'claude' && this.tasks.state.kind === 'connected' && this.tasks.state.claude;
@@ -124,10 +125,10 @@ export class RelayModel {
             }
             this.set({ handed });
             const panel = await agentPanel(this.shell);
-            panel.hand(builder, `@${PLAN_FILE} dosyasındaki planı uygula. `);
+            panel.hand(builder, (tr('@{0} dosyasındaki planı uygula.', PLAN_FILE) + ' '));
             return true;
         } catch (error) {
-            this.messages.error(`Yapıcıya verilemedi: ${error instanceof Error ? error.message : error}`);
+            this.messages.error(tr('Yapıcıya verilemedi: {0}', error instanceof Error ? error.message : error));
             return false;
         }
     }
@@ -150,7 +151,7 @@ export class RelayModel {
         const state = this.tasks.state;
         const review = task && state.kind === 'connected' ? state.reviews[task.id] : undefined;
         if (!task || !review) {
-            this.messages.info('Önce yapıcının görevi bitsin (“Görevi bitir”).');
+            this.messages.info(tr('Önce yapıcının görevi bitsin (“Görevi bitir”).'));
         } else if (reviewer) {
             await this.referee.inspect(task, review, reviewer);
         }

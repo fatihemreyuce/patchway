@@ -20,12 +20,13 @@ import { MessageWriter, Selected } from './message-writer.js';
 import { readSettings } from './settings-store.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
+import { tr } from '../common/i18n.js';
 
 const MARK: Record<GitState, { mark: string; label: string }> = {
-    added: { mark: 'E', label: 'Eklendi' }, modified: { mark: 'D', label: 'Değişti' }, deleted: { mark: 'S', label: 'Silindi' },
-    renamed: { mark: 'A', label: 'Adı değişti' }, untracked: { mark: 'Y', label: 'Yeni' }, conflict: { mark: '!', label: 'Çakışma' },
+    added: { mark: 'E', label: tr('Eklendi') }, modified: { mark: 'D', label: tr('Değişti') }, deleted: { mark: 'S', label: tr('Silindi') },
+    renamed: { mark: 'A', label: tr('Adı değişti') }, untracked: { mark: 'Y', label: tr('Yeni') }, conflict: { mark: '!', label: tr('Çakışma') },
 };
-const NEW_BRANCH = 'Yeni dal oluştur…';
+const NEW_BRANCH = tr('Yeni dal oluştur…');
 
 type Work = 'commit' | 'push' | 'pull' | 'switch' | 'discard' | 'init' | 'remote';
 
@@ -34,12 +35,12 @@ interface Entry { file: GitFile; origin?: AgentOrigin }
 const ago = (at: number): string => {
     const minutes = Math.max(0, Math.round((Date.now() - at) / 60000));
     if (minutes < 1) {
-        return 'şimdi';
+        return tr('şimdi');
     }
     if (minutes < 60) {
         return `${minutes} dk`;
     }
-    return minutes < 1440 ? `${Math.round(minutes / 60)} sa` : `${Math.round(minutes / 1440)} gün`;
+    return minutes < 1440 ? `${Math.round(minutes / 60)} sa` : tr('{0} gün', Math.round(minutes / 1440));
 };
 
 /**
@@ -117,19 +118,19 @@ export class GitWidget extends ReactWidget {
     protected render(): React.ReactNode {
         const repository = this.model.repository;
         if (repository === undefined) {
-            return <p className="pw-empty">Yükleniyor…</p>;
+            return <p className="pw-empty">{tr('Yükleniyor…')}</p>;
         }
         if (repository === null) {
             return <div className="pw-start-repo">
                 <span className="codicon codicon-git-branch" aria-hidden="true" />
-                <h3>Sürüm geçmişi tut</h3>
-                <p>Bu klasör henüz bir Git deposu değil. Başlatınca değişikliklerini commit’leyip GitHub’a gönderebilirsin.</p>
+                <h3>{tr('Sürüm geçmişi tut')}</h3>
+                <p>{tr('Bu klasör henüz bir Git deposu değil. Başlatınca değişikliklerini commit’leyip GitHub’a gönderebilirsin.')}</p>
                 <button className="pw-connect-main" disabled={!!this.busy} onClick={() => this.work('init', async () => {
                     const folder = await this.model.projectPath();
                     if (folder) {
                         await this.git.init(folder);
                     }
-                })}>Depo başlat</button>
+                })}>{tr('Depo başlat')}</button>
             </div>;
         }
         const entries = this.entries(repository);
@@ -141,12 +142,12 @@ export class GitWidget extends ReactWidget {
             {entries.length > 0 && this.renderComposer(repository, entries)}
             <div className="pw-git-scroll">
                 {entries.length === 0 && <p className="pw-git-clean">
-                    <span className="codicon codicon-check" aria-hidden="true" />Commit edilecek değişiklik yok.
+                    <span className="codicon codicon-check" aria-hidden="true" />{tr('Commit edilecek değişiklik yok.')}
                 </p>}
-                {this.renderGroup(repository, 'Ajanın değiştirdikleri', 'sparkle', agent)}
-                {this.renderGroup(repository, agent.length ? 'Senin değişikliklerin' : 'Değişiklikler', 'edit', own)}
+                {this.renderGroup(repository, tr('Ajanın değiştirdikleri'), 'sparkle', agent)}
+                {this.renderGroup(repository, agent.length ? tr('Senin değişikliklerin') : tr('Değişiklikler'), 'edit', own)}
                 {entries.some(entry => sensitive(entry.file.path)) &&
-                    <p className="pw-note">Gizli bilgi taşıyabilecek dosyalar işaretsiz başlar.</p>}
+                    <p className="pw-note">{tr('Gizli bilgi taşıyabilecek dosyalar işaretsiz başlar.')}</p>}
             </div>
             {this.renderHistory(repository)}
         </React.Fragment>;
@@ -155,19 +156,19 @@ export class GitWidget extends ReactWidget {
     protected renderBranch(repository: GitRepository): React.ReactNode {
         const { branch, ahead, behind, upstream } = repository;
         return <div className="pw-git-head">
-            <button className="pw-git-branch" title="Dal değiştir" disabled={!!this.busy}
+            <button className="pw-git-branch" title={tr('Dal değiştir')} disabled={!!this.busy}
                 onClick={() => this.act(() => this.pickBranch(repository))}>
                 <span className="codicon codicon-git-branch" aria-hidden="true" />
                 <b>{branch}</b>
                 <span className="codicon codicon-chevron-down" aria-hidden="true" />
             </button>
-            {behind > 0 && <button className="pw-git-sync" title="Uzaktaki commit'leri al" disabled={!!this.busy}
-                onClick={() => this.work('pull', () => this.git.pull(repository.root))}>↓ {behind} Al</button>}
-            {repository.remote && this.model.commits.length > 0 && (ahead > 0 || !upstream) && <button className="pw-git-sync" title="Gönder (push)" aria-label="Gönder (push)"
+            {behind > 0 && <button className="pw-git-sync" title={tr('Uzaktaki commit\'leri al')} disabled={!!this.busy}
+                onClick={() => this.work('pull', () => this.git.pull(repository.root))}>↓ {behind}{' '}{tr('Al')}</button>}
+            {repository.remote && this.model.commits.length > 0 && (ahead > 0 || !upstream) && <button className="pw-git-sync" title={tr('Gönder (push)')} aria-label={tr('Gönder (push)')}
                 disabled={!!this.busy} onClick={() => this.push(repository)}>
-                {this.busy === 'push' ? 'Gönderiliyor…' : ahead > 0 ? `↑ ${ahead} Gönder` : 'Yayınla'}
+                {this.busy === 'push' ? tr('Gönderiliyor…') : ahead > 0 ? tr('↑ {0} Gönder', ahead) : tr('Yayınla')}
             </button>}
-            <button className="pw-git-icon" title="Yenile" aria-label="Yenile" onClick={() => this.model.refresh()}>
+            <button className="pw-git-icon" title={tr('Yenile')} aria-label={tr('Yenile')} onClick={() => this.model.refresh()}>
                 <span className="codicon codicon-refresh" aria-hidden="true" />
             </button>
         </div>;
@@ -182,10 +183,10 @@ export class GitWidget extends ReactWidget {
         return <div className="pw-git-target">
             {this.model.folder && <p className="pw-git-nested">
                 <span className="codicon codicon-warning" aria-hidden="true" />
-                <span>Bu klasör <b>{name}</b> deposunun içinde; commit ve gönderme o depoya gider.</span>
+                <span>{tr('Bu klasör')}{' '}<b>{name}</b>{' '}{tr('deposunun içinde; commit ve gönderme o depoya gider.')}</span>
             </p>}
             {repository.remote
-                ? <button className="pw-git-remote" title="Uzak depo adresini değiştir" disabled={!!this.busy}
+                ? <button className="pw-git-remote" title={tr('Uzak depo adresini değiştir')} disabled={!!this.busy}
                     onClick={() => this.act(() => this.connect(repository))}>
                     <span className="codicon codicon-cloud" aria-hidden="true" /><span>{displayRemote(repository.remote)}</span>
                 </button>
@@ -223,8 +224,8 @@ export class GitWidget extends ReactWidget {
         const isPrivate = this.newPrivate ?? readSettings().privateRepo;
         if (!isPrivate) {
             const confirmed = await confirm({
-                tone: 'warn', icon: 'globe', title: 'Herkese açık depo oluşturulsun mu?', lead: `${account}/${name} herkese açık olacak.`,
-                facts: [{ icon: 'eye', title: 'Gönderdiğin kodu herkes görebilir' }], ok: 'Oluştur', okIcon: 'repo',
+                tone: 'warn', icon: 'globe', title: tr('Herkese açık depo oluşturulsun mu?'), lead: tr('{0}/{1} herkese açık olacak.', account, name),
+                facts: [{ icon: 'eye', title: tr('Gönderdiğin kodu herkes görebilir') }], ok: tr('Oluştur'), okIcon: 'repo',
             });
             if (!confirmed) {
                 return;
@@ -234,14 +235,14 @@ export class GitWidget extends ReactWidget {
             const created = await this.github.create(account, name, isPrivate);
             await this.git.setRemote(repository.root, created.url);
             this.messages.info(this.model.commits.length
-                ? `${created.name} oluşturuldu. Göndermek için “Yayınla” düğmesine bas.`
-                : `${created.name} oluşturuldu. İlk commit’ini atınca “Yayınla” düğmesi çıkar.`);
+                ? tr('{0} oluşturuldu. Göndermek için “Yayınla” düğmesine bas.', created.name)
+                : tr('{0} oluşturuldu. İlk commit’ini atınca “Yayınla” düğmesi çıkar.', created.name));
         });
     }
 
     protected async pickRepository(repository: GitRepository): Promise<void> {
         const items = repositoryItems(await this.github.repositories(this.account!));
-        const picked = await this.quickInput.showQuickPick(items, { placeholder: 'Bağlanacak depoyu seç' });
+        const picked = await this.quickInput.showQuickPick(items, { placeholder: tr('Bağlanacak depoyu seç') });
         if (picked) {
             await this.work('remote', () => this.git.setRemote(repository.root, picked.url));
         }
@@ -249,9 +250,9 @@ export class GitWidget extends ReactWidget {
 
     protected async connect(repository: GitRepository): Promise<void> {
         const url = await ask({
-            tone: 'info', icon: 'link', title: 'Uzak depo adresi', initial: repository.remote ?? '',
-            placeholder: 'https://github.com/kullanici/depo.git', ok: 'Bağla', okIcon: 'check',
-            validate: input => !input.trim() ? false : validRemote(input.trim()) ? true : 'https://, ssh:// veya git@sunucu:depo biçiminde olmalı.',
+            tone: 'info', icon: 'link', title: tr('Uzak depo adresi'), initial: repository.remote ?? '',
+            placeholder: 'https://github.com/kullanici/depo.git', ok: tr('Bağla'), okIcon: 'check',
+            validate: input => !input.trim() ? false : validRemote(input.trim()) ? true : tr('https://, ssh:// veya git@sunucu:depo biçiminde olmalı.'),
         });
         if (url) {
             await this.work('remote', () => this.git.setRemote(repository.root, url.trim()));
@@ -283,7 +284,7 @@ export class GitWidget extends ReactWidget {
         const disabled = !!this.busy || !selected.length || !this.message.trim();
         return <div className="pw-git-composer">
             <div className="pw-git-box">
-                <textarea aria-label="Commit mesajı" placeholder="Ne değişti? (Ctrl+Enter)" value={this.message}
+                <textarea aria-label={tr('Commit mesajı')} placeholder={tr('Ne değişti? (Ctrl+Enter)')} value={this.message}
                     rows={Math.min(6, Math.max(3, this.message.split('\n').length))}
                     onChange={event => { this.message = event.target.value; this.update(); }}
                     onKeyDown={event => {
@@ -294,38 +295,38 @@ export class GitWidget extends ReactWidget {
                 <div className="pw-git-tools">
                     {this.writing
                         ? <React.Fragment>
-                            <span role="status"><span className="codicon codicon-loading codicon-modifier-spin" aria-hidden="true" />{this.writing} yazıyor…</span>
-                            <button className="pw-git-suggest" onClick={() => this.act(() => this.writer.cancel())}>İptal et</button>
+                            <span role="status"><span className="codicon codicon-loading codicon-modifier-spin" aria-hidden="true" />{this.writing}{' '}{tr('yazıyor…')}</span>
+                            <button className="pw-git-suggest" onClick={() => this.act(() => this.writer.cancel())}>{tr('İptal et')}</button>
                         </React.Fragment>
                         : <React.Fragment>
                             <span className="pw-git-split">
                                 <button className="pw-git-suggest" disabled={!selected.length}
-                                    title={this.writer.preferred ? `${this.writer.preferred.name} yazsın` : 'Ajan seç'}
+                                    title={this.writer.preferred ? tr('{0} yazsın', this.writer.preferred.name) : tr('Ajan seç')}
                                     onClick={() => this.act(() => this.writeMessage(repository, selected.map(entry => entry.file), false))}>
-                                    <span className="codicon codicon-sparkle" aria-hidden="true" />Ajanla yaz
+                                    <span className="codicon codicon-sparkle" aria-hidden="true" />{tr('Ajanla yaz')}
                                 </button>
-                                <button className="pw-git-suggest" aria-label="Mesajı yazacak ajanı seç" title="Ajan seç" disabled={!selected.length}
+                                <button className="pw-git-suggest" aria-label={tr('Mesajı yazacak ajanı seç')} title={tr('Ajan seç')} disabled={!selected.length}
                                     onClick={() => this.act(() => this.writeMessage(repository, selected.map(entry => entry.file), true))}>
                                     <span className="codicon codicon-chevron-down" aria-hidden="true" />
                                 </button>
                             </span>
                             {suggestion && suggestion !== this.message && <button className="pw-git-suggest"
-                                title={suggestion} onClick={() => { this.message = suggestion; this.update(); }}>Görevden doldur</button>}
+                                title={suggestion} onClick={() => { this.message = suggestion; this.update(); }}>{tr('Görevden doldur')}</button>}
                         </React.Fragment>}
                 </div>
             </div>
             {unreviewed > 0 && <button className="pw-git-warning"
                 onClick={() => this.act(() => this.review())}>
-                <span className="codicon codicon-warning" aria-hidden="true" />{unreviewed} seçili dosya henüz incelenmedi
-                <u>İncele</u>
+                <span className="codicon codicon-warning" aria-hidden="true" />{unreviewed}{' '}{tr('seçili dosya henüz incelenmedi')}
+                <u>{tr('İncele')}</u>
             </button>}
             <div className="pw-git-actions">
-                <button className="theia-button pw-git-commit" aria-label="Commit" disabled={disabled}
+                <button className="theia-button pw-git-commit" aria-label={tr('Commit')} disabled={disabled}
                     onClick={() => this.commit(repository, entries, false)}>
-                    {this.busy === 'commit' ? 'Commit ediliyor…' : `Commit (${selected.length})`}
+                    {this.busy === 'commit' ? tr('Commit ediliyor…') : tr('Commit ({0})', selected.length)}
                 </button>
-                <button className="theia-button secondary" title="Commit edip gönder" disabled={disabled}
-                    onClick={() => this.commit(repository, entries, true)}>Commit + gönder</button>
+                <button className="theia-button secondary" title={tr('Commit edip gönder')} disabled={disabled}
+                    onClick={() => this.commit(repository, entries, true)}>{tr('Commit + gönder')}</button>
             </div>
         </div>;
     }
@@ -338,7 +339,7 @@ export class GitWidget extends ReactWidget {
         const sum = (key: 'added' | 'removed') => entries.reduce((total, entry) => total + (entry.file[key] ?? 0), 0);
         return <section className="pw-git-group" data-group={icon}>
             <header>
-                <input type="checkbox" aria-label={`${title}: tümünü seç`} checked={selected === entries.length}
+                <input type="checkbox" aria-label={tr('{0}: tümünü seç', title)} checked={selected === entries.length}
                     ref={box => { if (box) { box.indeterminate = selected > 0 && selected < entries.length; } }}
                     onChange={event => {
                         entries.forEach(entry => this.chosen.set(entry.file.path, event.target.checked && entry.file.state !== 'conflict'));
@@ -358,21 +359,21 @@ export class GitWidget extends ReactWidget {
         const name = file.path.slice(slash + 1);
         const total = (file.added ?? 0) + (file.removed ?? 0);
         return <li key={file.path} data-state={file.state}>
-            <input type="checkbox" aria-label={`${file.path} commit’e girsin`} checked={this.included(file)} disabled={file.state === 'conflict'}
+            <input type="checkbox" aria-label={tr('{0} commit’e girsin', file.path)} checked={this.included(file)} disabled={file.state === 'conflict'}
                 onChange={event => { this.chosen.set(file.path, event.target.checked); this.update(); }} />
-            <button className="pw-git-file" title={`${file.path}: farkı göster`} onClick={() => this.act(() => this.diff(repository, file))}>
+            <button className="pw-git-file" title={tr('{0}: farkı göster', file.path)} onClick={() => this.act(() => this.diff(repository, file))}>
                 <span className={`pw-icon pw-icon-${iconFor(name, false)}`} aria-hidden="true" />
                 <span className="pw-git-name">
                     <span>{name}</span>
                     <small>{origin ? origin.task : file.path.slice(0, Math.max(slash, 0))}</small>
                 </span>
                 {total > 0 && <span className="pw-git-count"
-                    title={`${file.added} satır eklendi, ${file.removed} satır silindi`}>
+                    title={tr('{0} satır eklendi, {1} satır silindi', file.added, file.removed)}>
                     <i>+{file.added}</i><i>−{file.removed}</i>
                 </span>}
             </button>
-            {origin?.pending && <span className="pw-git-pending" title="Ajanın bu değişikliği henüz incelenmedi" aria-label="İncelenmedi" />}
-            <button className="pw-git-discard" title="Değişikliği at" aria-label={`${file.path} değişikliğini at`} disabled={!!this.busy}
+            {origin?.pending && <span className="pw-git-pending" title={tr('Ajanın bu değişikliği henüz incelenmedi')} aria-label={tr('İncelenmedi')} />}
+            <button className="pw-git-discard" title={tr('Değişikliği at')} aria-label={tr('{0} değişikliğini at', file.path)} disabled={!!this.busy}
                 onClick={() => this.discard(repository, file)}>
                 <span className="codicon codicon-discard" aria-hidden="true" />
             </button>
@@ -390,10 +391,10 @@ export class GitWidget extends ReactWidget {
         return <section className="pw-git-history" data-open={this.history}>
             <button className="pw-git-history-head" aria-expanded={this.history}
                 onClick={() => { this.history = !this.history; this.update(); }}>
-                <span className={`codicon codicon-chevron-${this.history ? 'down' : 'right'}`} aria-hidden="true" />Geçmiş
+                <span className={`codicon codicon-chevron-${this.history ? 'down' : 'right'}`} aria-hidden="true" />{tr('Geçmiş')}
             </button>
             {this.history && <ol>{commits.map((commit, index) => <li key={commit.hash} data-waiting={index < waiting || undefined}
-                title={`${commit.hash} · ${commit.author}${index < waiting ? ' · henüz gönderilmedi' : ''}`}>
+                title={`${commit.hash} · ${commit.author}${index < waiting ? (' ' + tr('· henüz gönderilmedi')) : ''}`}>
                 <i aria-hidden="true" />
                 <span>{commit.subject}</span>
                 <time>{ago(commit.at)}</time>
@@ -428,14 +429,14 @@ export class GitWidget extends ReactWidget {
 
     protected async pickBranch(repository: GitRepository): Promise<void> {
         const branches = await this.git.branches(repository.root);
-        const items = [NEW_BRANCH, ...branches].map(label => ({ label, description: label === repository.branch ? 'açık dal' : undefined }));
-        const picked = await this.quickInput.showQuickPick(items, { placeholder: 'Geçilecek dalı seç' });
+        const items = [NEW_BRANCH, ...branches].map(label => ({ label, description: label === repository.branch ? tr('açık dal') : undefined }));
+        const picked = await this.quickInput.showQuickPick(items, { placeholder: tr('Geçilecek dalı seç') });
         if (!picked || picked.label === repository.branch) {
             return;
         }
         const create = picked.label === NEW_BRANCH;
         const branch = create ? await ask({
-            tone: 'info', icon: 'git-branch', title: 'Yeni dal', placeholder: 'ör. ozellik/indirim', ok: 'Oluştur', okIcon: 'add',
+            tone: 'info', icon: 'git-branch', title: tr('Yeni dal'), placeholder: tr('ör. ozellik/indirim'), ok: tr('Oluştur'), okIcon: 'add',
             validate: input => !!input.trim(),
         }) : picked.label;
         if (branch) {
@@ -450,9 +451,9 @@ export class GitWidget extends ReactWidget {
     /** Dosyanın şimdiki hali geri dönüşüm kutusuna gider; sonra son commit'teki hali yazılır. */
     protected async discard(repository: GitRepository, file: GitFile): Promise<void> {
         const confirmed = await confirm({
-            tone: 'danger', icon: 'discard', title: 'Değişiklik atılsın mı?', lead: 'Dosya son commit’teki haline döner.',
-            facts: [{ icon: 'trash', title: 'Şimdiki hali geri dönüşüm kutusuna taşınır' }], files: [file.path],
-            cancel: 'Dosyam kalsın', ok: 'Değişikliği at', okIcon: 'discard',
+            tone: 'danger', icon: 'discard', title: tr('Değişiklik atılsın mı?'), lead: tr('Dosya son commit’teki haline döner.'),
+            facts: [{ icon: 'trash', title: tr('Şimdiki hali geri dönüşüm kutusuna taşınır') }], files: [file.path],
+            cancel: tr('Dosyam kalsın'), ok: tr('Değişikliği at'), okIcon: 'discard',
         });
         if (confirmed) {
             await this.work('discard', async () => {
@@ -470,7 +471,7 @@ export class GitWidget extends ReactWidget {
         const left = this.virtual(encodeURI(file.from ?? file.path), await this.git.original(repository.root, file.from ?? file.path));
         const right = file.state === 'deleted'
             ? this.virtual(`silindi/${encodeURI(file.path)}`, '') : this.uri(repository, file.path);
-        await open(this.opener, DiffUris.encode(left, right, `${file.path.split('/').pop()} (son commit ↔ şimdi)`));
+        await open(this.opener, DiffUris.encode(left, right, tr('{0} (son commit ↔ şimdi)', file.path.split('/').pop())));
     }
 
     protected virtual(path: string, text: string): URI {
@@ -504,19 +505,19 @@ export class GitWidget extends ReactWidget {
 
     protected async push(repository: GitRepository): Promise<void> {
         if (!repository.remote) {
-            this.messages.info('Önce panelden bir uzak depo bağla.');
+            this.messages.info(tr('Önce panelden bir uzak depo bağla.'));
             return;
         }
         const confirmed = await confirm({
-            tone: 'info', icon: 'cloud-upload', title: 'Gönderilsin mi?',
-            lead: `${repository.branch} dalı${repository.ahead ? ` (${repository.ahead} commit)` : ''} gönderilecek.`,
-            facts: [{ icon: 'repo', title: displayRemote(repository.remote!), text: 'Gönderilen commit’leri başkaları görebilir.' }],
-            ok: 'Gönder', okIcon: 'cloud-upload',
+            tone: 'info', icon: 'cloud-upload', title: tr('Gönderilsin mi?'),
+            lead: tr('{0} dalı{1} gönderilecek.', repository.branch, repository.ahead ? (' ' + tr('({0} commit)', repository.ahead)) : ''),
+            facts: [{ icon: 'repo', title: displayRemote(repository.remote!), text: tr('Gönderilen commit’leri başkaları görebilir.') }],
+            ok: tr('Gönder'), okIcon: 'cloud-upload',
         });
         if (confirmed) {
             await this.work('push', async () => {
                 await this.git.push(repository.root);
-                this.messages.info('Gönderildi.');
+                this.messages.info(tr('Gönderildi.'));
             });
         }
     }

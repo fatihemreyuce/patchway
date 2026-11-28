@@ -9,6 +9,7 @@ import { buildPrompt, cleanMessage, WRITERS } from '../common/commit-writer.js';
 import { GitFile, sensitive } from '../common/git.js';
 import { CommitWriter, WriterChoice } from '../common/protocol.js';
 import { GitService } from './git-service.js';
+import { tr } from '../common/i18n.js';
 
 const TIMEOUT = 3 * 60 * 1000;
 
@@ -23,13 +24,13 @@ export class CommitWriterService implements CommitWriter {
     async write(root: string, files: GitFile[], choice: WriterChoice, id: string): Promise<string> {
         const shared = files.filter(file => !sensitive(file.path) && !(file.from && sensitive(file.from)));
         if (!shared.length) {
-            throw new Error('Ajana gönderilecek dosya yok; gizli bilgi taşıyabilecek dosyalar gönderilmez.');
+            throw new Error(tr('Ajana gönderilecek dosya yok; gizli bilgi taşıyabilecek dosyalar gönderilmez.'));
         }
         const subjects = (await this.git.log(root)).slice(0, 8).map(commit => commit.subject);
         const prompt = buildPrompt(await this.git.diff(root, shared), subjects);
         const message = cleanMessage(await this.ask(prompt, choice, id));
         if (!message) {
-            throw new Error('Ajan boş yanıt verdi.');
+            throw new Error(tr('Ajan boş yanıt verdi.'));
         }
         return message;
     }
@@ -70,11 +71,11 @@ export class CommitWriterService implements CommitWriter {
             shell = true;
         } else {
             if (!writer) {
-                throw new Error('Bu ajan arka planda çalıştırılamıyor.');
+                throw new Error(tr('Bu ajan arka planda çalıştırılamıyor.'));
             }
             const file = findCommands([writer.command], process.env.PATH ?? '', existsSync)[writer.command];
             if (!file) {
-                throw new Error(`${writer.command} komutu bulunamadı.`);
+                throw new Error(tr('{0} komutu bulunamadı.', writer.command));
             }
             if (writer.requestFile) {
                 await writeFile(join(folder, writer.requestFile), prompt);
@@ -106,9 +107,9 @@ export class CommitWriterService implements CommitWriter {
                 clearTimeout(timer);
                 this.running.delete(id);
                 if (this.cancelled.has(id)) {
-                    fail(new Error('İşlem iptal edildi.'));
+                    fail(new Error(tr('İşlem iptal edildi.')));
                 } else if (code !== 0) {
-                    fail(new Error((errors || out).trim().slice(-600) || 'Ajan yanıt vermeden durdu (en fazla 3 dakika beklenir).'));
+                    fail(new Error((errors || out).trim().slice(-600) || tr('Ajan yanıt vermeden durdu (en fazla 3 dakika beklenir).')));
                 } else {
                     done(out);
                 }

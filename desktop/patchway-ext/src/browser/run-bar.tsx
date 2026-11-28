@@ -20,8 +20,9 @@ import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 import { TestService } from './test-service.js';
 import { TestResult } from './test-view.js';
+import { tr } from '../common/i18n.js';
 
-export const TOGGLE_THEME = { id: 'patchway.theme.toggle', category: 'Patchway', label: 'Açık ve koyu temayı değiştir' };
+export const TOGGLE_THEME = { id: 'patchway.theme.toggle', category: 'Patchway', label: tr('Açık ve koyu temayı değiştir') };
 
 export type Panel = 'files' | 'changes' | 'git' | 'agent' | 'terminal';
 
@@ -122,7 +123,7 @@ export class RunBar extends ReactWidget {
         this.refreshPanels();
     }
 
-    protected renderPanel(panel: Panel, icon: string, label: string, badge = 0, meaning = 'dosya karar bekliyor'): React.ReactNode {
+    protected renderPanel(panel: Panel, icon: string, label: string, badge = 0, meaning = tr('dosya karar bekliyor')): React.ReactNode {
         return <button title={`${label} (${labelFor(`patchway.panel.${panel}`)})`} aria-pressed={this.panels()[panel]} onClick={() => this.act(() => this.toggle(panel))}>
             <span className={`codicon codicon-${icon}`} aria-hidden="true" />
             <span className="pw-label">{label}</span>
@@ -157,16 +158,16 @@ export class RunBar extends ReactWidget {
     protected renderTheme(): React.ReactNode {
         const light = this.themes.getCurrentTheme().type === 'light';
         const option = (label: string, active: boolean, icon: React.ReactNode) =>
-            <button aria-pressed={active} title={`${label} tema`}
+            <button aria-pressed={active} title={tr('{0} tema', label)}
                 onClick={() => active || this.commands.executeCommand(TOGGLE_THEME.id)}>
                 <svg viewBox="0 0 24 24" aria-hidden="true">{icon}</svg>{label}
             </button>;
-        return <div className="pw-theme" role="group" aria-label="Tema">
-            {option('Açık', light, <React.Fragment>
+        return <div className="pw-theme" role="group" aria-label={tr('Tema')}>
+            {option(tr('Açık'), light, <React.Fragment>
                 <circle cx="12" cy="12" r="4" />
                 <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
             </React.Fragment>)}
-            {option('Koyu', !light, <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />)}
+            {option(tr('Koyu'), !light, <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z" />)}
         </div>;
     }
 
@@ -177,50 +178,50 @@ export class RunBar extends ReactWidget {
         const waiting = state.kind === 'connected'
             ? Object.values(state.reviews).flatMap(review => review.files.filter(file => !file.decision)).length : 0;
         return <React.Fragment>
-            {this.renderPanel('files', 'files', 'Dosyalar')}
-            {this.renderPanel('changes', 'diff', 'Değişiklikler', waiting)}
-            {this.renderPanel('git', 'git-commit', 'Git', this.git.repository?.files.length, 'commit edilmemiş dosya')}
-            {this.renderPanel('agent', 'sparkle', 'Ajan')}
-            {this.renderPanel('terminal', 'terminal', 'Terminal')}
-            {this.web && <button title="Canlı önizleme" onClick={() => this.act(async () => {
+            {this.renderPanel('files', 'files', tr('Dosyalar'))}
+            {this.renderPanel('changes', 'diff', tr('Değişiklikler'), waiting)}
+            {this.renderPanel('git', 'git-commit', 'Git', this.git.repository?.files.length, tr('commit edilmemiş dosya'))}
+            {this.renderPanel('agent', 'sparkle', tr('Ajan'))}
+            {this.renderPanel('terminal', 'terminal', tr('Terminal'))}
+            {this.web && <button title={tr('Canlı önizleme')} onClick={() => this.act(async () => {
                 this.settingsView.close();
                 this.teamView.close();
                 await this.commands.executeCommand(OPEN_PREVIEW.id);
-            })}><span className="codicon codicon-open-preview" aria-hidden="true" /><span className="pw-label">Önizleme</span></button>}
+            })}><span className="codicon codicon-open-preview" aria-hidden="true" /><span className="pw-label">{tr('Önizleme')}</span></button>}
             {ready && (command || suggestion) && <span className="pw-sep" />}
             {ready && (command
                 ? <React.Fragment>
-                    <button className="pw-command" title="Test komutunu değiştir" onClick={() => this.act(() => this.tests.configure())}>
+                    <button className="pw-command" title={tr('Test komutunu değiştir')} onClick={() => this.act(() => this.tests.configure())}>
                         <code>{command}</code>
                     </button>
                     {running
-                        ? <span className="pw-running" role="status">Test çalışıyor…</span>
-                        : <TestResult run={last} label="Son" />}
-                    {!running && last?.status === 'failed' && <button className="pw-send" title="Test hatasını ajana gönder"
-                        aria-label="Test hatasını ajana gönder" onClick={() => this.agent.failure(last, this.changedFiles())}>
-                        <span className="codicon codicon-sparkle" aria-hidden="true" /><span className="pw-label">Ajana gönder</span>
+                        ? <span className="pw-running" role="status">{tr('Test çalışıyor…')}</span>
+                        : <TestResult run={last} label={tr('Son')} />}
+                    {!running && last?.status === 'failed' && <button className="pw-send" title={tr('Test hatasını ajana gönder')}
+                        aria-label={tr('Test hatasını ajana gönder')} onClick={() => this.agent.failure(last, this.changedFiles())}>
+                        <span className="codicon codicon-sparkle" aria-hidden="true" /><span className="pw-label">{tr('Ajana gönder')}</span>
                     </button>}
                     {running
-                        ? <button className="pw-icon-button" title="İptal et" aria-label="İptal et" onClick={() => this.tests.cancel()}>
+                        ? <button className="pw-icon-button" title={tr('İptal et')} aria-label={tr('İptal et')} onClick={() => this.tests.cancel()}>
                             <span className="codicon codicon-debug-stop" aria-hidden="true" />
                         </button>
-                        : <button className="pw-icon-button pw-go" title={`Testi çalıştır (${labelFor('patchway.test.run')})`} aria-label="Testi çalıştır"
+                        : <button className="pw-icon-button pw-go" title={tr('Testi çalıştır ({0})', labelFor('patchway.test.run'))} aria-label={tr('Testi çalıştır')}
                             onClick={() => this.act(() => this.tests.run())}>
                             <span className="codicon codicon-play" aria-hidden="true" />
                         </button>}
                 </React.Fragment>
                 // Test izi olmayan projede düğme gösterilmez; ayarlardan veya kısayolla bağlanabilir.
                 : suggestion && <button className="pw-connect-test" onClick={() => this.act(() => this.tests.configure())}
-                    title={`Ajan bir şeyi bozdu mu? Testi (${suggestion}) görevden önce ve sonra çalıştırıp karşılaştır.`}>
-                    <span className="codicon codicon-beaker" aria-hidden="true" />Test bağla
+                    title={tr('Ajan bir şeyi bozdu mu? Testi ({0}) görevden önce ve sonra çalıştırıp karşılaştır.', suggestion)}>
+                    <span className="codicon codicon-beaker" aria-hidden="true" />{tr('Test bağla')}
                 </button>)}
             <span className="pw-sep" />
             {this.renderTheme()}
-            <button title={`Klavye kısayolları (${labelFor('patchway.shortcuts.show')})`} aria-label="Klavye kısayolları"
+            <button title={tr('Klavye kısayolları ({0})', labelFor('patchway.shortcuts.show'))} aria-label={tr('Klavye kısayolları')}
                 onClick={() => this.commands.executeCommand('patchway.shortcuts.show')}>
                 <span className="codicon codicon-keyboard" aria-hidden="true" />
             </button>
-            <button title={`Ayarlar (${labelFor('patchway.settings.open')})`} aria-label="Ayarlar" aria-pressed={this.settingsView.isAttached}
+            <button title={tr('Ayarlar ({0})', labelFor('patchway.settings.open'))} aria-label={tr('Ayarlar')} aria-pressed={this.settingsView.isAttached}
                 onClick={() => this.commands.executeCommand('patchway.settings.open').then(() => this.refreshPanels())}>
                 <span className="codicon codicon-settings" aria-hidden="true" />
             </button>

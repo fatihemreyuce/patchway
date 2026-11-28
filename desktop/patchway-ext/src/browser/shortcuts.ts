@@ -13,6 +13,8 @@ import { SendToAgent } from './send-to-agent.js';
 import { SettingsView } from './settings-view.js';
 import { TeamView } from './team-view.js';
 import { TestService } from './test-service.js';
+import { tr } from '../common/i18n.js';
+import { WaitingService } from './waiting-service.js';
 
 /** Başka katkıların kaydettiği komutlar; burada yalnızca tuş bağlanır. */
 const ELSEWHERE: ShortcutId[] = ['patchway.theme.toggle', 'patchway.agent.sendSelection'];
@@ -21,7 +23,7 @@ class ShortcutsDialog extends AbstractDialog<undefined> {
     readonly value = undefined;
 
     constructor() {
-        super({ title: 'Klavye kısayolları' });
+        super({ title: tr('Klavye kısayolları') });
         this.addClass('pw-shortcuts');
         for (const group of [...new Set(SHORTCUTS.map(shortcut => shortcut.group))]) {
             const heading = document.createElement('h4');
@@ -38,7 +40,7 @@ class ShortcutsDialog extends AbstractDialog<undefined> {
             }
             this.contentNode.append(heading, list);
         }
-        this.appendAcceptButton('Kapat');
+        this.appendAcceptButton(tr('Kapat'));
     }
 }
 
@@ -54,6 +56,7 @@ export class Shortcuts implements CommandContribution, KeybindingContribution, M
     @inject(SettingsView) protected readonly settings: SettingsView;
     @inject(TeamView) protected readonly team: TeamView;
     @inject(MessageService) protected readonly messages: MessageService;
+    @inject(WaitingService) protected readonly waiting: WaitingService;
 
     registerCommands(commands: CommandRegistry): void {
         const actions: Partial<Record<ShortcutId, () => unknown>> = {
@@ -66,6 +69,7 @@ export class Shortcuts implements CommandContribution, KeybindingContribution, M
             'patchway.agent.next': () => this.agents(panel => panel.cycle(1)),
             'patchway.agent.previous': () => this.agents(panel => panel.cycle(-1)),
             'patchway.task.toggle': () => this.task.toggle(),
+            'patchway.agent.waiting': () => this.waiting.next(),
             'patchway.panel.files': () => this.panel('files'),
             'patchway.panel.changes': () => this.panel('changes'),
             'patchway.panel.git': () => this.panel('git'),

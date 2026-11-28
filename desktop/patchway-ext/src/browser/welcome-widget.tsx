@@ -10,6 +10,7 @@ import { FileDialogService } from '@theia/filesystem/lib/browser';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { WorkspaceCommands } from '@theia/workspace/lib/browser/workspace-commands';
+import { tr } from '../common/i18n.js';
 
 /** Listede önce bu kadar proje gösterilir. */
 const LIMIT = 5;
@@ -36,8 +37,8 @@ export class WelcomeWidget extends ReactWidget {
     @postConstruct()
     protected init(): void {
         this.id = WelcomeWidget.ID;
-        this.title.label = 'Başlangıç';
-        this.title.caption = 'Patchway başlangıç ekranı';
+        this.title.label = tr('Başlangıç');
+        this.title.caption = tr('Patchway başlangıç ekranı');
         this.title.iconClass = 'codicon codicon-home';
         this.title.closable = true;
         this.addClass('pw-welcome');
@@ -84,22 +85,22 @@ export class WelcomeWidget extends ReactWidget {
     /** Seçilen yerde yeni bir klasör oluşturup proje olarak açar. */
     protected async create(): Promise<void> {
         const parent = await this.dialogs.showOpenDialog({
-            title: 'Yeni projenin oluşturulacağı klasör', openLabel: 'Seç', canSelectFiles: false, canSelectFolders: true,
+            title: tr('Yeni projenin oluşturulacağı klasör'), openLabel: tr('Seç'), canSelectFiles: false, canSelectFolders: true,
         });
         if (!parent) {
             return;
         }
         const name = await ask({
-            tone: 'info', icon: 'new-folder', title: 'Yeni proje', placeholder: 'Proje adı', ok: 'Oluştur', okIcon: 'add',
+            tone: 'info', icon: 'new-folder', title: tr('Yeni proje'), placeholder: tr('Proje adı'), ok: tr('Oluştur'), okIcon: 'add',
             validate: async input => {
                 const value = input.trim();
                 if (!value) {
                     return false;
                 }
                 if (FORBIDDEN.test(value) || value.endsWith('.')) {
-                    return 'Bu ad klasör adı olamaz.';
+                    return tr('Bu ad klasör adı olamaz.');
                 }
-                return await this.files.exists(parent.resolve(value)) ? 'Bu adda bir klasör veya dosya var.' : true;
+                return await this.files.exists(parent.resolve(value)) ? tr('Bu adda bir klasör veya dosya var.') : true;
             },
         });
         if (name) {
@@ -122,13 +123,13 @@ export class WelcomeWidget extends ReactWidget {
             <header>
                 <span className="pw-mark" aria-hidden="true" />
                 <div>
-                    <h1>Patchway</h1>
-                    <p>Ajanın yazdığını gör, tut veya geri al.</p>
+                    <h1>{tr('Patchway')}</h1>
+                    <p>{tr('Ajanın yazdığını gör, tut veya geri al.')}</p>
                 </div>
             </header>
             <div className="pw-cards">
-                {this.renderCard('folder-opened', 'Klasör aç', () => this.commands.executeCommand(WorkspaceCommands.OPEN_FOLDER.id))}
-                {this.renderCard('new-folder', 'Yeni proje', () => this.create())}
+                {this.renderCard('folder-opened', tr('Klasör aç'), () => this.commands.executeCommand(WorkspaceCommands.OPEN_FOLDER.id))}
+                {this.renderCard('new-folder', tr('Yeni proje'), () => this.create())}
             </div>
             {this.renderRecent()}
         </div>;
@@ -148,15 +149,15 @@ export class WelcomeWidget extends ReactWidget {
         const shown = this.all ? this.recent : this.recent.slice(0, LIMIT);
         return <section>
             <div className="pw-recent-head">
-                <h2>Son projeler</h2>
+                <h2>{tr('Son projeler')}</h2>
                 {this.recent.length > LIMIT && <button aria-expanded={this.all}
                     onClick={() => { this.all = !this.all; this.update(); }}>
-                    {this.all ? 'Daha az' : `Tümünü gör (${this.recent.length})`}
+                    {this.all ? tr('Daha az') : tr('Tümünü gör ({0})', this.recent.length)}
                 </button>}
             </div>
             {shown.length
                 ? <ul className="pw-recent">{shown.map(uri => this.renderProject(uri))}</ul>
-                : <p className="pw-welcome-note">Henüz açılmış proje yok.</p>}
+                : <p className="pw-welcome-note">{tr('Henüz açılmış proje yok.')}</p>}
         </section>;
     }
 
@@ -169,7 +170,7 @@ export class WelcomeWidget extends ReactWidget {
                 <b>{name}</b>
                 <small><bdi>{path}</bdi></small>
             </button>
-            <button className="pw-recent-remove" title="Listeden kaldır" aria-label={`${name} projesini listeden kaldır`}
+            <button className="pw-recent-remove" title={tr('Listeden kaldır')} aria-label={tr('{0} projesini listeden kaldır', name)}
                 onClick={() => this.act(async () => {
                     await this.workspace.removeRecentWorkspace(uri.toString());
                     await this.load();
