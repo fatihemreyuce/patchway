@@ -1,3 +1,5 @@
+<img src="docs/images/logo.png" width="96" alt="Patchway logosu">
+
 # Patchway
 
 **Ajan yazar, neyin kalacağına sen karar verirsin.**
@@ -5,7 +7,7 @@
 Patchway, terminalde çalışan yapay zekâ kodlama ajanlarının yaptığı işi **görünür, incelenebilir ve geri alınabilir** hale getirmeyi amaçlayan açık kaynak bir Windows IDE'sidir. Kendi ajanını (Claude Code, Codex, Antigravity) kendi hesabınla terminalde kullanırsın; Patchway sana neyin değiştiğini gösterir ve sonucu doğrulamana yardım eder.
 
 > [!IMPORTANT]
-> Patchway **erken geliştirme aşamasındadır** ve günlük kullanıma hazır değildir. Kurulum paketi yoktur; kaynaktan derlenir. Aşağıda neyin çalıştığı, neyin henüz tasarım olduğu ayrı ayrı belirtilmiştir.
+> Patchway **erken geliştirme aşamasındadır** ve günlük kullanıma hazır değildir. Yayımlanmış bir kurulum dosyası yoktur; kaynaktan derlenir. Aşağıda neyin çalıştığı, neyin henüz tasarım olduğu ayrı ayrı belirtilmiştir.
 
 ![Patchway tasarım prototipi: dosya ağacı, bölüm bölüm inceleme, terminal ve görev yolu](docs/images/inceleme.png)
 
@@ -139,7 +141,7 @@ Depoda iki ayrı uygulama vardır:
 ### Bilinen sınırlar
 
 - Yalnızca Windows hedeflenir; geliştirme ve denemeler Windows 11 üzerinde yapılmaktadır.
-- Kurulum paketi, otomatik güncelleme ve kod imzalama yoktur.
+- Henüz yayımlanmış bir kurulum dosyası, otomatik güncelleme ve kod imzalama yoktur; paketi kaynak koddan üretirsin.
 - Kaynak kontrolü, çalıştırma ve test simgeleri görünür ama Git eklentisi ve hata ayıklayıcı henüz eklenmedi.
 - Dil eklentileri Windows sertifika deposunu okumaz; özel kök sertifika kullanan kurumsal ağlarda eklentilerin ağ istekleri başarısız olabilir.
 - Codex ve Antigravity henüz panele bağlanmıyor.
@@ -164,7 +166,7 @@ Depoda iki ayrı uygulama vardır:
 | Araç | Not |
 |---|---|
 | Windows 11 | Diğer sürümler denenmedi |
-| [Node.js 24](https://nodejs.org/) | Claude Code hook betiği de Node.js ile çalışır |
+| [Node.js 24](https://nodejs.org/) | Derleme için; kurulu uygulamada yalnızca Claude Code bağlantısı Node.js ister |
 | Python 3 | Yerel modüllerin derlenmesi için |
 | [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/downloads/) | “Desktop development with C++” iş yükü |
 | Git | Depoyu indirmek için |
@@ -185,6 +187,16 @@ npm start -- "C:\yol\projen"            # klasör yolu isteğe bağlıdır
 ```
 
 `npm install` sırasında bazı paketlerin kurulum betikleriyle ilgili uyarı görebilirsin. Kullandığın npm sürümü bu betikleri engellerse `npm approve-scripts --allow-scripts-pending` ile listeyi inceleyip onaylaman gerekir.
+
+### Windows kurulum paketi
+
+Yukarıdaki adımlardan sonra:
+
+```powershell
+npm run dist
+```
+
+Kurulum dosyası `desktopdist-installerPatchway-Kurulum-<sürüm>.exe` olarak üretilir. Kurulu uygulamayı kullanmak için derleme araçları gerekmez; Git ve kullanacağın ajan kurulu olmalıdır. Paket imzasız olduğu için Windows ilk açılışta bilinmeyen yayımcı uyarısı gösterir.
 
 ### Tasarım prototipi
 

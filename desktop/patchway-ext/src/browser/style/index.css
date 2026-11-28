@@ -135,7 +135,7 @@ body.pw-welcoming #theia-main-content-panel { border-color: transparent; backgro
 .pw-welcome { display: flex; overflow: auto; }
 .pw-welcome-body { display: flex; flex-direction: column; gap: 28px; box-sizing: border-box; width: 100%; max-width: 640px; margin: auto; padding: 32px 32px 64px; font-size: 13px; }
 .pw-welcome header { display: flex; align-items: center; gap: 16px; }
-.pw-mark { flex: none; width: 48px; height: 48px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2040%2040'%3E%3Crect%20width%3D'40'%20height%3D'40'%20rx%3D'10'%20fill%3D'%233566d0'%2F%3E%3Cpath%20d%3D'M13%2010v12M7%2016h12M21%2029h12'%20stroke%3D'%23fff'%20stroke-width%3D'3.6'%20stroke-linecap%3D'round'%20fill%3D'none'%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; }
+.pw-mark { flex: none; width: 56px; height: 56px; }
 .pw-welcome h1 { margin: 0; font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -.02em; }
 .pw-welcome header p { margin: 4px 0 0; color: var(--pw-dim); }
 .pw-welcome button { border: 0; background: none; color: var(--theia-foreground); font: inherit; cursor: pointer; }

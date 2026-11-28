@@ -1,0 +1,38 @@
+# Windows kurulum paketi. Çalıştırma: desktop klasöründe "npm run dist".
+appId: app.patchway.ide
+productName: Patchway
+directories:
+  output: ../dist-installer
+  buildResources: resources
+# Theia arka ucu ve eklentileri gerçek dosyalar bekler.
+asar: false
+npmRebuild: false
+# Arayüz ve arka uç lib/ içinde tek parça paketlenir; node_modules gerekmez.
+files:
+  - package.json
+  - scripts/**
+  - resources/**
+  - lib/**
+  - src-gen/**
+  - '!**/*.map'
+  - '!**/node_modules/**'
+extraResources:
+  - from: ../plugins
+    to: plugins
+extraFiles:
+  - from: ../../LICENSE
+    to: LICENSE.txt
+  - from: ../../THIRD-PARTY-NOTICES.md
+    to: THIRD-PARTY-NOTICES.md
+win:
+  icon: resources/icon.ico
+  target:
+    - target: nsis
+      arch: x64
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: Patchway-Kurulum-${version}.${ext}
+  installerLanguages: tr_TR
+  language: '1055'

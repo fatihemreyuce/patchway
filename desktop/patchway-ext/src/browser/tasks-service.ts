@@ -154,6 +154,10 @@ export class TasksService {
         if (!this.root) {
             return;
         }
+        // Claude Code hook'u projede `node` komutuyla çalışır.
+        if (!(await this.maintenance.commands(['node'])).node) {
+            throw new Error('Node.js bulunamadı. Claude Code bağlantısı için Node.js kurup Patchway’i yeniden aç.');
+        }
         const settings = addPatchwayHooks(await this.text(this.settings));
         await this.files.write(this.root.resolve('.patchway/.gitignore'), '*\n');
         await this.files.write(this.script, HOOK_SCRIPT);

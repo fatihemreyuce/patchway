@@ -67,6 +67,10 @@ try {
                 throw new Error(`${part} başlangıç ekranında görünüyor`);
             }
         }
+        const logo = await welcome.locator('.pw-mark').evaluate(element => getComputedStyle(element).backgroundImage);
+        if (!logo.includes('data:image/png')) {
+            throw new Error('başlangıç ekranında logo yok');
+        }
         await page.screenshot({ path: join(shots, 'desktop-karsilama.png') });
     });
 

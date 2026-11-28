@@ -12,3 +12,4 @@ dist/
 
 # Ekran görüntüleri yeniden üretilebilir ve yerel yollar içerebilir
 design/*.png
+desktop/dist-installer/

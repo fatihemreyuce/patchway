@@ -18,7 +18,10 @@ npm start -- "C:\yol\proje"             # klasör yolu isteğe bağlı
 npm test                                # uzantı kuralları
 npm run e2e                             # gerçek uygulamada uçtan uca deneme
 npm run olcum                           # açılış, arama ve terminal ölçümleri
+npm run dist                            # Windows kurulum paketi (dist-installer/)
 ```
+
+Paketlenmiş uygulamayı denemek için `PATCHWAY_EXE` değişkenine `dist-installerwin-unpackedPatchway.exe` yolunu verip `npm run e2e` çalıştır. `npm run dist` arayüzü üretim kipinde bıraktığı için geliştirmeye dönerken `npm run build` gerekir.
 
 ## Yapı
 

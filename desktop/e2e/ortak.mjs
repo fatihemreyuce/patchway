@@ -13,11 +13,13 @@ export const makeTemp = () => realpathSync.native(mkdtempSync(join(tmpdir(), 'pa
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('CLAUDE')));
 
 export async function startApp(temp) {
+    // PATCHWAY_EXE verilirse geliştirme klasörü yerine kurulu (paketlenmiş) uygulama denenir.
+    const packaged = process.env.PATCHWAY_EXE;
     const app = await electron.launch({
-        executablePath: join(root, 'node_modules/electron/dist/electron.exe'),
+        executablePath: packaged ?? join(root, 'node_modules/electron/dist/electron.exe'),
         // Ekran ölçeği ve pencerenin arkada kalması denemeyi etkilemesin.
         args: [`--user-data-dir=${join(temp, 'userdata')}`, '--force-device-scale-factor=1', '--disable-features=CalculateNativeWinOcclusion',
-            '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', join(root, 'electron-app')],
+            '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', ...packaged ? [] : [join(root, 'electron-app')]],
         env: { ...cleanEnv(), THEIA_CONFIG_DIR: join(temp, 'config') },
     });
     const page = await app.firstWindow();
