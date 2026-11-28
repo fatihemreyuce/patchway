@@ -5,6 +5,7 @@ import '../../src/browser/style/agent-logos.css';
 import '../../src/browser/style/explorer.css';
 import '../../src/browser/style/logo.css';
 import '../../src/browser/style/team.css';
+import '../../src/browser/style/summary.css';
 import { KeybindingContribution, LabelProviderContribution } from '@theia/core/lib/browser';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';

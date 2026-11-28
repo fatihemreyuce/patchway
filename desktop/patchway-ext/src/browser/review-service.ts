@@ -7,6 +7,8 @@ import { EditorManager } from '@theia/editor/lib/browser';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { createTwoFilesPatch } from 'diff';
 import { Task } from '../common/events.js';
+import { parseRewind, Preview, preview, Rewind, REWIND_FILE, RewindItem, rewindPlan, undoAction } from '../common/rewind.js';
+import { SummaryFile } from '../common/summary.js';
 import {
     Change, changesBetween, checkRevert, Decision, isSnapshotId, Manifest, parseManifest, RevertCheck, statusOf,
 } from '../common/review.js';
@@ -101,6 +103,141 @@ export class ReviewService {
         return before === undefined || after === undefined
             ? `${change.path}: ikili veya çok büyük dosya, içeriği verilmedi.`
             : createTwoFilesPatch(change.path, change.path, before, after);
+    }
+
+    /** Özet için dosyanın görev öncesi ve sonrası metni. */
+    async contents(root: URI, change: Change): Promise<SummaryFile> {
+        const content = async (hash: string | undefined) => hash ? decodeText(await this.verified(root, hash)) : undefined;
+        return { path: change.path, kind: change.kind, before: await content(change.before), after: await content(change.after) };
+    }
+
+    /** Görevin başına dönmek için dosyalara ne yapılacağı. @param tasks yeniden eskiye görev listesi */
+    async planRewind(root: URI, tasks: Task[], reviews: Record<string, Review>, target: Task): Promise<{ items: RewindItem[]; tasks: Task[] }> {
+        if (tasks[0]?.status === 'running') {
+            throw new Error('Süren görev varken dönülemez; önce görevi bitir.');
+        }
+        const range = tasks.slice(0, tasks.findIndex(task => task.id === target.id) + 1).reverse().filter(task => reviews[task.id]);
+        const start = await this.manifest(root, target.before);
+        if (!start || range[0]?.id !== target.id) {
+            throw new Error('Bu görevin başındaki görüntü artık saklanmıyor.');
+        }
+        const changes = range.map(task => reviews[task.id].files.filter(file => !start.skipped.includes(file.path)));
+        const current: Record<string, string | undefined> = {};
+        for (const path of new Set(changes.flat().map(file => file.path))) {
+            current[path] = await this.currentHash(root.resolve(path));
+        }
+        return { items: rewindPlan(start.files, changes, current), tasks: range };
+    }
+
+    /** Her dosyada kaç satırın değişeceği; metin olarak okunamayan dosyada tanımsız. */
+    async previews(root: URI, items: RewindItem[]): Promise<Record<string, Preview>> {
+        const result: Record<string, Preview> = {};
+        for (const item of items) {
+            try {
+                const current = item.current ? decodeText((await this.read(root.resolve(item.path)))!) : '';
+                const target = item.target ? decodeText(await this.verified(root, item.target)) : '';
+                if (current !== undefined && target !== undefined) {
+                    result[item.path] = preview(current, target);
+                }
+            } catch (error) {
+                console.error('Dönüş önizlemesi hazırlanamadı', item.path, error);
+            }
+        }
+        return result;
+    }
+
+    /** Seçilen dosyaları döndürür; önce hepsi doğrulanır, her birinin şu anki hâli yedeklenir. */
+    async rewind(root: URI, items: RewindItem[], tasks: Task[], reviews: Record<string, Review>, title: string): Promise<void> {
+        const contents = new Map<string, Uint8Array>();
+        for (const item of items) {
+            const file = root.resolve(item.path);
+            this.assertSaved(file);
+            if (await this.currentHash(file) !== item.current) {
+                throw new Error(`${item.path} bu sırada değişti; hiçbir dosyaya dokunulmadı. Yeniden dene.`);
+            }
+            if (item.target) {
+                contents.set(item.path, await this.verified(root, item.target));
+            }
+            if (item.current) {
+                await this.store(root, item.current, (await this.read(file))!);
+            }
+        }
+        const before = await this.decisions(root);
+        const touched = new Set(items.map(item => item.path));
+        const record: Rewind = {
+            at: new Date().toISOString(), title,
+            items: items.map(item => ({ path: item.path, previous: item.current, next: item.target })),
+            decisions: Object.fromEntries(tasks.map(task => [task.before!, Object.fromEntries(reviews[task.id].files
+                .filter(file => touched.has(file.path)).map(file => [file.path, before[task.before!]?.[file.path] ?? null]))])),
+        };
+        // Kayıt dosyalardan önce yazılır: yarıda kalırsa da geri alınabilir.
+        await this.files.write(root.resolve(REWIND_FILE), JSON.stringify(record, undefined, 2) + '\n');
+        for (const item of items) {
+            const file = root.resolve(item.path);
+            const content = contents.get(item.path);
+            if (content) {
+                await this.files.writeFile(file, BinaryBuffer.wrap(content));
+            } else {
+                await this.files.delete(file, { useTrash: true });
+            }
+        }
+        for (const task of tasks) {
+            for (const change of reviews[task.id].files.filter(file => touched.has(file.path))) {
+                await this.decide(root, task, change, previous => ({ ...previous, hunks: {}, decision: 'reverted', revertedAt: record.at }));
+            }
+        }
+    }
+
+    async lastRewind(root: URI): Promise<Rewind | undefined> {
+        const bytes = await this.read(root.resolve(REWIND_FILE));
+        return bytes && parseRewind(new TextDecoder().decode(bytes));
+    }
+
+    /** Son dönüşü geri alır. @returns sonradan değiştiği için dokunulmayan dosyalar */
+    async undoRewind(root: URI): Promise<string[]> {
+        const record = await this.lastRewind(root);
+        if (!record) {
+            return [];
+        }
+        const skipped: string[] = [];
+        for (const item of record.items) {
+            const file = root.resolve(item.path);
+            this.assertSaved(file);
+            const action = undoAction(item, await this.currentHash(file));
+            if (action === 'write') {
+                await this.files.writeFile(file, BinaryBuffer.wrap(await this.verified(root, item.previous!)));
+            } else if (action === 'delete') {
+                await this.files.delete(file, { useTrash: true });
+            } else if (action === 'changed') {
+                skipped.push(item.path);
+            }
+        }
+        const save = this.saving.catch(() => undefined).then(async () => {
+            const decisions = await this.decisions(root);
+            for (const [task, entries] of Object.entries(record.decisions)) {
+                for (const [path, entry] of Object.entries(entries)) {
+                    if (skipped.includes(path)) {
+                        continue;
+                    }
+                    decisions[task] = { ...decisions[task] };
+                    if (entry) {
+                        decisions[task][path] = entry as Entry;
+                    } else {
+                        delete decisions[task][path];
+                    }
+                }
+            }
+            await this.files.write(root.resolve('.patchway/decisions.json'), JSON.stringify(decisions, undefined, 2) + '\n');
+        });
+        this.saving = save;
+        await save;
+        await this.files.delete(root.resolve(REWIND_FILE));
+        return skipped;
+    }
+
+    protected async currentHash(file: URI): Promise<string | undefined> {
+        const bytes = await this.read(file);
+        return bytes && hashOf(bytes);
     }
 
     async keepHunk(root: URI, task: Task, change: ReviewedFile, index: number): Promise<void> {

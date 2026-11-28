@@ -9,6 +9,12 @@ import { ForbiddenService } from './forbidden-service.js';
 import { ForbiddenZone } from './forbidden-view.js';
 import { RefereeService } from './referee-service.js';
 import { Handoff } from './handoff.js';
+import { Rewind } from '../common/rewind.js';
+import { summarize, Summary } from '../common/summary.js';
+import { agentOf } from '../common/scorecard.js';
+import { resultsFor } from '../common/test-runs.js';
+import { RewindDialog } from './rewind-dialog.js';
+import { TaskSummary } from './summary-view.js';
 import { TaskReferee } from './referee-view.js';
 import { ManualTask } from './manual-task.js';
 import { ReviewActions } from './review-actions.js';
@@ -45,6 +51,17 @@ export class TasksWidget extends ReactWidget {
     @inject(RefereeService) protected readonly referee: RefereeService;
     @inject(Handoff) protected readonly handoff: Handoff;
 
+    /** Görüntü çiftine göre hesaplanmış özetler; `null` hesaplanıyor. */
+    protected readonly summaries = new Map<string, Summary | null>();
+    /** Farkı açılan dosyalar: görüntü ve yol. */
+    protected readonly seen = new Set<string>();
+    /** Geri alınabilecek son dönüş. */
+    protected rewound: Rewind | undefined;
+    /** Özetinde bütün dosyaları açık görevler. */
+    protected readonly expanded = new Set<string>();
+    /** Görevi yapan ajanın adı: görüntü kimliği -> ad. */
+    protected names: Record<string, string> = {};
+
     /** Kullanıcı seçim yapmadıysa en yeni görev açıktır. */
     protected chosen: string | undefined;
     /** Açık dosyaların bölümleri; `null` bölümlere ayrılamayan dosyadır. */
@@ -59,9 +76,16 @@ export class TasksWidget extends ReactWidget {
         this.title.closable = false;
         this.addClass('patchway-tasks');
         this.node.tabIndex = 0;
-        this.toDispose.push(this.tasks.onDidChange(() => this.update()));
+        this.toDispose.push(this.tasks.onDidChange(() => {
+            // Yasak bölge ve dosyalar değişmiş olabilir.
+            this.update();
+            this.loadRewind();
+        }));
         this.toDispose.push(this.tests.onDidChange(() => this.update()));
-        this.toDispose.push(this.zone.onDidChange(() => this.update()));
+        this.toDispose.push(this.zone.onDidChange(() => {
+            this.summaries.clear();
+            this.update();
+        }));
         this.toDispose.push(this.referee.onDidChange(() => this.update()));
         this.update();
     }
@@ -121,6 +145,10 @@ export class TasksWidget extends ReactWidget {
                 {!state.claude && <button className="pw-link" onClick={this.connect}>Claude Code’u bağla</button>}
             </div>
             {this.renderZone()}
+            {this.rewound && <div className="pw-rewound" role="status">
+                <span>“{this.rewound.title}” öncesine dönüldü.</span>
+                <button className="theia-button secondary" disabled={this.actions.busy} onClick={this.undoRewind}>Dönüşü geri al</button>
+            </div>}
             {this.tasks.preparing && <p className="pw-empty" role="status">Dosyaların ilk kopyası hazırlanıyor…</p>}
             {state.tasks.length
                 ? <ol className="pw-list">{state.tasks.map(task => this.renderTask(task, state.reviews[task.id], task.id === open))}</ol>
@@ -170,15 +198,112 @@ export class TasksWidget extends ReactWidget {
                 <em>{result ? RESULT[result] : LABEL[task.status]}</em>
                 {!isNaN(started.getTime()) && <time>{started.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}</time>}
             </span>
+            {open && task.status !== 'running' && <p className="pw-task-meta">{this.meta(task)}</p>}
+            {open && review && task.status !== 'running' && review.files.length > 0 && this.renderSummary(task, review)}
             {open && task.status !== 'running' && this.renderChanges(task, review)}
             {open && review && waiting && this.renderAll(task, review)}
             {open && review && task.status !== 'running' && <TaskReferee task={task} review={review} referee={this.referee} />}
             {open && task.status !== 'running' && <TaskTests task={task} tests={this.tests} revertedAt={this.lastRevert()} act={this.runTest}
                 onSend={run => this.agent.failure(run, review?.files.map(file => file.path) ?? [])} />}
             {open && <div className="pw-referee"><button className="pw-link" title="Görevi ve değişiklikleri başka bir ajana aktar"
-                onClick={() => this.handoff.run(task, review)}>Başka ajana devret</button></div>}
+                onClick={() => this.handoff.run(task, review)}>Başka ajana devret</button>
+                {review && review.files.length > 0 && task.status !== 'running' && <button className="pw-link" title="Projeyi bu görev başlamadan önceki haline döndür"
+                    disabled={this.actions.busy} onClick={() => this.rewind(task)}>
+                    <span className="codicon codicon-history" aria-hidden="true" /> Bu görevden öncesine dön…</button>}
+            </div>}
         </li>;
     }
+
+    /** Görevi yapan ajan ve süresi. */
+    protected meta(task: Task): string {
+        const seconds = Math.round((Date.parse(task.endedAt ?? '') - Date.parse(task.startedAt)) / 1000);
+        const duration = !(seconds >= 0) ? '' : seconds < 60 ? `${seconds} saniye sürdü` : `${Math.round(seconds / 60)} dakika sürdü`;
+        const name = agentOf(task, this.names);
+        return [name === 'Bilinmiyor' ? 'Elle başlatıldı' : name, duration].filter(Boolean).join(' · ');
+    }
+
+    protected renderSummary(task: Task, review: Review): React.ReactNode {
+        const key = `${task.before}/${task.after}`;
+        const summary = this.summaries.get(key);
+        if (summary === undefined) {
+            this.summaries.set(key, null);
+            this.computeSummary(key, review);
+        }
+        if (!summary) {
+            return undefined;
+        }
+        const { before, after } = resultsFor(task, this.tests.runs);
+        return <TaskSummary summary={summary} before={before?.status} after={after?.status}
+            seen={path => this.seen.has(`${task.before}/${path}`)}
+            expanded={this.expanded.has(key)} expand={() => {
+                if (!this.expanded.delete(key)) {
+                    this.expanded.add(key);
+                }
+                this.update();
+            }}
+            open={item => this.showFile(task, review.files.find(file => file.path === item.path)!)} />;
+    }
+
+    protected async computeSummary(key: string, review: Review): Promise<void> {
+        try {
+            const files = [];
+            for (const file of review.files) {
+                files.push(await this.review.contents(this.tasks.root!, file));
+            }
+            this.summaries.set(key, summarize(files, path => this.zone.covers(path)));
+            this.update();
+        } catch (error) {
+            // Saklanan sürüm okunamıyorsa özet gösterilmez; dosya listesi yeterlidir.
+            console.error('Görev özeti hesaplanamadı', error);
+        }
+    }
+
+    protected showFile(task: Task, file: ReviewedFile): void {
+        this.seen.add(`${task.before}/${file.path}`);
+        this.update();
+        this.actions.act(() => this.review.showDiff(this.tasks.root!, file));
+    }
+
+    protected async loadRewind(): Promise<void> {
+        try {
+            const root = this.tasks.root;
+            this.rewound = root && await this.review.lastRewind(root);
+            this.names = await this.tasks.names();
+            this.update();
+        } catch (error) {
+            console.error('Dönüş kaydı okunamadı', error);
+        }
+    }
+
+    protected rewind(target: Task): Promise<unknown> | void {
+        return this.actions.act(async () => {
+            const state = this.tasks.state;
+            if (state.kind !== 'connected') {
+                return;
+            }
+            const root = this.tasks.root!;
+            const plan = await this.review.planRewind(root, state.tasks, state.reviews, target);
+            if (!plan.items.length) {
+                this.messages.info('Proje bu görevin başındaki halinde; döndürülecek dosya yok.');
+                return;
+            }
+            const previous = state.tasks[state.tasks.findIndex(task => task.id === target.id) + 1];
+            const chosen = await new RewindDialog(plan.items, plan.tasks, previous, await this.review.previews(root, plan.items)).open();
+            if (!chosen?.length) {
+                return;
+            }
+            await this.review.rewind(root, chosen, plan.tasks, state.reviews, target.title);
+            await this.loadRewind();
+            await this.tasks.refresh();
+        });
+    }
+
+    protected undoRewind = (): Promise<unknown> | void => this.actions.act(async () => {
+        const skipped = await this.review.undoRewind(this.tasks.root!);
+        await this.loadRewind();
+        await this.tasks.refresh();
+        this.messages.info(skipped.length ? `Dönüş geri alındı. Sonradan değiştiği için dokunulmayanlar: ${skipped.join(', ')}` : 'Dönüş geri alındı.');
+    });
 
     protected renderAll(task: Task, review: Review): React.ReactNode {
         const root = this.tasks.root!;
@@ -244,7 +369,7 @@ export class TasksWidget extends ReactWidget {
                     : <i className="pw-toggle" />}
                 <span className="pw-kind" title={KIND[file.kind].label} aria-label={KIND[file.kind].label}>{KIND[file.kind].mark}</span>
                 <button className="pw-file" title={`${file.path}: farkı göster`}
-                    onClick={() => this.actions.act(() => this.review.showDiff(root, file))}>{file.path.split('/').pop()}</button>
+                    onClick={() => this.showFile(task, file)}>{file.path.split('/').pop()}</button>
                 {this.zone.covers(file.path) && <span className="codicon codicon-lock pw-locked" title="Yasak bölgede" aria-label="Yasak bölgede" />}
                 {file.decision
                     ? <em>{file.decision === 'kept' ? RESULT.kept : RESULT.undone}</em>

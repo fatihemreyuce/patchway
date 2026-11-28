@@ -1230,6 +1230,72 @@ try {
         await team.waitFor({ state: 'detached' });
     });
 
+    await step('görev özeti riskli dosyaları öne çıkarır', async () => {
+        writeFileSync(file('ozet.js'), 'const a = 1;\n');
+        writeFileSync(file('ozet.test.js'), "test('bir', f);\ntest('iki', f);\n");
+        writeFileSync(file('silinecek-ozet.txt'), 'eski\n');
+        task('özet görevi', () => {
+            writeFileSync(file('ozet.js'), 'const a = 2;\nconst b = 3;\n');
+            writeFileSync(file('ozet.test.js'), "test('bir', f);\n");
+            rmSync(file('silinecek-ozet.txt'));
+        });
+        await showChanges();
+        const item = await card('özet görevi');
+        const summary = item.locator('.pw-sum');
+        await summary.getByText('1 test silinmiş').waitFor({ timeout: 30000 });
+        await summary.getByText('Dosya silinmiş').waitFor();
+        await summary.getByText('Önce 2 dosyaya dikkat').waitFor();
+        await summary.locator('[role="progressbar"][aria-valuenow="0"]').waitFor();
+        await summary.getByRole('button', { name: '1 dosyada öne çıkan bir risk yok' }).click();
+        await summary.locator('li button', { hasText: 'ozet.js' }).waitFor();
+        await summary.getByRole('button', { name: /İncelemeye başla: ozet.test.js/ }).click();
+        await summary.locator('[role="progressbar"][aria-valuenow="1"]').waitFor();
+        await summary.getByRole('button', { name: /Sıradaki: silinecek-ozet.txt/ }).waitFor();
+        await page.locator('.lm-TabBar-tabLabel', { hasText: 'ozet.test.js (görev öncesi' }).waitFor();
+        await summary.scrollIntoViewIfNeeded();
+        await page.screenshot({ path: join(shots, 'desktop-ozet.png') });
+    });
+
+    await step('görevden öncesine dönülür, kullanıcının değişikliği korunur ve dönüş geri alınır', async () => {
+        task('sonraki görev', () => {
+            writeFileSync(file('ozet.js'), 'const a = 9;\n');
+            writeFileSync(file('sonradan.txt'), 'ajan ekledi\n');
+        });
+        // Görevlerden sonra kullanıcı bir dosyayı kendisi değiştirir.
+        writeFileSync(file('ozet.test.js'), 'benim değişikliğim\n');
+        await panel.getByText('sonraki görev').waitFor();
+        const item = await card('özet görevi');
+        await item.getByRole('button', { name: /Bu görevden öncesine dön/ }).click();
+        const dialog = page.locator('.pw-rewind');
+        await dialog.getByText('2 görevin değişiklikleri geri alınacak').waitFor();
+        await dialog.locator('.pw-plan-diff code[data-side="current"]', { hasText: 'benim değişikliğim' }).waitFor();
+        await dialog.locator('li[data-action="ask"]', { hasText: 'ozet.test.js' }).waitFor();
+        const accept = dialog.getByRole('button', { name: '3 dosyayı geri döndür' });
+        await accept.waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-donus.png') });
+        const theme = async (name, color) => {
+            await page.locator('#patchway-run').getByText(name, { exact: true }).dispatchEvent('click');
+            await page.waitForFunction(wanted => getComputedStyle(document.documentElement).getPropertyValue('--theia-foreground').trim().toLowerCase() === wanted, color);
+            await page.waitForTimeout(600);
+        };
+        await theme('Açık', '#131a33');
+        await page.screenshot({ path: join(shots, 'desktop-donus-acik.png') });
+        await theme('Koyu', '#eef2ff');
+        await dialog.getByRole('radio', { name: 'Geri al' }).click();
+        await dialog.getByRole('button', { name: '4 dosyayı geri döndür' }).waitFor();
+        await dialog.getByRole('radio', { name: 'Benimki kalsın' }).click();
+        await accept.click();
+        await until(() => raw0('ozet.js') === 'const a = 1;\n' && existsSync(file('silinecek-ozet.txt')) && !existsSync(file('sonradan.txt')), 'dönülmedi');
+        if (raw0('ozet.test.js') !== 'benim değişikliğim\n') {
+            throw new Error('kullanıcının dosyası ezildi');
+        }
+        await panel.getByRole('button', { name: 'Dönüşü geri al' }).click();
+        await until(() => raw0('ozet.js') === 'const a = 9;\n' && !existsSync(file('silinecek-ozet.txt')) && existsSync(file('sonradan.txt')), 'dönüş geri alınmadı');
+        await panel.getByRole('button', { name: 'Dönüşü geri al' }).waitFor({ state: 'detached' });
+        // Kararlar da eski haline döner.
+        await (await card('sonraki görev')).getByRole('button', { name: 'Tümünü tut' }).waitFor();
+    });
+
     await step('ajan sekmeleri yeniden açılışta geri getirilebilir', async () => {
         const agents = page.locator('.pw-agents');
         const search = agents.getByRole('textbox', { name: 'Ajan ara veya komut yaz' });
