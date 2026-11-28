@@ -224,9 +224,13 @@ export class Tour extends ReactWidget implements FrontendApplicationContribution
                 </li>)}</ul>
                 <div>
                     <button className="pw-tour-quiet" onClick={() => this.go(STEPS.length)}>Şimdilik atla</button>
-                    <button className="pw-tour-main" onClick={() => this.go(0)}>1 dakikalık tura başla →</button>
+                    <button className="pw-tour-main" onClick={() => this.go(0)}>1 dakikalık tura başla<span className="codicon codicon-arrow-right" aria-hidden="true" /></button>
                 </div>
-                <p className="pw-tour-keys">← → ile gezebilir, Esc ile kapatabilirsin.</p>
+                <p className="pw-tour-keys">
+                    <kbd aria-label="Sol ok"><span className="codicon codicon-chevron-left" aria-hidden="true" /></kbd>
+                    <kbd aria-label="Sağ ok"><span className="codicon codicon-chevron-right" aria-hidden="true" /></kbd>
+                    ile gez <i aria-hidden="true" /> <kbd>Esc</kbd> ile kapat
+                </p>
             </div>
         </React.Fragment>;
     }
@@ -246,8 +250,12 @@ export class Tour extends ReactWidget implements FrontendApplicationContribution
                 <footer>
                     <span aria-hidden="true">{STEPS.map((other, i) => <i key={other.target} data-state={i === index ? 'on' : i < index ? 'past' : undefined} />)}</span>
                     <button className="pw-tour-quiet" onClick={() => this.go(STEPS.length)}>Atla</button>
-                    {index > 0 && <button className="pw-tour-quiet" onClick={() => this.go(index - 1)}>Geri</button>}
-                    <button className="pw-tour-main" onClick={() => this.go(index + 1)}>{last ? 'Bitir ✓' : 'İleri →'}</button>
+                    {index > 0 && <button className="pw-tour-quiet pw-tour-back" onClick={() => this.go(index - 1)}>
+                        <span className="codicon codicon-arrow-left" aria-hidden="true" />Geri
+                    </button>}
+                    <button className="pw-tour-main" onClick={() => this.go(index + 1)}>
+                        {last ? 'Bitir' : 'İleri'}<span className={`codicon codicon-${last ? 'check' : 'arrow-right'}`} aria-hidden="true" />
+                    </button>
                 </footer>
             </div>
         </React.Fragment>;

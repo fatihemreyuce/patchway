@@ -357,3 +357,9 @@ body.pw-configuring #theia-app-shell #theia-left-right-split-panel, body.pw-conf
 #patchway-run .pw-connect-test .codicon, #patchway-run .pw-send .codicon { color: var(--pw-accent); }
 #patchway-run .pw-send { color: var(--theia-foreground); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pw-red) 55%, transparent); }
 .pw-note.pw-broke { color: var(--pw-red); }
+
+/* Bölüm başlığı: tıklanınca sert kutu çizilmez; klavyeyle gezerken yuvarlak odak halkası görünür. */
+#explorer-view-container .theia-view-container-part-header:focus { outline: 0 !important; }
+#explorer-view-container .theia-view-container-part-header:focus-visible { border-radius: 10px; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pw-accent) 70%, transparent); }
+/* Görünmez sürükleme şeridi sağdan taşarsa odaklanan bir başlık bütün pencereyi yana kaydırır. */
+#theia-drag-panel { max-width: calc(100% - 4px); }

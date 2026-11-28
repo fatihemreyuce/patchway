@@ -84,6 +84,9 @@ try {
         await tour.getByRole('heading', { name: 'Ajan yazar, sen karar verirsin' }).waitFor({ timeout: 30000 });
         await page.waitForTimeout(500);
         await page.screenshot({ path: join(shots, 'desktop-tur-karsilama.png') });
+        if (/[←→✓]/.test(await tour.innerText())) {
+            throw new Error('turda yazı karakteriyle çizilmiş ok var');
+        }
         await tour.getByRole('button', { name: /tura başla/ }).click();
         const titles = ['Ajanını seç', 'Değişiklikleri incele', 'Testle doğrula', 'Korkmadan dene'];
         for (const [index, title] of titles.entries()) {
@@ -145,6 +148,35 @@ try {
         }
         await page.keyboard.press('Control+j');
         await page.locator('#theia-bottom-content-panel .xterm').first().waitFor();
+    });
+
+    await step('değişiklikler başlığı sert kutu çizmez ve bağlantı düğmeleri aynı hizadadır', async () => {
+        const header = page.locator('#explorer-view-container .theia-view-container-part-header', { hasText: 'Değişiklikler' });
+        await header.click();
+        await header.click();
+        const outline = await header.evaluate(element => {
+            element.focus();
+            const style = getComputedStyle(element);
+            return style.outlineStyle === 'none' ? 0 : parseFloat(style.outlineWidth);
+        });
+        if (outline) {
+            throw new Error(`başlıkta odak kutusu: ${outline}px`);
+        }
+        const buttons = page.locator('#patchway-tasks .pw-start-actions .theia-button');
+        await buttons.first().waitFor();
+        const boxes = await buttons.evaluateAll(list => list.map(button => {
+            const box = button.getBoundingClientRect();
+            return { top: Math.round(box.top), height: Math.round(box.height) };
+        }));
+        const aligned = boxes[0].top === boxes[1]?.top ? boxes[0].height === boxes[1].height : boxes[1]?.top >= boxes[0].top + boxes[0].height;
+        if (boxes.length !== 2 || !aligned) {
+            throw new Error(`düğmeler hizasız: ${JSON.stringify(boxes)}`);
+        }
+        const shift = await page.evaluate(() => [document.documentElement.scrollWidth - innerWidth, scrollX, scrollY]);
+        if (shift.some(value => value > 0)) {
+            throw new Error(`pencere kayıyor: ${shift}`);
+        }
+        await page.screenshot({ path: join(shots, 'desktop-baslik.png') });
     });
 
     await step('dock panelleri açıp kapatır; başlıkta proje ve arama vardır', async () => {

@@ -26,6 +26,7 @@ import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 import { DARK_THEME, LIGHT_THEME } from './theme.js';
 import { WelcomeWidget } from './welcome-widget.js';
+import { chosenTheme, rememberTheme } from './theme-choice.js';
 
 /** Varsayılan yerleşim değiştiğinde artırılır; kayıtlı eski yerleşim bir kez yenilenir. */
 const LAYOUT = 3;
@@ -193,11 +194,14 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         const chosen = this.preferences.inspect<string>('workbench.colorTheme');
         const own = chosen?.workspaceValue ?? chosen?.globalValue;
         if (own !== DARK_THEME.id && own !== LIGHT_THEME.id) {
-            await this.useTheme(DARK_THEME.id);
+            await this.useTheme(chosenTheme());
+        } else {
+            rememberTheme(own);
         }
         this.themes.onDidColorThemeChange(({ newTheme }) => {
             if (newTheme.id !== DARK_THEME.id && newTheme.id !== LIGHT_THEME.id) {
-                this.useTheme(newTheme.type === 'light' || newTheme.type === 'hcLight' ? LIGHT_THEME.id : DARK_THEME.id);
+                // Açılışta Theia kendi açık temasına düşebilir; bu kullanıcının seçimi sayılmaz.
+                this.useTheme(chosenTheme());
             }
         });
     }
@@ -229,6 +233,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     }
 
     protected async useTheme(id: string): Promise<void> {
+        rememberTheme(id);
         this.themes.setCurrentTheme(id, false);
         await this.preferences.set('workbench.colorTheme', id, PreferenceScope.User);
     }

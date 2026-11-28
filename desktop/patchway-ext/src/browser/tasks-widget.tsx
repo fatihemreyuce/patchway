@@ -129,8 +129,10 @@ export class TasksWidget extends ReactWidget {
         if (state.kind === 'disconnected') {
             return <div className="pw-empty">
                 <p>Ajanın değiştirdiklerini incelemek ve geri alabilmek için Claude Code’u bağla; diğer ajanlarda görevi kendin başlat.</p>
-                <button className="theia-button" onClick={this.connect}>Claude Code’u bağla</button>
-                {this.renderManual()}
+                <div className="pw-start-actions">
+                    <button className="theia-button" onClick={this.connect}>Claude Code’u bağla</button>
+                    {this.renderManual()}
+                </div>
                 {this.renderZone()}
             </div>;
         }

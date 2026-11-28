@@ -6,7 +6,8 @@
 .pw-outdated { border-bottom: 1px solid var(--pw-line); }
 .pw-start { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--pw-line); }
 .pw-empty .theia-button.pw-manual, .pw-start .theia-button { display: inline-flex; align-items: center; gap: 6px; margin: 0; }
-.pw-empty > .pw-manual { margin: 8px 0 0 !important; }
+.pw-start-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.pw-start-actions .theia-button { min-height: 28px; }
 .pw-start .pw-link { padding: 0; border: 0; background: none; color: var(--pw-accent); font: inherit; cursor: pointer; }
 .pw-list, .pw-changes ul, .pw-hunks { list-style: none; margin: 0; padding: 0; }
 .pw-task { padding: 4px 0 8px; border-bottom: 1px solid var(--pw-line); }

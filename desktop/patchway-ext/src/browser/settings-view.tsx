@@ -16,6 +16,7 @@ import { MessageWriter } from './message-writer.js';
 import { SettingsStore } from './settings-store.js';
 import { TestService } from './test-service.js';
 import { DARK_THEME, LIGHT_THEME } from './theme.js';
+import { rememberTheme } from './theme-choice.js';
 
 type Section = 'look' | 'editor' | 'terminal' | 'agents' | 'git' | 'keys';
 
@@ -382,6 +383,7 @@ export class SettingsView extends ReactWidget {
                     onClick={() => {
                         // Elle seçim, sistemi izlemeyi kapatır.
                         this.store.set({ followSystem: false });
+                        rememberTheme(id);
                         this.themes.setCurrentTheme(id, false);
                         this.write('workbench.colorTheme', id);
                     }}>

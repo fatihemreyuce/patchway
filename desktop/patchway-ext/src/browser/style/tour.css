@@ -24,7 +24,15 @@
 #patchway-tour .pw-tour-main:hover { filter: brightness(1.1); }
 #patchway-tour .pw-tour-quiet { height: 40px; padding: 0 12px; border-radius: 11px; color: var(--pw-dim); }
 #patchway-tour .pw-tour-quiet:hover { background: var(--pw-hover); color: var(--theia-foreground); }
-.pw-tour-welcome > p.pw-tour-keys { margin-top: 12px; font-size: 11px; }
+.pw-tour-welcome > p.pw-tour-keys { display: flex; align-items: center; gap: 6px; margin-top: 14px; font-size: 11px; }
+.pw-tour-keys kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border: 1px solid var(--pw-line); border-bottom-width: 2px; border-radius: 7px; background: var(--pw-hover); color: var(--theia-foreground); font: 600 10.5px var(--theia-ui-font-family); }
+#patchway-tour .pw-tour-keys .codicon { font-size: 13px; }
+.pw-tour-keys i { width: 3px; height: 3px; margin: 0 6px; border-radius: 9px; background: var(--pw-dim); }
+#patchway-tour .pw-tour-main, #patchway-tour .pw-tour-back { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+#patchway-tour .pw-tour-back { gap: 6px; }
+#patchway-tour .pw-tour-main .codicon, #patchway-tour .pw-tour-back .codicon { color: inherit; font-size: 15px; transition: transform .15s; }
+#patchway-tour .pw-tour-main:hover .codicon-arrow-right { transform: translateX(3px); }
+#patchway-tour .pw-tour-back:hover .codicon-arrow-left { transform: translateX(-3px); }
 .pw-tour-coach { position: absolute; width: 340px; padding: 18px 20px 16px; border-radius: 20px; transition: left .45s cubic-bezier(.3, .8, .2, 1), top .45s cubic-bezier(.3, .8, .2, 1); }
 .pw-tour-coach::before { content: ''; position: absolute; width: 14px; height: 14px; border: 0 solid var(--pw-line); background: var(--pw-pop); transform: rotate(45deg); }
 .pw-tour-coach[data-side='left']::before { top: calc(var(--arrow) - 7px); right: -8px; border-width: 1px 1px 0 0; }
