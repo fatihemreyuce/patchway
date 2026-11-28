@@ -11,6 +11,9 @@ import { EDITOR_CONTEXT_MENU } from '@theia/editor/lib/browser/editor-menu';
 import { NAVIGATOR_CONTEXT_MENU } from '@theia/navigator/lib/browser/navigator-contribution';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { Lines, mention } from '../common/mention.js';
+import { failurePrompt, failureReport, REPORT } from '../common/test-report.js';
+import type { TestRun } from '../common/test-runs.js';
+import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { AgentPanel } from './agent-panel.js';
 
 const SEND_EDITOR: Command = { id: 'patchway.agent.sendSelection', category: 'Patchway', label: 'Ajana gönder' };
@@ -25,6 +28,7 @@ export class SendToAgent implements CommandContribution, MenuContribution, Keybi
     @inject(WorkspaceService) protected readonly workspace: WorkspaceService;
     @inject(ApplicationShell) protected readonly shell: ApplicationShell;
     @inject(MessageService) protected readonly messages: MessageService;
+    @inject(FileService) protected readonly files: FileService;
 
     registerCommands(commands: CommandRegistry): void {
         commands.registerCommand(SEND_EDITOR, {
@@ -60,6 +64,24 @@ export class SendToAgent implements CommandContribution, MenuContribution, Keybi
         }).open();
         if (note) {
             await this.send(mention(path, lines, note));
+        }
+    }
+
+    /** Başarısız testin çıktısını dosyaya yazar ve ajanın terminaline düzeltme isteğini bırakır. */
+    async failure(run: TestRun, changed: string[]): Promise<void> {
+        const root = this.workspace.tryGetRoots()[0]?.resource;
+        if (!root || !this.panel()) {
+            return;
+        }
+        try {
+            const ignore = root.resolve('.patchway/.gitignore');
+            if (!await this.files.exists(ignore)) {
+                await this.files.write(ignore, '*\n');
+            }
+            await this.files.write(root.resolve(REPORT), failureReport(run, changed));
+            await this.send(failurePrompt(changed));
+        } catch (error) {
+            this.messages.error(`Test hatası gönderilemedi: ${error instanceof Error ? error.message : error}`);
         }
     }
 

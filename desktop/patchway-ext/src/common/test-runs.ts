@@ -72,11 +72,41 @@ export function resultsFor(task: { startedAt: string; endedAt?: string; next?: s
     return { before, after };
 }
 
-export function suggestCommand(packageJson: string | undefined): string {
+/** Öneri için içeriği okunması gereken proje dosyaları. */
+export const MANIFESTS = ['package.json', 'pyproject.toml', 'requirements.txt'];
+
+function npmTest(packageJson: string | undefined): boolean {
     try {
         const test = JSON.parse(packageJson ?? '').scripts?.test;
-        return typeof test === 'string' && !test.includes('no test specified') ? 'npm test' : '';
+        return typeof test === 'string' && !test.includes('no test specified');
     } catch {
-        return '';
+        return false;
     }
+}
+
+/**
+ * Proje köküne bakarak test komutu önerir; test izi yoksa boş döner.
+ * @param files kökteki dosya adları; `MANIFESTS` içindekilerin değeri içeriktir
+ */
+export function suggestCommand(files: Record<string, string>): string {
+    const has = (name: string) => name in files;
+    if (npmTest(files['package.json'])) {
+        return 'npm test';
+    }
+    if (has('Cargo.toml')) {
+        return 'cargo test';
+    }
+    if (has('go.mod')) {
+        return 'go test ./...';
+    }
+    if (has('pom.xml')) {
+        return 'mvn test';
+    }
+    if (Object.keys(files).some(name => /\.(sln|slnx|csproj)$/i.test(name))) {
+        return 'dotnet test';
+    }
+    if (has('pytest.ini') || /\[tool\.pytest/.test(files['pyproject.toml'] ?? '') || /^pytest\b/m.test(files['requirements.txt'] ?? '')) {
+        return 'pytest';
+    }
+    return '';
 }

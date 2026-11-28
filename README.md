@@ -81,6 +81,8 @@ flowchart LR
 
 Tek `Alt` harfli kısayollar yalnızca editörde çalışır; terminaldeki ajanın tuşlarına karışmaz.
 
+**Test:** projede test izi bulunursa dock’ta **Test bağla** çıkar ve komutu önerir. Test kırılırsa **Hatayı ajana gönder** raporu `.patchway/test-hatasi.txt` dosyasına yazar ve isteği ajanın terminaline bırakır; Enter’a sen basarsın.
+
 **Menüler** Türkçedir ve simgelidir; Patchway’de karşılığı olmayan hata ayıklama ve kaynak denetimi maddeleri gösterilmez.
 
 **Ayar ekranı** (`Ctrl+,`): görünüm, editör, terminal, ajanlar, Git ve test, kısayollar; arama ve canlı örnek. Ayrıntılı ayarlar “Tüm ayarlar (gelişmiş)” altındadır.

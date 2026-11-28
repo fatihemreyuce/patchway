@@ -1,12 +1,12 @@
 import { SingleTextInputDialog, StorageService } from '@theia/core/lib/browser';
 import { Emitter } from '@theia/core/lib/common/event';
 import URI from '@theia/core/lib/common/uri';
-import { inject, injectable } from '@theia/core/shared/inversify';
+import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import { EditorManager } from '@theia/editor/lib/browser';
 import { Saveable } from '@theia/core/lib/browser/saveable';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { TestRunner } from '../common/protocol.js';
-import { classify, parseRuns, stripColors, suggestCommand, TestRun } from '../common/test-runs.js';
+import { classify, MANIFESTS, parseRuns, stripColors, suggestCommand, TestRun } from '../common/test-runs.js';
 
 /** Panelde saklanan en eski çalıştırma sayısı sınırı ve her birinin çıktı uzunluğu. */
 const KEEP_RUNS = 40;
@@ -26,9 +26,22 @@ export class TestService {
 
     command = '';
     runs: TestRun[] = [];
+    /** Komut bağlanmamış projede önerilen komut; boşsa projede test izi yoktur. */
+    suggestion = '';
     /** Süren çalıştırmanın kimliği. */
     running: string | undefined;
     protected root: URI | undefined;
+
+    @postConstruct()
+    protected init(): void {
+        let timer: number | undefined;
+        this.files.onDidFilesChange(() => {
+            if (this.root && !this.command) {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(() => this.detect(), 800);
+            }
+        });
+    }
 
     /** Bir proje yüklendi; komut tanımlanıp çalıştırılabilir. */
     get ready(): boolean {
@@ -41,19 +54,44 @@ export class TestService {
         this.command = await this.storage.getData<string>(this.key(root), '') ?? '';
         const log = root.resolve('.patchway/tests.jsonl');
         this.runs = await this.files.exists(log) ? parseRuns((await this.files.read(log)).value) : [];
+        await this.detect();
         this.changed.fire();
+    }
+
+    /** Proje köküne bakıp test komutu önerir. */
+    async detect(): Promise<void> {
+        const root = this.root;
+        if (!root) {
+            return;
+        }
+        try {
+            const files: Record<string, string> = {};
+            for (const child of (await this.files.resolve(root)).children ?? []) {
+                const name = child.resource.path.base;
+                if (!child.isDirectory) {
+                    files[name] = MANIFESTS.includes(name) ? (await this.files.read(child.resource)).value : '';
+                }
+            }
+            const suggestion = suggestCommand(files);
+            if (suggestion !== this.suggestion) {
+                this.suggestion = suggestion;
+                this.changed.fire();
+            }
+        } catch (error) {
+            console.error('Test komutu önerilemedi', error);
+        }
     }
 
     /** Komutu kullanıcıya sorup kaydeder. @returns komut kaydedildiyse `true` */
     async configure(): Promise<boolean> {
         const root = this.root!;
-        const manifest = root.resolve('package.json');
-        const suggestion = this.command
-            || suggestCommand(await this.files.exists(manifest) ? (await this.files.read(manifest)).value : undefined);
+        await this.detect();
         const command = (await new SingleTextInputDialog({
-            title: 'Test komutu (proje klasöründe çalıştırılır)',
-            initialValue: suggestion,
-            confirmButtonLabel: 'Kaydet',
+            title: this.command ? 'Test komutu (proje klasöründe çalıştırılır)'
+                : 'Test bağla: görevden önce ve sonra çalıştırıp ajanın bir şeyi bozup bozmadığını gör',
+            initialValue: this.command || this.suggestion,
+            placeholder: 'ör. npm test, pytest, cargo test',
+            confirmButtonLabel: this.command ? 'Kaydet' : 'Bağla',
             validate: value => value.trim() ? '' : 'Bir komut yaz.',
         }).open())?.trim();
         if (!command) {

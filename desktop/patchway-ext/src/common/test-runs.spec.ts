@@ -71,10 +71,23 @@ describe('resultsFor', () => {
 });
 
 describe('suggestCommand', () => {
-    it('package.json içinde test betiği varsa npm test önerir', () => {
-        assert.equal(suggestCommand('{"scripts":{"test":"node --test"}}'), 'npm test');
-        assert.equal(suggestCommand('{"scripts":{"test":"echo \\"Error: no test specified\\" && exit 1"}}'), '');
-        assert.equal(suggestCommand('{ bozuk'), '');
-        assert.equal(suggestCommand(undefined), '');
+    const of = (files: Record<string, string>) => suggestCommand(files);
+    it('package.json içindeki test betiğini önerir', () => {
+        assert.equal(of({ 'package.json': '{"scripts":{"test":"node --test"}}' }), 'npm test');
+        assert.equal(of({ 'package.json': '{"scripts":{"test":"echo \\"Error: no test specified\\" && exit 1"}}' }), '');
+        assert.equal(of({ 'package.json': '{ bozuk' }), '');
+    });
+    it('diğer dillerin proje dosyalarından önerir', () => {
+        assert.equal(of({ 'Cargo.toml': '' }), 'cargo test');
+        assert.equal(of({ 'go.mod': '' }), 'go test ./...');
+        assert.equal(of({ 'pom.xml': '' }), 'mvn test');
+        assert.equal(of({ 'uygulama.sln': '' }), 'dotnet test');
+        assert.equal(of({ 'pytest.ini': '' }), 'pytest');
+        assert.equal(of({ 'pyproject.toml': '[tool.pytest.ini_options]' }), 'pytest');
+        assert.equal(of({ 'requirements.txt': 'flask\npytest==8.0\n' }), 'pytest');
+    });
+    it('test izi olmayan projede öneri yoktur', () => {
+        assert.equal(of({}), '');
+        assert.equal(of({ 'requirements.txt': 'flask\n', 'pyproject.toml': '[project]', 'README.md': 'pytest' }), '');
     });
 });

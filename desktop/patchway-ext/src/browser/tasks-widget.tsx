@@ -142,7 +142,8 @@ export class TasksWidget extends ReactWidget {
             </span>
             {open && task.status !== 'running' && this.renderChanges(task, review)}
             {open && review && waiting && this.renderAll(task, review)}
-            {open && task.status !== 'running' && <TaskTests task={task} tests={this.tests} revertedAt={this.lastRevert()} act={this.runTest} />}
+            {open && task.status !== 'running' && <TaskTests task={task} tests={this.tests} revertedAt={this.lastRevert()} act={this.runTest}
+                onSend={run => this.agent.failure(run, review?.files.map(file => file.path) ?? [])} />}
         </li>;
     }
 

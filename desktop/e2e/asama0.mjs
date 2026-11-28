@@ -120,6 +120,18 @@ try {
             throw new Error('eski ayar ekranında kısayol yazıyor');
         }
         await page.waitForTimeout(300);
+        const skew = await files.locator('[data-command="core.save"]').evaluate(item => {
+            const middle = element => { const box = element.getBoundingClientRect(); return box.top + box.height / 2; };
+            const range = document.createRange();
+            range.selectNodeContents(item.querySelector('.lm-Menu-itemLabel'));
+            const label = range.getBoundingClientRect();
+            return Math.round(middle(item.querySelector('.lm-Menu-itemIcon')) - (label.top + label.height / 2));
+        });
+        const style = await files.locator('[data-command="core.save"] .lm-Menu-itemIcon').evaluate(icon => {
+            const own = getComputedStyle(icon), before = getComputedStyle(icon, '::before');
+            return [own.height, own.paddingTop, own.lineHeight, own.display, own.alignItems, own.verticalAlign, before.height, before.lineHeight, before.display, before.verticalAlign, before.position, before.top, before.marginTop, before.fontSize].join(' | ');
+        });
+        console.log('simge kayması', skew, style);
         await page.screenshot({ path: join(shots, 'desktop-menu.png') });
         await main.locator('.lm-Menu-item', { hasText: 'Çalıştır' }).hover();
         const run = page.locator('body > .lm-Menu').nth(1);
@@ -809,9 +821,18 @@ try {
     await step('test önce başarısız, düzeltmeden sonra geçer görünür', async () => {
         writeFileSync(file('deger.txt'), 'yanlis');
         writeFileSync(file('dene.test.mjs'), "import assert from 'node:assert/strict';\nimport { readFileSync } from 'node:fs';\nimport { test } from 'node:test';\ntest('deger', () => assert.equal(readFileSync('deger.txt', 'utf8'), 'dogru'));\n");
-        await page.locator('#patchway-run').getByRole('button', { name: 'Test komutunu ayarla' }).click();
-        await page.locator('.dialogBlock input').fill('node --test dene.test.mjs');
-        await confirm('Kaydet');
+        const connect = page.locator('#patchway-run .pw-connect-test');
+        if (await connect.count()) {
+            throw new Error('test izi olmayan projede düğme görünüyor');
+        }
+        writeFileSync(file('package.json'), '{ "scripts": { "test": "node --test dene.test.mjs" } }');
+        await connect.click({ timeout: 30000 });
+        const input = page.locator('.dialogBlock input');
+        if (await input.inputValue() !== 'npm test') {
+            throw new Error('test komutu önerilmedi');
+        }
+        await input.fill('node --test dene.test.mjs');
+        await confirm('Bağla');
         const bar = page.locator('#patchway-run');
         await bar.getByRole('button', { name: 'Testi çalıştır' }).click();
         await bar.locator('.pw-result[data-status="failed"]', { hasText: '0 geçti, 1 başarısız' }).waitFor({ timeout: 60000 });
@@ -827,6 +848,35 @@ try {
         await page.screenshot({ path: join(shots, 'desktop-test.png') });
         await item.locator('.pw-changes > ul > li > .pw-row').getByRole('button', { name: 'Geri al', exact: true }).click();
         await item.getByText('yeniden çalıştır').waitFor();
+    });
+
+    await step('başarısız test tek tuşla ajana gönderilir', async () => {
+        writeFileSync(file('deger.txt'), 'dogru');
+        task('bozan görev', () => writeFileSync(file('deger.txt'), 'bozuk'));
+        const item = panel.locator('.pw-task', { hasText: 'bozan görev' });
+        await item.getByRole('button', { name: 'Testi çalıştır' }).click();
+        await item.locator('.pw-result[data-status="failed"]', { hasText: 'Sonra' }).waitFor({ timeout: 60000 });
+        const agents = page.locator('.pw-agents');
+        await agents.locator('.pw-agent-results .pw-agent-row[title="Boş PowerShell"]').click();
+        await agents.locator('.xterm').waitFor();
+        await page.waitForTimeout(3000);
+        await agents.locator('.xterm').click();
+        await page.keyboard.type("Set-Content -Path hata.txt -Encoding utf8 -Value '");
+        await item.getByRole('button', { name: 'Hatayı ajana gönder' }).click();
+        await page.waitForTimeout(1200);
+        await enter(page, "'");
+        await until(written('hata.txt'), 'istek gönderilmedi');
+        if (text('hata.txt') !== '\uFEFF@.patchway/test-hatasi.txt dosyasındaki test hatasını düzelt. Son görevde değişen dosyalar: @deger.txt'.trim()
+            && !text('hata.txt').endsWith('@.patchway/test-hatasi.txt dosyasındaki test hatasını düzelt. Son görevde değişen dosyalar: @deger.txt')) {
+            throw new Error(`istek: ${text('hata.txt')}`);
+        }
+        const report = readFileSync(join(project, '.patchway/test-hatasi.txt'), 'utf8');
+        if (!report.includes('node --test dene.test.mjs') || !report.includes('- deger.txt') || !report.includes('bozuk')) {
+            throw new Error('rapor eksik');
+        }
+        await page.locator('#patchway-run .pw-send').waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-test-gonder.png') });
+        await agents.getByRole('button', { name: 'PowerShell terminalini kapat' }).click();
     });
 
     await step('süren test iptal edilir ve başarı sayılmaz', async () => {

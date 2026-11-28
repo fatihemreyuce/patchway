@@ -10,6 +10,7 @@ import { AgentPanel } from './agent-panel.js';
 import { GitModel } from './git-model.js';
 import { GitWidget } from './git-widget.js';
 import { labelFor } from '../common/shortcuts.js';
+import { SendToAgent } from './send-to-agent.js';
 import { SettingsView } from './settings-view.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
@@ -35,6 +36,7 @@ export class RunBar extends ReactWidget {
     @inject(TasksService) protected readonly tasks: TasksService;
     @inject(GitModel) protected readonly git: GitModel;
     @inject(SettingsView) protected readonly settingsView: SettingsView;
+    @inject(SendToAgent) protected readonly agent: SendToAgent;
 
     @postConstruct()
     protected init(): void {
@@ -120,6 +122,13 @@ export class RunBar extends ReactWidget {
         }
     };
 
+    /** En yeni görevde değişen dosyalar. */
+    protected changedFiles(): string[] {
+        const state = this.tasks.state;
+        const task = state.kind === 'connected' ? state.tasks.find(candidate => state.reviews[candidate.id]) : undefined;
+        return task && state.kind === 'connected' ? state.reviews[task.id].files.map(file => file.path) : [];
+    }
+
     protected renderTheme(): React.ReactNode {
         const light = this.themes.getCurrentTheme().type === 'light';
         const option = (label: string, active: boolean, icon: React.ReactNode) =>
@@ -137,7 +146,8 @@ export class RunBar extends ReactWidget {
     }
 
     protected render(): React.ReactNode {
-        const { command, running, runs, ready } = this.tests;
+        const { command, running, runs, ready, suggestion } = this.tests;
+        const last = runs.at(-1);
         const state = this.tasks.state;
         const waiting = state.kind === 'connected'
             ? Object.values(state.reviews).flatMap(review => review.files.filter(file => !file.decision)).length : 0;
@@ -147,7 +157,7 @@ export class RunBar extends ReactWidget {
             {this.renderPanel('git', 'git-commit', 'Git', this.git.repository?.files.length, 'commit edilmemiş dosya')}
             {this.renderPanel('agent', 'sparkle', 'Ajan')}
             {this.renderPanel('terminal', 'terminal', 'Terminal')}
-            <span className="pw-sep" />
+            {ready && (command || suggestion) && <span className="pw-sep" />}
             {ready && (command
                 ? <React.Fragment>
                     <button className="pw-command" title="Test komutunu değiştir" onClick={() => this.act(() => this.tests.configure())}>
@@ -155,7 +165,11 @@ export class RunBar extends ReactWidget {
                     </button>
                     {running
                         ? <span className="pw-running" role="status">Test çalışıyor…</span>
-                        : <TestResult run={runs.at(-1)} label="Son" />}
+                        : <TestResult run={last} label="Son" />}
+                    {!running && last?.status === 'failed' && <button className="pw-send" title="Test hatasını ajana gönder"
+                        aria-label="Test hatasını ajana gönder" onClick={() => this.agent.failure(last, this.changedFiles())}>
+                        <span className="codicon codicon-sparkle" aria-hidden="true" /><span className="pw-label">Ajana gönder</span>
+                    </button>}
                     {running
                         ? <button className="pw-icon-button" title="İptal et" aria-label="İptal et" onClick={() => this.tests.cancel()}>
                             <span className="codicon codicon-debug-stop" aria-hidden="true" />
@@ -165,7 +179,11 @@ export class RunBar extends ReactWidget {
                             <span className="codicon codicon-play" aria-hidden="true" />
                         </button>}
                 </React.Fragment>
-                : <button className="pw-command" onClick={() => this.act(() => this.tests.configure())}>Test komutunu ayarla</button>)}
+                // Test izi olmayan projede düğme gösterilmez; ayarlardan veya kısayolla bağlanabilir.
+                : suggestion && <button className="pw-connect-test" onClick={() => this.act(() => this.tests.configure())}
+                    title={`Ajan bir şeyi bozdu mu? Testi (${suggestion}) görevden önce ve sonra çalıştırıp karşılaştır.`}>
+                    <span className="codicon codicon-beaker" aria-hidden="true" />Test bağla
+                </button>)}
             <span className="pw-sep" />
             {this.renderTheme()}
             <button title={`Klavye kısayolları (${labelFor('patchway.shortcuts.show')})`} aria-label="Klavye kısayolları"

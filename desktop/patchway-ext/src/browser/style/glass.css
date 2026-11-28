@@ -351,3 +351,9 @@ body.pw-configuring #theia-app-shell #theia-left-right-split-panel, body.pw-conf
 /* Menü simgeleri ve okları yazıyla aynı hizada durur. */
 .lm-Menu .lm-Menu-item > :is(.lm-Menu-itemIcon, .lm-Menu-itemSubmenuIcon) { align-self: center; justify-content: center; height: 16px; min-height: 0; line-height: 16px; }
 .lm-Menu .lm-Menu-item > :is(.lm-Menu-itemIcon, .lm-Menu-itemSubmenuIcon)::before { display: block; line-height: 16px; }
+
+/* Dock: test bağlama ve hatayı ajana gönderme. */
+#patchway-run .pw-connect-test { color: var(--theia-foreground); }
+#patchway-run .pw-connect-test .codicon, #patchway-run .pw-send .codicon { color: var(--pw-accent); }
+#patchway-run .pw-send { color: var(--theia-foreground); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pw-red) 55%, transparent); }
+.pw-note.pw-broke { color: var(--pw-red); }
