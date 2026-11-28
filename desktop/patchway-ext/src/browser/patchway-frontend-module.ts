@@ -21,6 +21,7 @@ import { Header } from './header.js';
 import { SendToAgent } from './send-to-agent.js';
 import { CommitWriter, COMMIT_WRITER_PATH, Git, GIT_PATH } from '../common/protocol.js';
 import { MessageWriter } from './message-writer.js';
+import { PatchwayMenus } from './menus.js';
 import { SettingsStore } from './settings-store.js';
 import { SettingsView } from './settings-view.js';
 import { GitHub, GITHUB_PATH } from '../common/protocol.js';
@@ -57,6 +58,9 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(CommitWriter).toDynamicValue(context =>
         ServiceConnectionProvider.createProxy<CommitWriter>(context.container, COMMIT_WRITER_PATH)).inSingletonScope();
     bind(MessageWriter).toSelf().inSingletonScope();
+    bind(PatchwayMenus).toSelf().inSingletonScope();
+    bind(MenuContribution).toService(PatchwayMenus);
+    bind(FrontendApplicationContribution).toService(PatchwayMenus);
     bind(SettingsStore).toSelf().inSingletonScope();
     bind(SettingsView).toSelf().inSingletonScope();
     bind(GitHub).toDynamicValue(context =>

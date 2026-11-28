@@ -98,9 +98,44 @@ try {
         const header = page.locator('#patchway-header');
         await header.getByText('örnek proje çğş').waitFor();
         await header.getByRole('button', { name: 'Menü' }).click();
-        await page.locator('.lm-Menu .lm-Menu-itemLabel', { hasText: 'File' }).first().waitFor();
+        const main = page.locator('body > .lm-Menu.pw-main-menu');
+        await main.locator('.lm-Menu-itemLabel', { hasText: 'Dosya' }).waitFor();
+        await main.locator('.lm-Menu-item', { hasText: 'Dosya' }).hover();
+        const files = page.locator('body > .lm-Menu').nth(1);
+        await files.locator('.lm-Menu-item[data-command="workspace:openFolder"]', { hasText: 'Klasör aç…' }).waitFor();
+        await files.locator('.lm-Menu-item', { hasText: 'Tercihler' }).hover();
+        const settings = page.locator('body > .lm-Menu').nth(2);
+        await settings.locator('.lm-Menu-item', { hasText: 'Ayarlar' }).first().waitFor();
+        await settings.locator('.lm-Menu-item', { hasText: 'Gelişmiş ayarlar' }).waitFor();
+        const glyph = await files.locator('[data-command="core.save"] .lm-Menu-itemIcon').evaluate(element => getComputedStyle(element, '::before').content);
+        if (!glyph || glyph === 'none' || glyph === 'normal') {
+            throw new Error('menü simgesi yok');
+        }
+        const heights = await files.locator('.lm-Menu-item:visible').evaluateAll(items => items.map(item =>
+            [item.getAttribute('data-type'), Math.round(item.getBoundingClientRect().height)]));
+        if (heights.some(([type, height]) => type === 'separator' ? height > 2 : height < 28)) {
+            throw new Error(`menü satır yükseklikleri bozuk: ${JSON.stringify(heights)}`);
+        }
+        if ((await settings.locator('[data-command="preferences:open"] .lm-Menu-itemShortcut').textContent())?.trim()) {
+            throw new Error('eski ayar ekranında kısayol yazıyor');
+        }
         await page.waitForTimeout(300);
-        const menuTop = (await page.locator('body > .lm-Menu').boundingBox()).y;
+        await page.screenshot({ path: join(shots, 'desktop-menu.png') });
+        await main.locator('.lm-Menu-item', { hasText: 'Çalıştır' }).hover();
+        const run = page.locator('body > .lm-Menu').nth(1);
+        await run.locator('.lm-Menu-item', { hasText: 'Testi çalıştır' }).waitFor();
+        if (await run.locator('.lm-Menu-item', { hasText: /Debugging|Breakpoint/ }).count()) {
+            throw new Error('hata ayıklama maddeleri duruyor');
+        }
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await main.waitFor({ state: 'detached' });
+        await page.waitForTimeout(300);
+        await header.getByRole('button', { name: 'Menü' }).click();
+        await main.waitFor();
+        await page.waitForTimeout(300);
+        const menuTop = (await main.boundingBox()).y;
         const buttonBox = await header.locator('.pw-menu').boundingBox();
         const gap = menuTop - buttonBox.y - buttonBox.height;
         if (gap < 0 || gap > 12) {
@@ -449,7 +484,7 @@ try {
     await step('yeni terminal de PowerShell açar', async () => {
         await page.locator('#patchway-header').getByRole('button', { name: 'Menü' }).click();
         await page.locator('.lm-Menu-itemLabel', { hasText: /^Terminal$/ }).hover();
-        await page.locator('.lm-Menu-itemLabel', { hasText: /^New Terminal$/ }).click();
+        await page.locator('.lm-Menu-itemLabel', { hasText: /^Yeni terminal$/ }).click();
         await page.waitForTimeout(3000);
         const tabs = page.locator('#theia-bottom-content-panel .lm-TabBar-tab');
         if (await tabs.count() !== 3) {

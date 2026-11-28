@@ -81,6 +81,8 @@ flowchart LR
 
 Tek `Alt` harfli kısayollar yalnızca editörde çalışır; terminaldeki ajanın tuşlarına karışmaz.
 
+**Menüler** Türkçedir ve simgelidir; Patchway’de karşılığı olmayan hata ayıklama ve kaynak denetimi maddeleri gösterilmez.
+
 **Ayar ekranı** (`Ctrl+,`): görünüm, editör, terminal, ajanlar, Git ve test, kısayollar; arama ve canlı örnek. Ayrıntılı ayarlar “Tüm ayarlar (gelişmiş)” altındadır.
 
 Paneller renkli bir zemin üstünde yüzen yarı saydam yüzeylerdir. Durum çubuğu ve yan simge çubukları yoktur.
@@ -139,7 +141,7 @@ Depoda iki ayrı uygulama vardır:
 - Kaynak kontrolü, çalıştırma ve test simgeleri görünür ama Git eklentisi ve hata ayıklayıcı henüz eklenmedi.
 - Dil eklentileri Windows sertifika deposunu okumaz; özel kök sertifika kullanan kurumsal ağlarda eklentilerin ağ istekleri başarısız olabilir.
 - Codex ve Antigravity henüz panele bağlanmıyor.
-- Menüler İngilizce, Patchway panelleri Türkçedir.
+- Menüler ve Patchway panelleri Türkçedir; komut paletinde ve Theia’nın kendi pencerelerinde İngilizce metinler kalır.
 - Koddaki Geri al / Tut düğmeleri ekran okuyuculara görünmez; aynı işlemler Değişiklikler bölümünden yapılabilir.
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
 - Görev kaydı her değişiklikte baştan okunur.

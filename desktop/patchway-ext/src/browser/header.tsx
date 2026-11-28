@@ -6,6 +6,7 @@ import { inject, injectable, postConstruct } from '@theia/core/shared/inversify'
 import * as React from '@theia/core/shared/react';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
+import { PatchwayMenus } from './menus.js';
 
 /** Başlık çubuğu: menü, proje adı ve Git dalı, ortada dosya araması. */
 @injectable()
@@ -17,6 +18,7 @@ export class Header extends ReactWidget {
     @inject(FileService) protected readonly files: FileService;
     @inject(CommandService) protected readonly commands: CommandService;
     @inject(ContextMenuRenderer) protected readonly menus: ContextMenuRenderer;
+    @inject(PatchwayMenus) protected readonly translations: PatchwayMenus;
 
     protected project: string | undefined;
     protected branch: string | undefined;
@@ -51,7 +53,10 @@ export class Header extends ReactWidget {
         const box = event.currentTarget.getBoundingClientRect();
         // Başlık çubuğunun üstüne taşan menüyü Theia aşağı bir kez daha iter; çubuğun altından açılır.
         const bar = document.getElementById('theia-top-panel')?.clientHeight ?? 0;
-        this.menus.render({ menuPath: MAIN_MENU_BAR, anchor: { x: box.left, y: Math.max(box.bottom + 6, bar) }, context: event.currentTarget });
+        this.translations.apply();
+        const access = this.menus.render({ menuPath: MAIN_MENU_BAR, anchor: { x: box.left, y: Math.max(box.bottom + 6, bar) }, context: event.currentTarget });
+        // Ana menünün başlıklarına simge verilebilmesi için işaretlenir.
+        (access as unknown as { menu?: { node: HTMLElement } }).menu?.node.classList.add('pw-main-menu');
     };
 
     protected render(): React.ReactNode {

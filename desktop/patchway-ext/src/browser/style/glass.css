@@ -314,3 +314,40 @@ body.pw-configuring #theia-app-shell #theia-left-right-split-panel, body.pw-conf
 
 /* Terminalin çevresindeki boşluk terminalle aynı zemindedir. */
 .pw-agents > .terminal-container, #theia-bottom-content-panel .terminal-container { background: var(--theia-terminal-background); }
+
+/* Menüler: cam panel, simgeli satırlar, kutucuk içinde kısayollar. */
+.lm-Menu { min-width: 210px; padding: 6px; border: 1px solid var(--pw-line); border-radius: 16px; background: color-mix(in srgb, var(--pw-pop) 88%, transparent); box-shadow: var(--pw-shadow), inset 0 1px 0 var(--pw-shine); backdrop-filter: blur(36px) saturate(180%); color: var(--theia-foreground); font-size: 13px; }
+.lm-Menu .lm-Menu-content { display: block; margin: 0; padding: 0; }
+.lm-Menu .lm-Menu-item { position: relative; display: flex; align-items: center; height: 30px; min-height: 30px; max-height: 30px; line-height: 1.4; padding: 0 9px; border-radius: 9px; background: none; color: var(--theia-foreground); }
+.lm-Menu .lm-Menu-item.lm-mod-hidden, .lm-Menu .lm-Menu-item.lm-mod-collapsed { display: none; }
+.lm-Menu .lm-Menu-item > div { display: flex; align-items: center; padding: 0; background: none !important; }
+.lm-Menu .lm-Menu-itemIcon { flex: none; justify-content: center; width: 16px; margin-right: 11px; color: var(--pw-dim); }
+.lm-Menu .lm-Menu-itemIcon::before { font: normal 16px/1 codicon; }
+.lm-Menu .lm-Menu-item.lm-mod-toggled .lm-Menu-itemIcon { color: var(--pw-accent); }
+.lm-Menu .lm-Menu-itemLabel { flex: 1; white-space: nowrap; }
+.lm-Menu .lm-Menu-itemShortcut:not(:empty) { margin-left: 28px; padding: 0 6px; border: 1px solid var(--pw-line); border-radius: 5px; background: var(--pw-hover); color: var(--pw-dim); font-size: 11px; line-height: 17px; white-space: nowrap; }
+.lm-Menu .lm-Menu-itemSubmenuIcon { justify-content: flex-end; width: 14px; margin-left: 10px; color: var(--pw-dim); }
+.lm-Menu .lm-Menu-item.lm-mod-active { background: linear-gradient(90deg, color-mix(in srgb, #4f8cff 32%, transparent), color-mix(in srgb, #12bfae 18%, transparent)); color: var(--theia-foreground); }
+.lm-Menu .lm-Menu-item.lm-mod-active::before { content: ''; position: absolute; top: 8px; bottom: 8px; left: 0; width: 3px; border-radius: 99px; background: var(--pw-accent); }
+.lm-Menu .lm-Menu-item.lm-mod-active :is(.lm-Menu-itemIcon, .lm-Menu-itemSubmenuIcon) { color: var(--pw-accent); }
+.lm-Menu .lm-Menu-item.lm-mod-disabled { opacity: .42; }
+.lm-Menu .lm-Menu-item[data-command='close.window'].lm-mod-active { background: color-mix(in srgb, var(--pw-red) 20%, transparent); }
+.lm-Menu .lm-Menu-item[data-command='close.window'].lm-mod-active::before { background: var(--pw-red); }
+.lm-Menu .lm-Menu-item[data-type='separator'] { height: 1px; min-height: 0; max-height: 1px; margin: 4px 9px; padding: 0; border-radius: 0; background: var(--pw-line); }
+.lm-Menu .lm-Menu-item[data-type='separator']::after { display: none; }
+.lm-Menu .lm-Menu-item[data-type='separator'] > div { display: none; }
+.lm-Menu.pw-main-menu .lm-Menu-item { height: 34px; min-height: 34px; max-height: 34px; font-weight: 600; }
+.pw-main-menu .lm-Menu-itemIcon::before { color: var(--pw-dim); }
+.pw-main-menu .lm-mod-active .lm-Menu-itemIcon::before { color: var(--pw-accent); }
+.pw-main-menu .lm-Menu-item:nth-child(1) > .lm-Menu-itemIcon::before { content: var(--pw-menu-file); }
+.pw-main-menu .lm-Menu-item:nth-child(2) > .lm-Menu-itemIcon::before { content: var(--pw-menu-edit); }
+.pw-main-menu .lm-Menu-item:nth-child(3) > .lm-Menu-itemIcon::before { content: var(--pw-menu-selection); }
+.pw-main-menu .lm-Menu-item:nth-child(4) > .lm-Menu-itemIcon::before { content: var(--pw-menu-eye); }
+.pw-main-menu .lm-Menu-item:nth-child(5) > .lm-Menu-itemIcon::before { content: var(--pw-menu-compass); }
+.pw-main-menu .lm-Menu-item:nth-child(6) > .lm-Menu-itemIcon::before { content: var(--pw-menu-play); }
+.pw-main-menu .lm-Menu-item:nth-child(7) > .lm-Menu-itemIcon::before { content: var(--pw-menu-terminal); }
+.pw-main-menu .lm-Menu-item:nth-child(8) > .lm-Menu-itemIcon::before { content: var(--pw-menu-question); }
+
+/* Menü simgeleri ve okları yazıyla aynı hizada durur. */
+.lm-Menu .lm-Menu-item > :is(.lm-Menu-itemIcon, .lm-Menu-itemSubmenuIcon) { align-self: center; justify-content: center; height: 16px; min-height: 0; line-height: 16px; }
+.lm-Menu .lm-Menu-item > :is(.lm-Menu-itemIcon, .lm-Menu-itemSubmenuIcon)::before { display: block; line-height: 16px; }
