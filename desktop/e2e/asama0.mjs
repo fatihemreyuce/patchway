@@ -79,6 +79,55 @@ try {
         await page.locator('.theia-TreeNode', { hasText: 'merhaba.ts' }).first().waitFor();
     });
 
+    await step('ilk proje açılışında tur çıkar, adımlar hedefi gösterir ve liste kendiliğinden işaretlenir', async () => {
+        const tour = page.locator('#patchway-tour');
+        await tour.getByRole('heading', { name: 'Ajan yazar, sen karar verirsin' }).waitFor({ timeout: 30000 });
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: join(shots, 'desktop-tur-karsilama.png') });
+        await tour.getByRole('button', { name: /tura başla/ }).click();
+        const titles = ['Ajanını seç', 'Değişiklikleri incele', 'Testle doğrula', 'Korkmadan dene'];
+        for (const [index, title] of titles.entries()) {
+            await tour.getByRole('heading', { name: title }).waitFor();
+            await page.waitForTimeout(800);
+            const aim = await tour.evaluate(node => {
+                const coach = node.querySelector('.pw-tour-coach');
+                const card = coach.getBoundingClientRect();
+                const spot = node.querySelector('.pw-tour-spot').getBoundingClientRect();
+                const arrow = parseFloat(coach.style.getPropertyValue('--arrow'));
+                const side = coach.dataset.side;
+                const hit = side === 'top' ? card.left + arrow >= spot.left && card.left + arrow <= spot.right && card.bottom <= spot.top
+                    : side === 'none' ? false : card.top + arrow >= spot.top && card.top + arrow <= spot.bottom;
+                const inside = card.left >= 0 && card.top >= 0 && card.right <= innerWidth && card.bottom <= innerHeight;
+                return { hit, inside, side, spot: [spot.width, spot.height].map(Math.round) };
+            });
+            if (!aim.hit || !aim.inside) {
+                throw new Error(`${title}: balon hedefi göstermiyor ${JSON.stringify(aim)}`);
+            }
+            await page.screenshot({ path: join(shots, `desktop-tur-${index + 1}.png`) });
+            await page.keyboard.press('ArrowRight');
+        }
+        const list = tour.locator('.pw-tour-list');
+        await list.getByText('0 / 4').waitFor();
+        await page.locator('#patchway-run button[title^="Terminal ("]').click();
+        await page.waitForTimeout(300);
+        await page.locator('#patchway-run button[title^="Terminal ("]').click();
+        await page.locator('.pw-agents .pw-agent-results .pw-agent-row[title="Boş PowerShell"]').click();
+        await list.getByText('1 / 4').waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-tur-liste.png') });
+        await page.locator('.pw-agents').getByRole('button', { name: 'PowerShell terminalini kapat' }).click();
+        // Yapılan madde sekme kapanınca geri alınmaz.
+        await page.waitForTimeout(1500);
+        await list.getByText('1 / 4').waitFor();
+        await list.getByRole('button', { name: 'Listeyi kapat' }).click();
+        await tour.waitFor({ state: 'detached' });
+        await page.reload();
+        await ready(page);
+        await page.waitForTimeout(3000);
+        if (await tour.count()) {
+            throw new Error('tur ikinci açılışta yeniden çıktı');
+        }
+    });
+
     await step('yeni düzen: proje, değişiklikler, ajan terminali ve koyu tema', async () => {
         await page.locator('#theia-left-side-panel #patchway-tasks').waitFor();
         await page.locator('#theia-right-side-panel .pw-agents').waitFor();

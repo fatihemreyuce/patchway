@@ -91,6 +91,8 @@ Tek `Alt` harfli kısayollar yalnızca editörde çalışır; terminaldeki ajan�
 
 Paneller renkli bir zemin üstünde yüzen yarı saydam yüzeylerdir. Durum çubuğu ve yan simge çubukları yoktur.
 
+İlk proje açılışında dört adımlı bir **tanıtım turu** ve küçük bir “İlk görevin” listesi çıkar; **Yardım → Tanıtım turu** ile yeniden açılır.
+
 Açık klasör yokken yalnızca **başlangıç ekranı** görünür: klasör aç, yeni proje oluştur veya son projelerden birine dön.
 
 ### Birden çok ajan

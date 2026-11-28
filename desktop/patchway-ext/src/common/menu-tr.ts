@@ -133,6 +133,7 @@ export const COMMANDS: Record<string, [label: string, icon: string]> = {
     'editor.action.formatDocument': ['Dosyayı biçimlendir', 'wand'],
     'editor.action.rename': ['Sembolü yeniden adlandır', 'symbol-key'],
     'patchway.new': ['Yeni…', 'add'],
+    'patchway.tour.start': ['Tanıtım turu', 'lightbulb'],
     'patchway.team.duel': ['Düello', 'git-compare'],
     'patchway.team.relay': ['Ekip', 'organization'],
     'patchway.team.score': ['Karne', 'graph'],

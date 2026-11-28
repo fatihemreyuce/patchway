@@ -6,6 +6,7 @@ import '../../src/browser/style/explorer.css';
 import '../../src/browser/style/logo.css';
 import '../../src/browser/style/team.css';
 import '../../src/browser/style/summary.css';
+import '../../src/browser/style/tour.css';
 import { KeybindingContribution, LabelProviderContribution } from '@theia/core/lib/browser';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
@@ -53,6 +54,7 @@ import { DuelModel } from './duel-model.js';
 import { RelayModel } from './relay-model.js';
 import { TeamView } from './team-view.js';
 import { TeamCommands } from './team-commands.js';
+import { Tour } from './tour.js';
 import { Duel, DUEL_PATH } from '../common/protocol.js';
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
@@ -72,6 +74,10 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
         bind(service).toSelf().inSingletonScope();
     }
     bind(CommandContribution).toService(TeamCommands);
+    bind(Tour).toSelf().inSingletonScope();
+    for (const service of [FrontendApplicationContribution, CommandContribution, MenuContribution]) {
+        bind(service).toService(Tour);
+    }
     bind(MenuContribution).toService(TeamCommands);
     bind(ForbiddenMenu).toSelf().inSingletonScope();
     bind(CommandContribution).toService(ForbiddenMenu);
