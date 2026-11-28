@@ -38,6 +38,12 @@ export class GitModel {
         this.timer = window.setTimeout(() => this.refresh(), 700);
     }
 
+    /** Açık projenin dosya yolu. */
+    async projectPath(): Promise<string | undefined> {
+        const [root] = await this.workspace.roots;
+        return root?.resource.path.fsPath();
+    }
+
     async refresh(): Promise<void> {
         const generation = ++this.generation;
         const [root] = await this.workspace.roots;

@@ -26,6 +26,8 @@ export interface GitStatus {
     ahead: number;
     behind: number;
     files: GitFile[];
+    /** `origin` adresi; bağlı değilse yoktur. */
+    remote?: string;
 }
 
 const CONFLICTS = ['DD', 'AU', 'UD', 'UA', 'DU', 'AA', 'UU'];

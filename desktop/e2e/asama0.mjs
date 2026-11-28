@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { enter, makeTemp, openProject, ready, startApp, until } from './ortak.mjs';
 
 const temp = makeTemp();
@@ -813,13 +814,28 @@ try {
             return result.stdout.trim();
         };
         spawnSync('git', ['init', '-q', '--bare', remote]);
-        git('init', '-q', '-b', 'main');
-        git('config', 'user.name', 'Deneme');
-        git('config', 'user.email', 'deneme@example.com');
-        git('remote', 'add', 'origin', remote);
-        writeFileSync(file('.env'), 'GIZLI=1\n');
+        writeFileSync(file('.env'), 'GIZLI=cok-gizli-deger\n');
         await page.locator('#patchway-run button[title^="Git ("]').click();
         const widget = page.locator('#patchway-git');
+        await widget.getByRole('button', { name: 'Depo başlat' }).click();
+        await until(() => existsSync(join(project, '.git')), 'depo başlatılmadı');
+        git('config', 'user.name', 'Deneme');
+        git('config', 'user.email', 'deneme@example.com');
+        // Giriş ve depo oluşturma gerçek GitHub'a gider; burada yalnızca kart ve elle adres sınanır.
+        const card = widget.locator('.pw-connect');
+        await card.getByRole('heading', { name: 'GitHub’da yayınla' }).waitFor();
+        await card.getByText('Hesap kontrol ediliyor').waitFor({ state: 'detached', timeout: 30000 });
+        if (await card.getByRole('textbox', { name: 'Depo adı' }).count()) {
+            if (await card.getByRole('textbox', { name: 'Depo adı' }).inputValue() !== 'ornek-proje-cgs'
+                || await card.getByRole('radio', { name: /Gizli/ }).getAttribute('aria-checked') !== 'true') {
+                throw new Error('depo adı veya görünürlük önerisi yanlış');
+            }
+        }
+        await page.screenshot({ path: join(shots, 'desktop-github.png') });
+        await card.getByRole('button', { name: 'Adresi elle gir' }).click();
+        await page.locator('.dialogBlock input').fill(pathToFileURL(remote).href);
+        await confirm('Bağla');
+        await widget.locator('.pw-git-remote').waitFor({ timeout: 30000 });
         await widget.locator('.pw-git-files li', { hasText: 'merhaba.ts' }).waitFor({ timeout: 30000 });
         if (await widget.locator('.pw-git-files li', { hasText: '.env' }).locator('input').isChecked()) {
             throw new Error('gizli dosya işaretli başladı');
@@ -839,7 +855,22 @@ try {
             await box.uncheck();
         }
         await widget.locator('.pw-git-files li', { hasText: 'merhaba.ts' }).locator('input').check();
-        await widget.getByRole('textbox', { name: 'Commit mesajı' }).fill('selam dosyası');
+        // Ajan yerine geçen komut: isteği kaydeder ve mesaj döndürür.
+        const writer = join(temp, 'ajan.mjs');
+        const seen = join(temp, 'istek.txt');
+        writeFileSync(writer, "import { writeFileSync } from 'node:fs';\nlet text = '';\nprocess.stdin.on('data', c => text += c);\nprocess.stdin.on('end', () => { writeFileSync(process.argv[2], text); console.log('ajanın yazdığı başlık'); });\n");
+        await widget.getByRole('button', { name: 'Mesajı yazacak ajanı seç' }).click();
+        await page.locator('.quick-input-widget .monaco-list-row', { hasText: 'Özel komut' }).click();
+        await page.locator('.dialogBlock input').fill(`node "${writer}" "${seen}"`);
+        await confirm('Kullan');
+        await confirm('Gönder');
+        const box = widget.getByRole('textbox', { name: 'Commit mesajı' });
+        await page.waitForFunction(() => document.querySelector('#patchway-git textarea')?.value === 'ajanın yazdığı başlık', undefined, { timeout: 30000 });
+        const request = readFileSync(seen, 'utf8');
+        if (!request.includes('merhaba.ts') || request.includes('cok-gizli-deger')) {
+            throw new Error('ajana giden istek yanlış');
+        }
+        await box.fill('selam dosyası');
         await page.screenshot({ path: join(shots, 'desktop-git.png') });
         const commit = await widget.getByRole('button', { name: 'Commit', exact: true }).boundingBox();
         const area = await widget.boundingBox();

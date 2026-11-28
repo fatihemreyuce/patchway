@@ -115,6 +115,17 @@ describe('GitService', () => {
         assert.deepEqual((await service.status(root))!.files.map(file => file.state), ['untracked', 'untracked']);
     });
 
+    it('yeni depo başlatır ve uzak adresi bağlayıp değiştirir', async () => {
+        const folder = temp();
+        const service = new GitService();
+        await service.init(folder);
+        assert.equal((await service.status(folder))!.branch, 'main');
+        await service.setRemote(folder, 'https://github.com/a/bir.git');
+        await service.setRemote(folder, 'https://github.com/a/iki.git');
+        assert.equal((await service.status(folder))!.remote, 'https://github.com/a/iki.git');
+        await assert.rejects(service.setRemote(folder, '--mirror=fetch'), /biçiminde/);
+    });
+
     it('git hatasını mesajıyla bildirir', async () => {
         const { root, service } = repository();
         await assert.rejects(service.commit(root, [], 'boş'), /Commit edilecek dosya seçilmedi/);

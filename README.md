@@ -102,7 +102,7 @@ Depoda iki ayrı uygulama vardır:
 - Sağda ajan terminali olan varsayılan yerleşim; koyu ve açık Patchway teması
 - Onayınla projeye Claude Code bağlantısı kurma
 - Ajan bitince bildirim ve durum çubuğunda karar bekleyen dosya sayısı
-- **Git paneli**: ajanın ve senin değişikliklerin ayrı gruplarda; görev başlığından commit mesajı, incelenmemiş dosya uyarısı, satır sayıları, fark, değişikliği atma, dal değiştirme, geçmiş ve onayla gönderme
+- **Git paneli**: depo başlatma; **GitHub ile giriş** (Git Credential Manager; parola veya anahtar Patchway’de saklanmaz), panelden gizli ya da herkese açık depo oluşturma veya var olanı bağlama; **Ajanla yaz** ile commit mesajını seçtiğin ajana yazdırma (kod farkı o ajanın sağlayıcısına gider, `.env` ve anahtar dosyaları gönderilmez); ajanın ve senin değişikliklerin ayrı gruplarda; görev başlığından commit mesajı, incelenmemiş dosya uyarısı, satır sayıları, fark, değişikliği atma, dal değiştirme, geçmiş ve onayla gönderme
 - Ajan sekmeleri yeniden açılışta tek tıkla geri gelir
 - Ajanın bir değişikliğine **Not yaz**: not, dosya ve satırıyla ajanın terminaline yazılır
 - Dosya ağacında C, C++, C#, Python, Java, Go, Rust ve diğer diller için simgeler

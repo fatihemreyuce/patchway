@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { injectable } from '@theia/core/shared/inversify';
 import { GitCommit, GitFile, parseLog, parseNumstat, parseStatus } from '../common/git.js';
+import { validRemote } from '../common/commit-writer.js';
 import { Git, GitRepository } from '../common/protocol.js';
 
 /** Satırları sayılacak en büyük yeni dosya. */
@@ -28,23 +29,54 @@ export class GitService implements Git {
         for (const file of status.files) {
             Object.assign(file, counts[file.path] ?? (file.state === 'untracked' ? await this.lines(join(root, file.path)) : undefined));
         }
-        return { root, ...status };
+        const remote = (await this.run(root, ['remote', 'get-url', 'origin']).catch(() => '')).trim();
+        return { root, ...status, ...(remote ? { remote } : {}) };
     }
 
-    protected async lines(file: string): Promise<{ added: number; removed: number } | undefined> {
+    async init(folder: string): Promise<void> {
+        await this.run(folder, ['init', '-b', 'main']);
+    }
+
+    async setRemote(root: string, url: string): Promise<void> {
+        if (!validRemote(url)) {
+            throw new Error('Adres https://, ssh:// veya git@sunucu:depo biçiminde olmalı.');
+        }
+        const known = (await this.run(root, ['remote'])).split('\n').includes('origin');
+        await this.run(root, ['remote', known ? 'set-url' : 'add', 'origin', url]);
+    }
+
+    /** Seçili dosyaların son commit'e göre farkı; yeni dosyalar içerikleriyle verilir. */
+    async diff(root: string, files: GitFile[]): Promise<string> {
+        const fresh = files.filter(file => file.state === 'untracked');
+        const tracked = files.filter(file => file.state !== 'untracked').flatMap(file => file.from ? [file.from, file.path] : [file.path]);
+        let text = tracked.length
+            ? await this.run(root, ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '-M', 'HEAD', '--', ...tracked])
+                // Henüz commit yoksa hazırlanmış dosyalar gösterilir.
+                .catch(() => this.run(root, ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--cached', '--', ...tracked]))
+            : '';
+        for (const file of fresh) {
+            const content = await this.text(join(root, file.path));
+            text += `\nyeni dosya: ${file.path}\n${content === undefined ? '(ikili veya büyük dosya)' : content.replace(/^/gm, '+')}\n`;
+        }
+        return text;
+    }
+
+    /** Okunabilir ve küçük metin dosyasının içeriği. */
+    protected async text(file: string): Promise<string | undefined> {
         try {
             if ((await stat(file)).size > COUNTED) {
                 return undefined;
             }
             const bytes = await readFile(file);
-            if (bytes.includes(0)) {
-                return undefined;
-            }
-            const parts = bytes.toString('utf8').split('\n');
-            return { added: parts.at(-1) ? parts.length : parts.length - 1, removed: 0 };
+            return bytes.includes(0) ? undefined : bytes.toString('utf8');
         } catch {
             return undefined;
         }
+    }
+
+    protected async lines(file: string): Promise<{ added: number; removed: number } | undefined> {
+        const parts = (await this.text(file))?.split('\n');
+        return parts && { added: parts.at(-1) ? parts.length : parts.length - 1, removed: 0 };
     }
 
     async log(root: string): Promise<GitCommit[]> {

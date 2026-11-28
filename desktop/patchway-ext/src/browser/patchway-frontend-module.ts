@@ -19,7 +19,9 @@ import { TerminalWidget } from '@theia/terminal/lib/browser/base/terminal-widget
 import { ClearTerminal } from './clear-terminal.js';
 import { Header } from './header.js';
 import { SendToAgent } from './send-to-agent.js';
-import { Git, GIT_PATH } from '../common/protocol.js';
+import { CommitWriter, COMMIT_WRITER_PATH, Git, GIT_PATH } from '../common/protocol.js';
+import { MessageWriter } from './message-writer.js';
+import { GitHub, GITHUB_PATH } from '../common/protocol.js';
 import { EditorInfo } from './editor-info.js';
 import { GitModel } from './git-model.js';
 import { GitWidget } from './git-widget.js';
@@ -50,6 +52,11 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     rebind(TerminalWidget).to(ClearTerminal).inTransientScope();
     bind(Git).toDynamicValue(context =>
         ServiceConnectionProvider.createProxy<Git>(context.container, GIT_PATH)).inSingletonScope();
+    bind(CommitWriter).toDynamicValue(context =>
+        ServiceConnectionProvider.createProxy<CommitWriter>(context.container, COMMIT_WRITER_PATH)).inSingletonScope();
+    bind(MessageWriter).toSelf().inSingletonScope();
+    bind(GitHub).toDynamicValue(context =>
+        ServiceConnectionProvider.createProxy<GitHub>(context.container, GITHUB_PATH)).inSingletonScope();
     bind(GitModel).toSelf().inSingletonScope();
     bind(ManualTask).toSelf().inSingletonScope();
     bind(SendToAgent).toSelf().inSingletonScope();

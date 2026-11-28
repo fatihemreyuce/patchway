@@ -8,10 +8,14 @@ import URI from '@theia/core/lib/common/uri';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import * as React from '@theia/core/shared/react';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
+import { displayRemote, validRemote } from '../common/commit-writer.js';
 import { iconFor } from '../common/file-icons.js';
 import { AgentOrigin, agentOrigin, GitCommit, GitFile, GitState, sensitive, suggestMessage } from '../common/git.js';
-import { Git, GitRepository } from '../common/protocol.js';
+import { Git, GitHub, GitRepository } from '../common/protocol.js';
+import { repositoryName } from '../common/github.js';
+import { ConnectCard, repositoryItems } from './git-connect.js';
 import { GitModel } from './git-model.js';
+import { MessageWriter, Selected } from './message-writer.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 
@@ -21,7 +25,7 @@ const MARK: Record<GitState, { mark: string; label: string }> = {
 };
 const NEW_BRANCH = 'Yeni dal oluştur…';
 
-type Work = 'commit' | 'push' | 'pull' | 'switch' | 'discard';
+type Work = 'commit' | 'push' | 'pull' | 'switch' | 'discard' | 'init' | 'remote';
 
 interface Entry { file: GitFile; origin?: AgentOrigin }
 
@@ -54,10 +58,22 @@ export class GitWidget extends ReactWidget {
     @inject(QuickInputService) protected readonly quickInput: QuickInputService;
     @inject(FileService) protected readonly files: FileService;
     @inject(ApplicationShell) protected readonly shell: ApplicationShell;
+    @inject(MessageWriter) protected readonly writer: MessageWriter;
+    @inject(GitHub) protected readonly github: GitHub;
 
     protected message = '';
     protected busy: Work | undefined;
     protected history = true;
+    /** Mesajı o an yazan ajanın adı. */
+    protected writing: string | undefined;
+    /** GitHub hesapları; kart ilk gösterildiğinde okunur. */
+    protected accounts: string[] | undefined | 'loading' = 'loading';
+    protected account: string | undefined;
+    protected accountsRead = false;
+    protected signingIn = false;
+    /** Kullanıcı yazmadıysa klasör adından önerilir. */
+    protected newName: string | undefined;
+    protected newPrivate = true;
     /** Kullanıcının işaretini değiştirdiği dosyalar; diğerleri varsayılanı izler. */
     protected readonly chosen = new Map<string, boolean>();
     protected readonly originals = new Set<string>();
@@ -101,13 +117,24 @@ export class GitWidget extends ReactWidget {
             return <p className="pw-empty">Yükleniyor…</p>;
         }
         if (repository === null) {
-            return <p className="pw-empty">Bu klasör bir Git deposu değil. Terminalde <code>git init</code> ile başlatabilirsin.</p>;
+            return <div className="pw-start-repo">
+                <span className="codicon codicon-git-branch" aria-hidden="true" />
+                <h3>Sürüm geçmişi tut</h3>
+                <p>Bu klasör henüz bir Git deposu değil. Başlatınca değişikliklerini commit’leyip GitHub’a gönderebilirsin.</p>
+                <button className="pw-connect-main" disabled={!!this.busy} onClick={() => this.work('init', async () => {
+                    const folder = await this.model.projectPath();
+                    if (folder) {
+                        await this.git.init(folder);
+                    }
+                })}>Depo başlat</button>
+            </div>;
         }
         const entries = this.entries(repository);
         const agent = entries.filter(entry => entry.origin);
         const own = entries.filter(entry => !entry.origin);
         return <React.Fragment>
             {this.renderBranch(repository)}
+            {this.renderTarget(repository)}
             {entries.length > 0 && this.renderComposer(repository, entries)}
             <div className="pw-git-scroll">
                 {entries.length === 0 && <p className="pw-git-clean">
@@ -133,7 +160,7 @@ export class GitWidget extends ReactWidget {
             </button>
             {behind > 0 && <button className="pw-git-sync" title="Uzaktaki commit'leri al" disabled={!!this.busy}
                 onClick={() => this.work('pull', () => this.git.pull(repository.root))}>↓ {behind} Al</button>}
-            {(ahead > 0 || !upstream) && <button className="pw-git-sync" title="Gönder (push)" aria-label="Gönder (push)"
+            {repository.remote && this.model.commits.length > 0 && (ahead > 0 || !upstream) && <button className="pw-git-sync" title="Gönder (push)" aria-label="Gönder (push)"
                 disabled={!!this.busy} onClick={() => this.push(repository)}>
                 {this.busy === 'push' ? 'Gönderiliyor…' : ahead > 0 ? `↑ ${ahead} Gönder` : 'Yayınla'}
             </button>}
@@ -141,6 +168,109 @@ export class GitWidget extends ReactWidget {
                 <span className="codicon codicon-refresh" aria-hidden="true" />
             </button>
         </div>;
+    }
+
+    /** Hangi depoda çalışıldığı ve gönderilenin nereye gideceği. */
+    protected renderTarget(repository: GitRepository): React.ReactNode {
+        const name = repository.root.split(/[\\/]/).pop()!;
+        if (!repository.remote && !this.accountsRead) {
+            this.readAccounts();
+        }
+        return <div className="pw-git-target">
+            {this.model.folder && <p className="pw-git-nested">
+                <span className="codicon codicon-warning" aria-hidden="true" />
+                <span>Bu klasör <b>{name}</b> deposunun içinde; commit ve gönderme o depoya gider.</span>
+            </p>}
+            {repository.remote
+                ? <button className="pw-git-remote" title="Uzak depo adresini değiştir" disabled={!!this.busy}
+                    onClick={() => this.act(() => this.connect(repository))}>
+                    <span className="codicon codicon-cloud" aria-hidden="true" /><span>{displayRemote(repository.remote)}</span>
+                </button>
+                : <ConnectCard accounts={this.accounts} account={this.account} busy={!!this.busy} signingIn={this.signingIn}
+                    name={this.newName ?? repositoryName(name)} isPrivate={this.newPrivate}
+                    onAccount={account => { this.account = account; this.update(); }}
+                    onName={value => { this.newName = value; this.update(); }}
+                    onPrivate={value => { this.newPrivate = value; this.update(); }}
+                    onLogin={() => this.login()}
+                    onCreate={() => this.act(() => this.createRepository(repository, this.newName ?? repositoryName(name)))}
+                    onPick={() => this.act(() => this.pickRepository(repository))}
+                    onAddress={() => this.act(() => this.connect(repository))} />}
+        </div>;
+    }
+
+    protected async readAccounts(): Promise<void> {
+        this.accountsRead = true;
+        this.accounts = await this.github.accounts().catch(() => undefined);
+        if (!this.account || !this.accounts?.includes(this.account)) {
+            this.account = this.accounts?.[0];
+        }
+        this.update();
+    }
+
+    protected async login(): Promise<void> {
+        this.signingIn = true;
+        this.update();
+        await this.act(() => this.github.login());
+        this.signingIn = false;
+        await this.readAccounts();
+    }
+
+    protected async createRepository(repository: GitRepository, name: string): Promise<void> {
+        const account = this.account!;
+        if (!this.newPrivate) {
+            const confirmed = await new ConfirmDialog({
+                title: 'Herkese açık depo oluşturulsun mu?',
+                msg: `${account}/${name} herkese açık olacak; gönderdiğin kodu herkes görebilir.`,
+                ok: 'Oluştur', cancel: 'Vazgeç',
+            }).open();
+            if (!confirmed) {
+                return;
+            }
+        }
+        await this.work('remote', async () => {
+            const created = await this.github.create(account, name, this.newPrivate);
+            await this.git.setRemote(repository.root, created.url);
+            this.messages.info(this.model.commits.length
+                ? `${created.name} oluşturuldu. Göndermek için “Yayınla” düğmesine bas.`
+                : `${created.name} oluşturuldu. İlk commit’ini atınca “Yayınla” düğmesi çıkar.`);
+        });
+    }
+
+    protected async pickRepository(repository: GitRepository): Promise<void> {
+        const items = repositoryItems(await this.github.repositories(this.account!));
+        const picked = await this.quickInput.showQuickPick(items, { placeholder: 'Bağlanacak depoyu seç' });
+        if (picked) {
+            await this.work('remote', () => this.git.setRemote(repository.root, picked.url));
+        }
+    }
+
+    protected async connect(repository: GitRepository): Promise<void> {
+        const url = await new SingleTextInputDialog({
+            title: 'Uzak depo adresi', initialValue: repository.remote ?? '',
+            placeholder: 'https://github.com/kullanici/depo.git', confirmButtonLabel: 'Bağla',
+            validate: input => !input.trim() ? false : validRemote(input.trim()) ? true : 'https://, ssh:// veya git@sunucu:depo biçiminde olmalı.',
+        }).open();
+        if (url) {
+            await this.work('remote', () => this.git.setRemote(repository.root, url.trim()));
+        }
+    }
+
+    protected async writeMessage(repository: GitRepository, files: GitFile[], change: boolean): Promise<void> {
+        const selected: Selected | undefined = (!change && this.writer.selected) || await this.writer.pick();
+        if (!selected || this.writing) {
+            return;
+        }
+        this.writing = selected.name;
+        this.update();
+        try {
+            const message = await this.writer.write(repository.root, files, selected);
+            if (message) {
+                this.message = message;
+            }
+        } finally {
+            this.writing = undefined;
+            this.update();
+        }
     }
 
     protected renderComposer(repository: GitRepository, entries: Entry[]): React.ReactNode {
@@ -158,10 +288,28 @@ export class GitWidget extends ReactWidget {
                             this.commit(repository, entries, false);
                         }
                     }} />
-                {suggestion && suggestion !== this.message && <button className="pw-git-suggest"
-                    title={suggestion} onClick={() => { this.message = suggestion; this.update(); }}>
-                    <span className="codicon codicon-sparkle" aria-hidden="true" />Görevden doldur
-                </button>}
+                <div className="pw-git-tools">
+                    {this.writing
+                        ? <React.Fragment>
+                            <span role="status"><span className="codicon codicon-loading codicon-modifier-spin" aria-hidden="true" />{this.writing} yazıyor…</span>
+                            <button className="pw-git-suggest" onClick={() => this.act(() => this.writer.cancel())}>İptal et</button>
+                        </React.Fragment>
+                        : <React.Fragment>
+                            <span className="pw-git-split">
+                                <button className="pw-git-suggest" disabled={!selected.length}
+                                    title={this.writer.selected ? `${this.writer.selected.name} yazsın` : 'Ajan seç'}
+                                    onClick={() => this.act(() => this.writeMessage(repository, selected.map(entry => entry.file), false))}>
+                                    <span className="codicon codicon-sparkle" aria-hidden="true" />Ajanla yaz
+                                </button>
+                                <button className="pw-git-suggest" aria-label="Mesajı yazacak ajanı seç" title="Ajan seç" disabled={!selected.length}
+                                    onClick={() => this.act(() => this.writeMessage(repository, selected.map(entry => entry.file), true))}>
+                                    <span className="codicon codicon-chevron-down" aria-hidden="true" />
+                                </button>
+                            </span>
+                            {suggestion && suggestion !== this.message && <button className="pw-git-suggest"
+                                title={suggestion} onClick={() => { this.message = suggestion; this.update(); }}>Görevden doldur</button>}
+                        </React.Fragment>}
+                </div>
             </div>
             {unreviewed > 0 && <button className="pw-git-warning"
                 onClick={() => this.act(() => this.review())}>
@@ -352,9 +500,13 @@ export class GitWidget extends ReactWidget {
     }
 
     protected async push(repository: GitRepository): Promise<void> {
+        if (!repository.remote) {
+            this.messages.info('Önce panelden bir uzak depo bağla.');
+            return;
+        }
         const confirmed = await new ConfirmDialog({
             title: 'Gönderilsin mi?',
-            msg: `${repository.branch} dalı uzak depoya gönderilecek${repository.ahead ? ` (${repository.ahead} commit)` : ''}. Gönderilen commit'leri başkaları görebilir.`,
+            msg: `${repository.branch} dalı ${displayRemote(repository.remote)} adresine gönderilecek${repository.ahead ? ` (${repository.ahead} commit)` : ''}. Gönderilen commit'leri başkaları görebilir.`,
             ok: 'Gönder',
             cancel: 'Vazgeç',
         }).open();

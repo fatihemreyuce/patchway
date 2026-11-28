@@ -20,6 +20,38 @@ export interface Git {
     switch(root: string, branch: string, create: boolean): Promise<void>;
     /** İzlenen dosyaları son commit'teki haline döndürür, yeni dosyaları hazırlıktan çıkarır. */
     restore(root: string, files: GitFile[]): Promise<void>;
+    /** Klasörde `main` dalıyla yeni depo başlatır. */
+    init(folder: string): Promise<void>;
+    setRemote(root: string, url: string): Promise<void>;
+}
+
+export interface GitHubRepository {
+    /** `sahip/ad` biçiminde. */
+    name: string;
+    url: string;
+    private: boolean;
+}
+
+export const GITHUB_PATH = '/services/patchway-github';
+export const GitHub = Symbol('PatchwayGitHub');
+export interface GitHub {
+    /** Kayıtlı hesaplar; kimlik yöneticisi yoksa tanımsız. */
+    accounts(): Promise<string[] | undefined>;
+    /** Tarayıcıda giriş açar ve tamamlanmasını bekler. */
+    login(): Promise<void>;
+    repositories(account: string): Promise<GitHubRepository[]>;
+    create(account: string, name: string, isPrivate: boolean): Promise<GitHubRepository>;
+}
+
+/** Kurulu ajan veya kullanıcının kendi komutu. */
+export type WriterChoice = { agent: string } | { command: string };
+
+export const COMMIT_WRITER_PATH = '/services/patchway-commit-writer';
+export const CommitWriter = Symbol('PatchwayCommitWriter');
+export interface CommitWriter {
+    /** Seçili dosyaların farkını ajana verip commit mesajını döndürür. @param id iptal için çağıranın verdiği kimlik */
+    write(root: string, files: GitFile[], choice: WriterChoice, id: string): Promise<string>;
+    cancel(id: string): Promise<void>;
 }
 
 export const TEST_RUNNER_PATH = '/services/patchway-test-runner';
