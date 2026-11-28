@@ -106,6 +106,8 @@ Açık klasör yokken yalnızca **başlangıç ekranı** görünür: klasör aç
 | **Ekip** | Biri planlar, biri yapar, biri inceler; her adımı sen başlatırsın |
 | **Görev özeti** | Görev kartının başında satır sayıları, dağılım ve önce bakılacak dosyalar. Bu bilgisayarda basit kurallarla hesaplanır |
 | **Görevden öncesine dön** | Projeyi bir görevin başındaki hâle döndürür; sonradan değiştirdiğin dosyada sorar, dönüş geri alınabilir |
+| **Canlı önizleme** | Yerel geliştirme sunucundaki sayfayı içeride gösterir; işaretlediğin öğeler ajana istek olur. Yalnızca yerel adresler açılır |
+| **Zaman şeridi** | Dosyaya sağ tık: dosyanın görev görev nasıl değiştiği, her satırı kimin eklediği ve adım adım oynatma. Yalnızca saklanan son görevler |
 | **Karne** | Ajan başına görev, tutulan ve geri alınan dosya, test, ihlal, süre ve düello sayıları |
 
 Düello, Ekip ve Karne sağdaki ajan listesinin altında ve **Çalıştır** menüsündedir. Bu özellikler şimdilik yalnızca sahte ajan komutlarıyla denendi.

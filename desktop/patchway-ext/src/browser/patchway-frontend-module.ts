@@ -7,6 +7,9 @@ import '../../src/browser/style/logo.css';
 import '../../src/browser/style/team.css';
 import '../../src/browser/style/summary.css';
 import '../../src/browser/style/tour.css';
+import '../../src/browser/style/dialogs.css';
+import '../../src/browser/style/preview.css';
+import '../../src/browser/style/history.css';
 import { KeybindingContribution, LabelProviderContribution } from '@theia/core/lib/browser';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
@@ -55,6 +58,8 @@ import { RelayModel } from './relay-model.js';
 import { TeamView } from './team-view.js';
 import { TeamCommands } from './team-commands.js';
 import { Tour } from './tour.js';
+import { PreviewCommands, PreviewWidget } from './preview-widget.js';
+import { HistoryCommands, HistoryOptions, HistoryWidget } from './history-widget.js';
 import { Duel, DUEL_PATH } from '../common/protocol.js';
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
@@ -74,6 +79,25 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
         bind(service).toSelf().inSingletonScope();
     }
     bind(CommandContribution).toService(TeamCommands);
+    bind(HistoryWidget).toSelf();
+    bind(WidgetFactory).toDynamicValue(context => ({
+        id: HistoryWidget.ID,
+        createWidget: (options: HistoryOptions) => {
+            const widget = context.container.get(HistoryWidget);
+            widget.configure(options);
+            return widget;
+        },
+    })).inSingletonScope();
+    bind(HistoryCommands).toSelf().inSingletonScope();
+    bind(CommandContribution).toService(HistoryCommands);
+    bind(MenuContribution).toService(HistoryCommands);
+    bind(PreviewWidget).toSelf();
+    bind(WidgetFactory).toDynamicValue(context => ({
+        id: PreviewWidget.ID, createWidget: () => context.container.get(PreviewWidget),
+    })).inSingletonScope();
+    bind(PreviewCommands).toSelf().inSingletonScope();
+    bind(CommandContribution).toService(PreviewCommands);
+    bind(MenuContribution).toService(PreviewCommands);
     bind(Tour).toSelf().inSingletonScope();
     for (const service of [FrontendApplicationContribution, CommandContribution, MenuContribution]) {
         bind(service).toService(Tour);

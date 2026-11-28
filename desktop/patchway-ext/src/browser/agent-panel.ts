@@ -1,4 +1,5 @@
-import { ApplicationShell, BaseWidget, ConfirmDialog, Message, PanelLayout, SingleTextInputDialog, StorageService, Widget } from '@theia/core/lib/browser';
+import { ApplicationShell, BaseWidget, Message, PanelLayout, StorageService, Widget } from '@theia/core/lib/browser';
+import { confirm } from './dialogs.js';
 import { CommandService } from '@theia/core/lib/common/command';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
@@ -391,12 +392,10 @@ export class AgentPanel extends BaseWidget {
             this.messages.info(`${agent.name}: ${agent.commands[0]} komutu bulunamadı. Kurduktan sonra listede kendiliğinden görünür.`);
             return;
         }
-        const confirmed = await new ConfirmDialog({
-            title: `${agent.name} kurulsun mu?`,
-            msg: `Şu komut yeni bir terminale yazılacak; çalıştırmak için Enter'a sen basacaksın: ${agent.install}`,
-            ok: 'Terminale yaz',
-            cancel: 'Vazgeç',
-        }).open();
+        const confirmed = await confirm({
+            tone: 'info', icon: 'terminal', title: `${agent.name} kurulsun mu?`, lead: 'Komut yeni bir terminale yazılacak; çalıştırmak için Enter’a sen basacaksın.',
+            files: [agent.install], ok: 'Terminale yaz', okIcon: 'arrow-right',
+        });
         if (confirmed) {
             const terminal = await this.start(undefined, `${agent.name} kurulumu`);
             terminal?.sendText(agent.install);

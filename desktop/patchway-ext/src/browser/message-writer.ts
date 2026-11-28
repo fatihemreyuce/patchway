@@ -1,4 +1,5 @@
-import { ConfirmDialog, QuickInputService, SingleTextInputDialog } from '@theia/core/lib/browser';
+import { QuickInputService } from '@theia/core/lib/browser';
+import { ask, consent } from './dialogs.js';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { AGENTS, installedAgents } from '../common/agents.js';
 import { WRITERS } from '../common/commit-writer.js';
@@ -56,9 +57,10 @@ export class MessageWriter {
         if (picked.agent) {
             selected = { choice: { agent: picked.agent }, name: picked.label };
         } else {
-            const command = await new SingleTextInputDialog({
-                title: 'Mesaj yazan komut', placeholder: 'ör. opencode run', confirmButtonLabel: 'Kullan', validate: input => !!input.trim(),
-            }).open();
+            const command = await ask({
+                tone: 'privacy', icon: 'terminal', title: 'Mesaj yazan komut', placeholder: 'ör. opencode run',
+                ok: 'Kullan', okIcon: 'check', validate: input => !!input.trim(),
+            });
             if (!command) {
                 return undefined;
             }
@@ -72,17 +74,21 @@ export class MessageWriter {
     async write(root: string, files: GitFile[], selected: Selected): Promise<string | undefined> {
         const key = `${AGREED}:${JSON.stringify(selected.choice)}`;
         if (!window.localStorage.getItem(key)) {
-            const agreed = await new ConfirmDialog({
-                title: `${selected.name} mesajı yazsın mı?`,
-                msg: `Seçili dosyaların kod farkı ${selected.name} aracılığıyla onun sağlayıcısına gönderilir ve aboneliğinden harcanır. ` +
-                    '.env ve anahtar dosyaları gönderilmez. Ajan boş bir klasörde çalışır, projene dokunmaz.',
-                ok: 'Gönder',
-                cancel: 'Vazgeç',
-            }).open();
+            const agreed = await consent({
+                tone: 'privacy', icon: 'sparkle', title: `${selected.name} mesajı yazsın mı?`, lead: 'Bu işlem aboneliğinden harcar.',
+                facts: [
+                    { icon: 'cloud-upload', title: 'Giden: seçili dosyaların kod farkı', text: `${selected.name} aracılığıyla onun sağlayıcısına.` },
+                    { icon: 'folder', title: 'Ajan boş bir klasörde çalışır', text: 'Projene dokunmaz.' },
+                ],
+                files: files.map(file => file.path), note: '.env ve anahtarlar gönderilmez',
+                remember: `${selected.name} için bir daha sorma`, ok: 'Gönder', okIcon: 'send',
+            });
             if (!agreed) {
                 return undefined;
             }
-            window.localStorage.setItem(key, '1');
+            if (agreed.remember) {
+                window.localStorage.setItem(key, '1');
+            }
         }
         this.id = String(Date.now());
         try {

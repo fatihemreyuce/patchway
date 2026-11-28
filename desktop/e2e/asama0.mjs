@@ -2,6 +2,7 @@
 // Claude Code çalıştırılmaz; hook olayları betiğe elle verilir.
 // Kullanım: npm run e2e -- [ekran görüntüsü klasörü]
 import { spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -37,6 +38,7 @@ const confirm = name => page.locator('.dialogBlock').getByRole('button', { name,
 const panel = page.locator('#patchway-tasks');
 const raw0 = name => readFileSync(file(name), 'utf8');
 const text = name => readFileSync(file(name), 'utf8').trim();
+const text0 = text;
 // PowerShell yazarken dosya kısa süre kilitli kalabilir.
 const written = name => () => {
     try {
@@ -384,7 +386,20 @@ try {
     await step('bağlantısız projede elle görev başlatılıp bitirilir ve geri alınır', async () => {
         writeFileSync(file('elle.txt'), 'once');
         await panel.getByRole('button', { name: 'Görevi başlat' }).click();
+        const dialog = page.locator('.pw-dialog');
+        await dialog.getByRole('heading', { name: 'Dosya kopyaları tutulacak' }).waitFor();
+        await page.waitForTimeout(500);
+        const shape = await dialog.locator('.dialogBlock').evaluate(block => ({
+            width: Math.round(block.getBoundingClientRect().width), facts: block.querySelectorAll('.pw-dialog-facts li').length,
+        }));
+        if (shape.width > 500 || shape.facts !== 3) {
+            throw new Error(`onay penceresi: ${JSON.stringify(shape)}`);
+        }
+        await page.screenshot({ path: join(shots, 'desktop-pencere.png') });
         await confirm('Devam et');
+        await page.getByRole('button', { name: 'Kırılan testi düzelt' }).waitFor();
+        await page.waitForTimeout(500);
+        await page.screenshot({ path: join(shots, 'desktop-soru.png') });
         await page.locator('.dialogBlock input').fill('elle görev denemesi');
         await confirm('Başlat');
         const finish = panel.getByRole('button', { name: 'Görevi bitir' });
@@ -1377,6 +1392,142 @@ try {
         await (await card('sonraki görev')).getByRole('button', { name: 'Tümünü tut' }).waitFor();
     });
 
+    await step('zaman şeridi dosyayı görev görev gösterir ve satırların sahibini bilir', async () => {
+        writeFileSync(file('serit.js'), 'const bir = 1;\n');
+        task('ikinci satırı ekle', () => writeFileSync(file('serit.js'), 'const bir = 1;\nconst iki = 2;\n'));
+        await showChanges();
+        await panel.getByText('ikinci satırı ekle').waitFor();
+        writeFileSync(file('serit.js'), 'const bir = 1;\nconst iki = 2;\n// elle\n');
+        task('ilk satırı değiştir', () => writeFileSync(file('serit.js'), 'const bir = 10;\nconst iki = 2;\n// elle\n'));
+        await panel.getByText('ilk satırı değiştir').waitFor();
+        await node('serit.js').click({ button: 'right' });
+        await page.locator('.lm-Menu-item[data-command="patchway.history.open"]').click();
+        const history = page.locator('.pw-history-view');
+        await history.getByText('4 / 4 · saklanan son görevler').waitFor({ timeout: 30000 });
+        const rail = history.locator('.pw-time-rail li button');
+        if (await rail.count() !== 4) {
+            throw new Error(`adım sayısı: ${await rail.count()}`);
+        }
+        await history.locator('.pw-time-line[data-state="removed"]', { hasText: 'const bir = 1;' }).waitFor();
+        await history.locator('.pw-time-line[data-state="added"]', { hasText: 'const bir = 10;' }).waitFor();
+        await history.locator('.pw-time-story').getByText('ilk satırı değiştir').waitFor();
+        await page.waitForTimeout(700);
+        const room = await history.evaluate(node => Math.round(node.querySelector('.pw-time-code').getBoundingClientRect().height));
+        if (room < 90) {
+            throw new Error(`koda kalan yükseklik: ${room}px`);
+        }
+        const toasts = await page.locator('.theia-notification-toasts .theia-notification-list-item').evaluateAll(items =>
+            items.map(item => Math.round(item.getBoundingClientRect().height)));
+        if (toasts.some(height => height > 90)) {
+            throw new Error(`bildirim yüksekliği: ${toasts}`);
+        }
+        await page.screenshot({ path: join(shots, 'desktop-serit.png') });
+        await history.focus();
+        await page.keyboard.press('ArrowLeft');
+        await history.locator('.pw-time-story').getByText('elle değişiklik veya geri alma').waitFor();
+        await rail.nth(1).click();
+        await history.locator('.pw-time-line[data-state="added"]', { hasText: 'const iki = 2;' }).waitFor();
+        if (await history.getByText('// elle').count()) {
+            throw new Error('sonraki adımın satırı görünüyor');
+        }
+        const colours = await history.locator('.pw-time-text span[class^="mtk"]').count();
+        await history.getByRole('button', { name: 'Baştan oynat' }).click();
+        await history.getByText('4 / 4 · saklanan son görevler').waitFor({ timeout: 15000 });
+        return `renkli parça: ${colours}`;
+    });
+
+    await step('canlı önizleme yerel sayfayı gösterir, işaretlenen öğeyi ajana yazar', async () => {
+        const server = createServer((request, response) => {
+            response.setHeader('content-type', 'text/html; charset=utf-8');
+            response.end(`<!doctype html><title>Dükkân</title><h1>Yaz ürünleri</h1><button class="ekle" onclick="window.basildi = true">Sepete ekle</button><p>${request.url}</p>`);
+        });
+        await new Promise(done => server.listen(0, '127.0.0.1', done));
+        const address = `127.0.0.1:${server.address().port}`;
+        // Gömülü sayfanın içine ana süreçten ulaşılır.
+        const guest = code => app.evaluate(({ webContents }, script) => {
+            const view = webContents.getAllWebContents().find(contents => contents.getType() === 'webview');
+            return view ? view.executeJavaScript(script, true) : undefined;
+        }, code);
+        try {
+            writeFileSync(file('package.json'), '{ "scripts": { "test": "node --test dene.test.mjs" }, "devDependencies": { "vite": "6" } }');
+            await page.locator('#patchway-run').getByRole('button', { name: 'Önizleme' }).click({ timeout: 30000 });
+            const preview = page.locator('#patchway-preview');
+            const input = preview.getByRole('textbox', { name: 'Adres' });
+            await input.fill('https://example.com');
+            await input.press('Enter');
+            await preview.getByRole('alert').getByText('Yalnızca bu bilgisayardaki adresler').waitFor();
+            if (await preview.locator('webview').count()) {
+                throw new Error('dış adres yüklendi');
+            }
+            await input.fill(address);
+            await input.press('Enter');
+            await preview.locator('webview').waitFor();
+            const text = async () => guest('document.body.innerText').catch(() => '');
+            for (let i = 0; i < 100 && !String(await text()).includes('Sepete ekle'); i++) {
+                await page.waitForTimeout(200);
+            }
+            // Sayfanın kendi yenilemesi ve yerel bağlantısı çalışır; dışarı gidemez.
+            await guest('window.eski = true; location.href = "/sayfa2"');
+            await page.waitForTimeout(1500);
+            if (!String(await text()).includes('/sayfa2')) {
+                throw new Error(`sayfa içi gezinme engellendi: ${await text()}`);
+            }
+            await guest('location.href = "https://example.com/"');
+            await page.waitForTimeout(1500);
+            if (!String(await text()).includes('/sayfa2')) {
+                throw new Error('dış adrese gidildi');
+            }
+            if (await guest('typeof require + typeof process') !== 'undefinedundefined') {
+                throw new Error('gömülü sayfa Node araçlarına erişiyor');
+            }
+            await preview.getByRole('button', { name: 'İşaretle' }).click();
+            await preview.getByRole('status').waitFor();
+            await page.waitForTimeout(500);
+            await guest('document.querySelector("button.ekle").dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }))');
+            await preview.getByRole('textbox', { name: 'İstek' }).fill('düğme daha belirgin olsun');
+            await preview.getByRole('button', { name: 'Ekle', exact: true }).click();
+            await preview.locator('li', { hasText: 'düğme daha belirgin olsun' }).getByText('Düğme', { exact: false }).first().waitFor();
+            if (await guest('!!window.basildi') || await guest('document.querySelectorAll("[data-patchway-pin]").length') !== 1) {
+                throw new Error('seçerken sayfa tetiklendi veya numara konmadı');
+            }
+            await preview.getByRole('button', { name: 'Telefon' }).click();
+            await page.waitForTimeout(1000);
+            const width = await guest('innerWidth');
+            if (width < 370 || width > 410) {
+                throw new Error(`telefon genişliği: ${width}`);
+            }
+            const room = await preview.evaluate(node => {
+                const box = selector => node.querySelector(selector).getBoundingClientRect();
+                return { view: Math.round(box('webview').height), list: Math.round(box('.pw-preview-list').height), note: Math.round(box('.pw-preview li').height) };
+            });
+            if (room.view < 180 || room.list < room.note) {
+                throw new Error(`önizleme yerleşimi: ${JSON.stringify(room)}`);
+            }
+            await page.screenshot({ path: join(shots, 'desktop-onizleme.png') });
+            const agents = page.locator('.pw-agents');
+            if (!await agents.locator('.pw-agent-results .pw-agent-row[title="Boş PowerShell"]').isVisible()) {
+                await agents.locator('.pw-agent-add').click();
+            }
+            await agents.locator('.pw-agent-results .pw-agent-row[title="Boş PowerShell"]').click();
+            await agents.locator('.xterm').waitFor();
+            await page.waitForTimeout(3000);
+            await agents.locator('.xterm').click();
+            await page.keyboard.type("Set-Content -Path onizleme-istek.txt -Encoding utf8 -Value '");
+            await preview.getByRole('button', { name: 'Ajana gönder' }).click();
+            await page.waitForTimeout(1200);
+            await enter(page, "'");
+            await until(written('onizleme-istek.txt'), 'istek yazılmadı');
+            const report = readFileSync(join(project, '.patchway/onizleme.md'), 'utf8');
+            if (!text0('onizleme-istek.txt').includes('@.patchway/onizleme.md dosyasındaki 1 arayüz isteğini uygula.')
+                || !report.includes('button.ekle') || !report.includes('düğme daha belirgin olsun')) {
+                throw new Error('istek veya rapor eksik');
+            }
+            await agents.getByRole('button', { name: 'PowerShell terminalini kapat' }).click();
+        } finally {
+            server.close();
+        }
+    });
+
     await step('ajan sekmeleri yeniden açılışta geri getirilebilir', async () => {
         const agents = page.locator('.pw-agents');
         const search = agents.getByRole('textbox', { name: 'Ajan ara veya komut yaz' });
@@ -1461,7 +1612,8 @@ try {
         await row.waitFor();
         await page.screenshot({ path: join(shots, 'desktop-karsilama-liste.png') });
         await row.locator('.pw-recent-open').click();
-        await page.locator('#files .theia-TreeNode', { hasText: 'merhaba.ts' }).first().waitFor({ timeout: 60000 });
+        // Ağaç yalnızca görünen satırları çizer; hangi dosyanın göründüğü kaydırmaya bağlıdır.
+        await page.locator('#files .theia-TreeNode').first().waitFor({ timeout: 60000 });
         await page.locator('.pw-agents').waitFor();
         if (await page.locator('.pw-welcome').isVisible()) {
             throw new Error('başlangıç ekranı projede açık kaldı');

@@ -1,0 +1,68 @@
+/* Onay ve soru pencereleri */
+.dialogOverlay .dialogBlock { border-radius: 22px; }
+.dialogOverlay.pw-dialog { --pw-tone: var(--pw-accent); }
+.dialogOverlay.pw-dialog[data-tone='privacy'] { --pw-tone: #a974ff; }
+.dialogOverlay.pw-dialog[data-tone='warn'] { --pw-tone: var(--pw-warn); }
+.dialogOverlay.pw-dialog[data-tone='danger'] { --pw-tone: var(--pw-red); }
+.dialogOverlay.pw-dialog[data-tone='ok'] { --pw-tone: var(--pw-green); }
+.dialogOverlay.pw-dialog .dialogBlock { width: 480px; min-width: 0; max-width: 94vw; max-height: 92vh; padding: 0; overflow: hidden; border: 1px solid var(--pw-line); border-radius: 24px; background: var(--pw-pop); box-shadow: 0 40px 90px -28px rgba(0, 0, 0, .65), inset 0 1px 0 var(--pw-shine); animation: pw-rise .28s cubic-bezier(.2, .9, .3, 1.2); }
+@keyframes pw-rise { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+.dialogOverlay.pw-dialog .dialogTitle { display: none; }
+.dialogOverlay.pw-dialog .dialogContent { flex-direction: column; width: 100%; max-height: none; margin: 0; padding: 0; overflow: auto; }
+.pw-dialog-head { position: relative; display: flex; align-self: stretch; gap: 14px; padding: 22px 54px 16px 22px; background: radial-gradient(380px 96px at 0 0, color-mix(in srgb, var(--pw-tone) 24%, transparent), transparent); }
+.pw-dialog-badge { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 15px; background: color-mix(in srgb, var(--pw-tone) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pw-tone) 38%, transparent), 0 10px 24px -12px var(--pw-tone); color: var(--pw-tone); }
+.pw-dialog-badge .codicon[class*='codicon-'] { font-size: 22px; }
+.pw-dialog-head h2 { margin: 1px 0 3px; font-size: 17px; line-height: 1.3; overflow-wrap: anywhere; }
+.pw-dialog-head p { margin: 0; color: var(--pw-dim); font-size: 13px; line-height: 1.5; }
+.dialogOverlay.pw-dialog .pw-dialog-x { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 10px; background: none; color: var(--pw-dim); cursor: pointer; }
+.dialogOverlay.pw-dialog .pw-dialog-x:hover { background: var(--pw-hover); color: var(--theia-foreground); }
+.pw-dialog-body { display: flex; flex-direction: column; align-self: stretch; gap: 10px; padding: 0 22px; font-size: 13px; }
+.pw-dialog-body:empty { display: none; }
+.pw-dialog-facts { margin: 0; padding: 4px; border: 1px solid var(--pw-line); border-radius: 16px; background: var(--pw-hover); list-style: none; }
+.pw-dialog-facts li { display: flex; align-items: flex-start; gap: 12px; padding: 9px 10px; }
+.pw-dialog-facts li + li { border-top: 1px solid var(--pw-line); }
+.pw-dialog-facts li > .codicon[class*='codicon-'] { flex: none; margin-top: 2px; color: var(--pw-tone); }
+.pw-dialog-facts b { display: block; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.pw-dialog-facts span { display: block; color: var(--pw-dim); font-size: 12px; line-height: 1.5; }
+.pw-dialog-files { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pw-dialog-files code { padding: 4px 9px; border-radius: 7px; background: var(--pw-pick); color: var(--theia-foreground); font-size: 12px; overflow-wrap: anywhere; user-select: text; }
+.pw-dialog-files span { color: var(--pw-dim); font-size: 12px; }
+.pw-dialog-check { display: flex; align-items: center; gap: 9px; color: var(--pw-dim); font-size: 12px; cursor: pointer; }
+.pw-dialog-check input { width: 16px; height: 16px; margin: 0; accent-color: #2f6fe8; }
+.pw-dialog-field { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 1px solid var(--pw-line); border-radius: 14px; background: var(--pw-hover); }
+.pw-dialog-field:focus-within { border-color: var(--pw-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--pw-accent) 22%, transparent); }
+.pw-dialog-field > .codicon[class*='codicon-'] { color: var(--pw-accent); }
+.dialogOverlay.pw-dialog .pw-dialog-field input.theia-input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font-size: 14px; }
+.pw-dialog-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dialogOverlay.pw-dialog .pw-dialog-chips button { padding: 5px 11px; border: 1px solid var(--pw-line); border-radius: 99px; background: none; color: var(--pw-dim); font: inherit; font-size: 12px; cursor: pointer; }
+.dialogOverlay.pw-dialog .pw-dialog-chips button:hover, .dialogOverlay.pw-dialog .pw-dialog-chips button:focus-visible { border-color: var(--pw-accent); color: var(--theia-foreground); }
+.dialogOverlay.pw-dialog .dialogControl { align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 14px 22px 18px; border-top: 1px solid var(--pw-line); }
+.dialogOverlay.pw-dialog .dialogControl .error { flex: 1 0 100%; order: -1; color: var(--pw-red); font-size: 12px; }
+.dialogOverlay.pw-dialog .dialogControl .error:empty { display: none; }
+.pw-dialog-note { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; margin-right: auto; color: var(--pw-dim); font-size: 12px; }
+.pw-dialog-note .codicon[class*='codicon-'] { color: var(--pw-green); }
+.dialogOverlay.pw-dialog .dialogControl .theia-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; margin: 0; padding: 0 17px; border: 0; border-radius: 12px; white-space: nowrap; }
+.dialogOverlay.pw-dialog .dialogControl .theia-button.secondary { background: none; color: var(--pw-dim); }
+.dialogOverlay.pw-dialog .dialogControl .theia-button.secondary:hover { background: var(--pw-hover); color: var(--theia-foreground); }
+.dialogOverlay.pw-dialog .dialogControl .theia-button.main { background: linear-gradient(90deg, #2864dc, #0a877c); box-shadow: 0 12px 26px -14px #2f6fe8; color: #fff; font-weight: 600; }
+.dialogOverlay.pw-dialog[data-tone='danger'] .dialogControl .theia-button.main { background: linear-gradient(90deg, #c92a4b, #b0213f); box-shadow: 0 12px 26px -14px #c92a4b; }
+.dialogOverlay.pw-dialog .dialogControl .theia-button.main:hover:not(:disabled) { filter: brightness(1.1); }
+.dialogOverlay.pw-dialog .dialogControl .theia-button:disabled { opacity: .45; }
+.dialogOverlay.pw-dialog .dialogControl .theia-button:focus-visible, .dialogOverlay.pw-dialog .pw-dialog-x:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 2px; }
+.dialogOverlay.pw-dialog .dialogControl .theia-button .codicon[class*='codicon-'] { color: inherit; font-size: 15px; }
+
+/* Bildirimler: arkasındaki paneli az örtsün diye alçak ve dardır. */
+.theia-notifications-container.theia-notification-toasts { width: 380px; }
+.theia-notifications-container .theia-notification-list-item { border: 1px solid var(--pw-line); border-radius: 16px !important; background: var(--pw-pop); box-shadow: 0 20px 40px -22px rgba(0, 0, 0, .6), inset 0 1px 0 var(--pw-shine); }
+.theia-notification-list-item .theia-notification-list-item-content { margin: 4px 6px; }
+.theia-notification-list-item .theia-notification-list-item-content-main { align-items: center; padding: 2px; }
+.theia-notification-list-item .theia-notification-icon.codicon[class*='codicon-'] { --pw-tone: var(--pw-accent); display: grid; flex: none; place-items: center; width: 28px; height: 28px; margin: 0 9px 0 0; border-radius: 10px; background: color-mix(in srgb, var(--pw-tone) 20%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pw-tone) 38%, transparent); }
+.theia-notification-list-item .theia-notification-icon.codicon[class*='codicon-']::before { color: var(--pw-tone); font-size: 15px; }
+.theia-notification-list-item .theia-notification-icon.codicon.warning { --pw-tone: var(--pw-warn); }
+.theia-notification-list-item .theia-notification-icon.codicon.error { --pw-tone: var(--pw-red); }
+.theia-notification-list-item .theia-notification-message { margin: 0; font-size: 12px; line-height: 1.4; }
+.theia-notification-list-item .theia-notification-source { display: none; }
+.theia-notification-list-item .theia-notification-buttons { gap: 6px; }
+.theia-notification-list-item .theia-notification-buttons > .theia-button { height: 24px; margin: 0 2px 2px 0; padding: 0 11px; border: 1px solid var(--pw-line); border-radius: 8px; background: none; color: var(--theia-foreground); font-size: 11.5px; }
+.theia-notification-list-item .theia-notification-buttons > .theia-button:last-child { border-color: transparent; background: linear-gradient(90deg, #2864dc, #0a877c); color: #fff; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .dialogOverlay.pw-dialog .dialogBlock { animation: none; } }

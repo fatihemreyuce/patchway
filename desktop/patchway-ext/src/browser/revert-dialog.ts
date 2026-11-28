@@ -1,16 +1,12 @@
-import { AbstractDialog } from '@theia/core/lib/browser';
+import { PatchwayDialog } from './dialogs.js';
 
 /** Kullanıcının değişikliği silinebilecekken sorar. Enter tuşu güvenli seçeneği (farkı göster) seçer. */
-export class RevertDialog extends AbstractDialog<'revert' | 'diff'> {
+export class RevertDialog extends PatchwayDialog<'revert' | 'diff'> {
 
     protected choice: 'revert' | 'diff' = 'diff';
 
     constructor(message: string) {
-        super({ title: 'Geri almadan önce bak' });
-        const text = document.createElement('p');
-        text.textContent = message;
-        text.style.maxWidth = '460px';
-        this.contentNode.appendChild(text);
+        super({ tone: 'warn', icon: 'warning', title: 'Geri almadan önce bak', lead: message });
         this.appendCloseButton('Vazgeç');
         this.choose('Yine de geri al', 'revert', false);
         this.choose('Farkı göster', 'diff', true);

@@ -72,7 +72,7 @@ export class RefereeService {
             return;
         }
         const selected = chosen ?? await this.headless.pick('Görevi hangi ajan incelesin?');
-        if (!selected || !await this.headless.consent(selected, 'hakem', 'Görev metni ve değişen dosyaların kod farkı')) {
+        if (!selected || !await this.headless.consent(selected, 'hakem', 'görev metni ve kod farkı', shared.map(file => file.path))) {
             return;
         }
         const id = `hakem-${Date.now()}`;

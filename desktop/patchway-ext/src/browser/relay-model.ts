@@ -62,7 +62,7 @@ export class RelayModel {
 
     async plan(): Promise<void> {
         const { task, planner } = this.state;
-        if (!planner || this.planning || !await this.headless.consent(planner, 'plan', 'Görev metni ve projedeki dosya adları')) {
+        if (!planner || this.planning || !await this.headless.consent(planner, 'plan', 'görev metni ve dosya adları')) {
             return;
         }
         this.planning = `plan-${Date.now()}`;

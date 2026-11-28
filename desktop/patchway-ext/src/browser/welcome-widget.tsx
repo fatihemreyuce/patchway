@@ -1,4 +1,5 @@
-import { LabelProvider, Message, SingleTextInputDialog } from '@theia/core/lib/browser';
+import { LabelProvider, Message } from '@theia/core/lib/browser';
+import { ask } from './dialogs.js';
 import { ReactWidget } from '@theia/core/lib/browser/widgets/react-widget';
 import { CommandService } from '@theia/core/lib/common/command';
 import { MessageService } from '@theia/core/lib/common/message-service';
@@ -88,8 +89,8 @@ export class WelcomeWidget extends ReactWidget {
         if (!parent) {
             return;
         }
-        const name = await new SingleTextInputDialog({
-            title: 'Yeni proje', placeholder: 'Proje adı', confirmButtonLabel: 'Oluştur',
+        const name = await ask({
+            tone: 'info', icon: 'new-folder', title: 'Yeni proje', placeholder: 'Proje adı', ok: 'Oluştur', okIcon: 'add',
             validate: async input => {
                 const value = input.trim();
                 if (!value) {
@@ -100,7 +101,7 @@ export class WelcomeWidget extends ReactWidget {
                 }
                 return await this.files.exists(parent.resolve(value)) ? 'Bu adda bir klasör veya dosya var.' : true;
             },
-        }).open();
+        });
         if (name) {
             const folder = parent.resolve(name.trim());
             await this.files.createFolder(folder);

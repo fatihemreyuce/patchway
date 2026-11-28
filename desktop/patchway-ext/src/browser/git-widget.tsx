@@ -1,4 +1,5 @@
-import { ApplicationShell, ConfirmDialog, open, OpenerService, QuickInputService, SingleTextInputDialog } from '@theia/core/lib/browser';
+import { ApplicationShell, open, OpenerService, QuickInputService } from '@theia/core/lib/browser';
+import { ask, confirm } from './dialogs.js';
 import { DiffUris } from '@theia/core/lib/browser/diff-uris';
 import { ReactWidget } from '@theia/core/lib/browser/widgets/react-widget';
 import { FileUri } from '@theia/core/lib/common/file-uri';
@@ -221,11 +222,10 @@ export class GitWidget extends ReactWidget {
         const account = this.account!;
         const isPrivate = this.newPrivate ?? readSettings().privateRepo;
         if (!isPrivate) {
-            const confirmed = await new ConfirmDialog({
-                title: 'Herkese açık depo oluşturulsun mu?',
-                msg: `${account}/${name} herkese açık olacak; gönderdiğin kodu herkes görebilir.`,
-                ok: 'Oluştur', cancel: 'Vazgeç',
-            }).open();
+            const confirmed = await confirm({
+                tone: 'warn', icon: 'globe', title: 'Herkese açık depo oluşturulsun mu?', lead: `${account}/${name} herkese açık olacak.`,
+                facts: [{ icon: 'eye', title: 'Gönderdiğin kodu herkes görebilir' }], ok: 'Oluştur', okIcon: 'repo',
+            });
             if (!confirmed) {
                 return;
             }
@@ -248,11 +248,11 @@ export class GitWidget extends ReactWidget {
     }
 
     protected async connect(repository: GitRepository): Promise<void> {
-        const url = await new SingleTextInputDialog({
-            title: 'Uzak depo adresi', initialValue: repository.remote ?? '',
-            placeholder: 'https://github.com/kullanici/depo.git', confirmButtonLabel: 'Bağla',
+        const url = await ask({
+            tone: 'info', icon: 'link', title: 'Uzak depo adresi', initial: repository.remote ?? '',
+            placeholder: 'https://github.com/kullanici/depo.git', ok: 'Bağla', okIcon: 'check',
             validate: input => !input.trim() ? false : validRemote(input.trim()) ? true : 'https://, ssh:// veya git@sunucu:depo biçiminde olmalı.',
-        }).open();
+        });
         if (url) {
             await this.work('remote', () => this.git.setRemote(repository.root, url.trim()));
         }
@@ -434,9 +434,10 @@ export class GitWidget extends ReactWidget {
             return;
         }
         const create = picked.label === NEW_BRANCH;
-        const branch = create ? await new SingleTextInputDialog({
-            title: 'Yeni dal', placeholder: 'ör. ozellik/indirim', confirmButtonLabel: 'Oluştur', validate: input => !!input.trim(),
-        }).open() : picked.label;
+        const branch = create ? await ask({
+            tone: 'info', icon: 'git-branch', title: 'Yeni dal', placeholder: 'ör. ozellik/indirim', ok: 'Oluştur', okIcon: 'add',
+            validate: input => !!input.trim(),
+        }) : picked.label;
         if (branch) {
             await this.work('switch', () => this.git.switch(repository.root, branch.trim(), create));
         }
@@ -448,12 +449,11 @@ export class GitWidget extends ReactWidget {
 
     /** Dosyanın şimdiki hali geri dönüşüm kutusuna gider; sonra son commit'teki hali yazılır. */
     protected async discard(repository: GitRepository, file: GitFile): Promise<void> {
-        const confirmed = await new ConfirmDialog({
-            title: 'Değişiklik atılsın mı?',
-            msg: `${file.path} son commit’teki haline dönecek. Şimdiki hali geri dönüşüm kutusuna taşınır.`,
-            ok: 'Değişikliği at',
-            cancel: 'Vazgeç',
-        }).open();
+        const confirmed = await confirm({
+            tone: 'danger', icon: 'discard', title: 'Değişiklik atılsın mı?', lead: 'Dosya son commit’teki haline döner.',
+            facts: [{ icon: 'trash', title: 'Şimdiki hali geri dönüşüm kutusuna taşınır' }], files: [file.path],
+            cancel: 'Dosyam kalsın', ok: 'Değişikliği at', okIcon: 'discard',
+        });
         if (confirmed) {
             await this.work('discard', async () => {
                 const target = this.uri(repository, file.path);
@@ -507,12 +507,12 @@ export class GitWidget extends ReactWidget {
             this.messages.info('Önce panelden bir uzak depo bağla.');
             return;
         }
-        const confirmed = await new ConfirmDialog({
-            title: 'Gönderilsin mi?',
-            msg: `${repository.branch} dalı ${displayRemote(repository.remote)} adresine gönderilecek${repository.ahead ? ` (${repository.ahead} commit)` : ''}. Gönderilen commit'leri başkaları görebilir.`,
-            ok: 'Gönder',
-            cancel: 'Vazgeç',
-        }).open();
+        const confirmed = await confirm({
+            tone: 'info', icon: 'cloud-upload', title: 'Gönderilsin mi?',
+            lead: `${repository.branch} dalı${repository.ahead ? ` (${repository.ahead} commit)` : ''} gönderilecek.`,
+            facts: [{ icon: 'repo', title: displayRemote(repository.remote!), text: 'Gönderilen commit’leri başkaları görebilir.' }],
+            ok: 'Gönder', okIcon: 'cloud-upload',
+        });
         if (confirmed) {
             await this.work('push', async () => {
                 await this.git.push(repository.root);

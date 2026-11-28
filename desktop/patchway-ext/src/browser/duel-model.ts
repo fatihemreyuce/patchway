@@ -1,4 +1,5 @@
-import { ApplicationShell, ConfirmDialog } from '@theia/core/lib/browser';
+import { ApplicationShell } from '@theia/core/lib/browser';
+import { confirm } from './dialogs.js';
 import { Emitter } from '@theia/core/lib/common/event';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { FileUri } from '@theia/core/lib/common/file-uri';
@@ -147,12 +148,12 @@ export class DuelModel {
     }
 
     async apply(contender: Contender): Promise<boolean> {
-        const confirmed = await new ConfirmDialog({
-            title: `${contender.target.name} kazansın mı?`,
-            msg: 'Değişiklikleri ana projene uygulanır, düello klasörleri silinir. Commit atılmaz.',
-            ok: 'Uygula',
-            cancel: 'Vazgeç',
-        }).open();
+        const confirmed = await confirm({
+            tone: 'ok', icon: 'check', title: `${contender.target.name} kazansın mı?`, lead: 'Onun değişiklikleri ana projene uygulanır.',
+            facts: [{ icon: 'trash', title: 'Düello klasörleri silinir', text: 'Diğer ajanın sonucu da gider.' },
+                { icon: 'git-commit', title: 'Commit atılmaz', text: 'Değişiklikleri sen inceleyip commit’lersin.' }],
+            ok: 'Uygula', okIcon: 'check',
+        });
         if (!confirmed) {
             return false;
         }
@@ -169,12 +170,10 @@ export class DuelModel {
     }
 
     async finish(): Promise<void> {
-        const confirmed = await new ConfirmDialog({
-            title: 'Düello bitsin mi?',
-            msg: 'İki çalışma klasörü ve içlerindeki değişiklikler silinir. Ana projene dokunulmaz.',
-            ok: 'Sil',
-            cancel: 'Vazgeç',
-        }).open();
+        const confirmed = await confirm({
+            tone: 'danger', icon: 'trash', title: 'Düello bitsin mi?', lead: 'İki çalışma klasörü ve içlerindeki değişiklikler silinir.',
+            note: 'Ana projene dokunulmaz', cancel: 'Düello sürsün', ok: 'Sil', okIcon: 'trash',
+        });
         if (confirmed) {
             await this.guard(() => this.clean());
         }

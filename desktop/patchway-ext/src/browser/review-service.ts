@@ -105,6 +105,12 @@ export class ReviewService {
             : createTwoFilesPatch(change.path, change.path, before, after);
     }
 
+    /** Dosyanın şu anki metni; yoksa veya metin değilse tanımsız. */
+    async currentText(root: URI, path: string): Promise<string | undefined> {
+        const bytes = await this.read(root.resolve(path));
+        return bytes && decodeText(bytes);
+    }
+
     /** Özet için dosyanın görev öncesi ve sonrası metni. */
     async contents(root: URI, change: Change): Promise<SummaryFile> {
         const content = async (hash: string | undefined) => hash ? decodeText(await this.verified(root, hash)) : undefined;

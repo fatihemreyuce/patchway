@@ -1,0 +1,64 @@
+/* Dosyanın zaman şeridi */
+.pw-history-view { container-type: size; }
+.pw-time { position: relative; display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.pw-time-code { flex: 1; min-height: 0; overflow: auto; padding: 10px 316px 10px 0; font-family: var(--theia-code-font-family, monospace); font-size: var(--theia-code-font-size, 13px); line-height: 24px; }
+.pw-time-line { display: grid; grid-template-columns: 52px minmax(max-content, 1fr) auto; align-items: center; gap: 14px; padding-right: 12px; }
+.pw-time-no { color: var(--pw-dim); text-align: right; opacity: .65; user-select: none; }
+.pw-time-text { white-space: pre; user-select: text; }
+.pw-time-tag { display: flex; align-items: center; gap: 7px; max-width: 220px; overflow: hidden; color: var(--who); font-family: var(--theia-ui-font-family); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; opacity: 0; transition: opacity .15s; }
+.pw-time-tag::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 9px; background: var(--who); }
+.pw-time-line:hover { background: var(--pw-hover); }
+.pw-time-line:hover .pw-time-tag { opacity: 1; }
+.pw-time-line[data-state='added'] { background: linear-gradient(90deg, color-mix(in srgb, var(--who) 26%, transparent), color-mix(in srgb, var(--who) 8%, transparent) 70%, transparent); box-shadow: inset 3px 0 0 var(--who); animation: pw-arrive .45s cubic-bezier(.2, .9, .3, 1); }
+.pw-time-line[data-state='added'] .pw-time-tag { opacity: 1; }
+.pw-time-line[data-state='removed'] { background: var(--pw-del); opacity: .65; }
+.pw-time-line[data-state='removed'] .pw-time-text { text-decoration: line-through; }
+@keyframes pw-arrive { from { transform: translateX(-14px); opacity: 0; } }
+.pw-time-story { position: absolute; top: 12px; right: 14px; display: flex; flex-direction: column; gap: 10px; width: 290px; max-height: calc(100% - 110px); overflow: auto; padding: 14px; border: 1px solid var(--pw-line); border-radius: 18px; background: var(--pw-pop); box-shadow: var(--pw-shadow), inset 0 1px 0 var(--pw-shine); }
+.pw-time-story header { display: flex; align-items: center; gap: 11px; }
+.pw-time-story header > i { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: color-mix(in srgb, var(--who) 24%, transparent); color: var(--who); font-style: normal; font-weight: 700; }
+.pw-time-story header div { min-width: 0; }
+.pw-time-story b { display: block; overflow: hidden; font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+.pw-time-story small { color: var(--pw-dim); }
+.pw-time-story blockquote { display: -webkit-box; flex: none; margin: 0; padding: 8px 11px; overflow: hidden; border-left: 3px solid var(--who); border-radius: 0 10px 10px 0; background: var(--pw-hover); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+.pw-time-story p, .pw-time-story > div { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.pw-time-story .theia-button { display: inline-flex; align-items: center; gap: 6px; height: 30px; margin: 0; padding: 0 11px; border-radius: 10px; }
+.pw-time-story .theia-button:not(.secondary) { border: 0; background: linear-gradient(90deg, #2864dc, #0a877c); color: #fff; }
+.pw-time-rail { flex: none; margin: 0 10px 10px; padding: 12px 14px 10px; border: 1px solid var(--pw-line); border-radius: 18px; background: var(--pw-hover); }
+.pw-time-rail > div { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.pw-time-rail > div button { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border: 1px solid var(--pw-line); border-radius: 99px; background: var(--pw-hover); color: var(--theia-foreground); cursor: pointer; }
+.pw-time-rail > div button:disabled { opacity: .4; cursor: default; }
+.pw-time-rail > div button.pw-time-play { border-color: transparent; background: linear-gradient(135deg, #2864dc, #0a877c); color: #fff; }
+.pw-time-rail button:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 2px; }
+.pw-time-rail h3 { margin: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.pw-time-rail h3 small { margin-left: 8px; color: var(--pw-dim); font-weight: 400; }
+.pw-time-rail ol { display: flex; gap: 6px; margin: 0; padding: 4px 2px; overflow-x: auto; list-style: none; }
+.pw-time-rail li { flex: 1 1 0; min-width: 48px; }
+.pw-time-rail li button { display: flex; flex-direction: column; gap: 7px; width: 100%; padding: 0; border: 0; background: none; color: var(--pw-dim); font: inherit; text-align: left; cursor: pointer; }
+.pw-time-rail li i { height: 9px; border-radius: 99px; background: color-mix(in srgb, var(--who) 32%, transparent); transition: background .25s, transform .2s; }
+.pw-time-rail li button:hover i { transform: scaleY(1.3); }
+.pw-time-rail li button[data-past] i { background: var(--who); }
+.pw-time-rail li button[aria-current='true'] i { background: var(--who); box-shadow: 0 0 0 3px color-mix(in srgb, var(--who) 35%, transparent), 0 0 18px var(--who); }
+.pw-time-rail li button[aria-current='true'] { color: var(--theia-foreground); font-weight: 600; }
+.pw-time-rail li span { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 760px) {
+    .pw-time-code { padding-right: 0; }
+    .pw-time-story { position: static; flex-direction: row; flex-wrap: wrap; align-items: center; flex: none; width: auto; max-height: 40%; gap: 6px 10px; margin: 0 10px 8px; padding: 8px 10px; border-radius: 14px; box-shadow: none; }
+    .pw-time-story header { gap: 8px; }
+    .pw-time-story header > i { width: 28px; height: 28px; border-radius: 9px; font-size: 11px; }
+    .pw-time-story blockquote { display: none; }
+    .pw-time-tag { display: none; }
+    .pw-time-line:hover .pw-time-tag { display: flex; }
+}
+@container (max-height: 460px) {
+    .pw-time-code { padding-top: 6px; padding-bottom: 4px; }
+    .pw-time-story { padding: 6px 10px; margin-bottom: 6px; }
+    .pw-time-story small, .pw-time-story p { display: none; }
+    .pw-time-rail { margin-bottom: 6px; padding: 6px 10px 4px; }
+    .pw-time-rail > div { margin-bottom: 2px; }
+    .pw-time-rail > div button { width: 24px; height: 24px; }
+    .pw-time-rail h3 { font-size: 12px; }
+    .pw-time-rail li button { gap: 3px; }
+    .pw-time-rail li i { height: 7px; }
+}
+@media (prefers-reduced-motion: reduce) { .pw-time-line[data-state='added'] { animation: none; } }

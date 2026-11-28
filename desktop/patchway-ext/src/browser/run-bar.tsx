@@ -12,6 +12,9 @@ import { GitWidget } from './git-widget.js';
 import { labelFor } from '../common/shortcuts.js';
 import { SendToAgent } from './send-to-agent.js';
 import { SettingsView } from './settings-view.js';
+import { FileService } from '@theia/filesystem/lib/browser/file-service';
+import { suggestUrl } from '../common/preview.js';
+import { OPEN_PREVIEW } from './preview-widget.js';
 import { TeamView } from './team-view.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
@@ -38,6 +41,9 @@ export class RunBar extends ReactWidget {
     @inject(GitModel) protected readonly git: GitModel;
     @inject(SettingsView) protected readonly settingsView: SettingsView;
     @inject(TeamView) protected readonly teamView: TeamView;
+    @inject(FileService) protected readonly fileService: FileService;
+    /** Açık proje bir web projesi. */
+    protected web = false;
     @inject(SendToAgent) protected readonly agent: SendToAgent;
 
     @postConstruct()
@@ -47,6 +53,13 @@ export class RunBar extends ReactWidget {
         this.toDispose.push(this.tests.onDidChange(() => this.update()));
         this.toDispose.push(this.themes.onDidColorThemeChange(() => this.update()));
         this.toDispose.push(this.tasks.onDidChange(() => this.update()));
+        this.toDispose.push(this.tasks.onDidChange(() => this.detectWeb().catch(error => console.error('Proje türü okunamadı', error))));
+        this.toDispose.push(this.fileService.onDidFilesChange(event => {
+            const root = this.tasks.root;
+            if (root && event.contains(root.resolve('package.json'))) {
+                this.detectWeb().catch(error => console.error('Proje türü okunamadı', error));
+            }
+        }));
         this.toDispose.push(this.git.onDidChange(() => this.update()));
         this.toDispose.push(this.shell.onDidChangeActiveWidget(() => this.update()));
         // Paneller kısayolla da açılıp kapanır; basılı görünüm bunu izler.
@@ -126,6 +139,15 @@ export class RunBar extends ReactWidget {
     };
 
     /** En yeni görevde değişen dosyalar. */
+    protected async detectWeb(): Promise<void> {
+        const manifest = this.tasks.root?.resolve('package.json');
+        const web = !!manifest && await this.fileService.exists(manifest) && !!suggestUrl((await this.fileService.read(manifest)).value);
+        if (web !== this.web) {
+            this.web = web;
+            this.update();
+        }
+    }
+
     protected changedFiles(): string[] {
         const state = this.tasks.state;
         const task = state.kind === 'connected' ? state.tasks.find(candidate => state.reviews[candidate.id]) : undefined;
@@ -160,6 +182,11 @@ export class RunBar extends ReactWidget {
             {this.renderPanel('git', 'git-commit', 'Git', this.git.repository?.files.length, 'commit edilmemiş dosya')}
             {this.renderPanel('agent', 'sparkle', 'Ajan')}
             {this.renderPanel('terminal', 'terminal', 'Terminal')}
+            {this.web && <button title="Canlı önizleme" onClick={() => this.act(async () => {
+                this.settingsView.close();
+                this.teamView.close();
+                await this.commands.executeCommand(OPEN_PREVIEW.id);
+            })}><span className="codicon codicon-open-preview" aria-hidden="true" /><span className="pw-label">Önizleme</span></button>}
             {ready && (command || suggestion) && <span className="pw-sep" />}
             {ready && (command
                 ? <React.Fragment>

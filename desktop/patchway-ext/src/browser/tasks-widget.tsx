@@ -1,4 +1,4 @@
-import { ConfirmDialog } from '@theia/core/lib/browser';
+import { confirm } from './dialogs.js';
 import { ReactWidget } from '@theia/core/lib/browser/widgets/react-widget';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
@@ -97,16 +97,16 @@ export class TasksWidget extends ReactWidget {
 
     protected connect = async (): Promise<void> => {
         const update = this.tasks.state.kind === 'connected';
-        const confirmed = await new ConfirmDialog({
-            title: update ? 'Bağlantıyı güncelle' : 'Claude Code’u bağla',
-            msg: 'Bu projede üç dosya yazılacak: .claude/settings.local.json (hook ekleri), ' +
-                '.patchway/hook.mjs ve .patchway/.gitignore. Yazdığın görevler, ajanın okuduğu ve ' +
-                'düzenlediği dosya yolları, çalıştırdığı komutlar ve son yanıtı .patchway/events.jsonl ' +
-                'dosyasında; her görevin başındaki ve sonundaki proje dosyalarının kopyaları da .patchway ' +
-                'klasöründe bu bilgisayarda saklanır. Node.js gerekir.',
-            ok: update ? 'Güncelle' : 'Bağla',
-            cancel: 'Vazgeç',
-        }).open();
+        const confirmed = await confirm({
+            tone: 'info', icon: 'plug', title: update ? 'Bağlantıyı güncelle' : 'Claude Code’u bağla', lead: 'Bu projede üç dosya yazılacak.',
+            files: ['.claude/settings.local.json', '.patchway/hook.mjs', '.patchway/.gitignore'],
+            facts: [
+                { icon: 'note', title: 'Görev kaydı tutulur', text: 'Görev metni, okunan ve düzenlenen dosya yolları, komutlar ve son yanıt: .patchway/events.jsonl' },
+                { icon: 'save-all', title: 'Dosya kopyaları saklanır', text: 'Her görevin başındaki ve sonundaki hâller .patchway klasöründe.' },
+                { icon: 'tools', title: 'Node.js gerekir' },
+            ],
+            note: 'Bilgisayarında kalır', ok: update ? 'Güncelle' : 'Bağla', okIcon: 'plug',
+        });
         if (!confirmed) {
             return;
         }
@@ -277,7 +277,7 @@ export class TasksWidget extends ReactWidget {
         }
     }
 
-    protected rewind(target: Task): Promise<unknown> | void {
+    rewind(target: Task): Promise<unknown> | void {
         return this.actions.act(async () => {
             const state = this.tasks.state;
             if (state.kind !== 'connected') {

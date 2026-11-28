@@ -10,7 +10,20 @@
     "frontend": {
       "config": {
         "applicationName": "Patchway",
-        "defaultTheme": "patchway"
+        "defaultTheme": "patchway",
+        "electron": {
+          "windowOptions": {
+            "webPreferences": {
+              "contextIsolation": true,
+              "sandbox": false,
+              "nodeIntegration": false,
+              "nodeIntegrationInWorker": false,
+              "backgroundThrottling": false,
+              "enableDeprecatedPaste": true,
+              "webviewTag": true
+            }
+          }
+        }
       }
     }
   },

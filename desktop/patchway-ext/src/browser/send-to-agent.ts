@@ -1,4 +1,5 @@
-import { ApplicationShell, KeybindingContribution, KeybindingRegistry, SingleTextInputDialog } from '@theia/core/lib/browser';
+import { ApplicationShell, KeybindingContribution, KeybindingRegistry } from '@theia/core/lib/browser';
+import { ask } from './dialogs.js';
 import { Command, CommandContribution, CommandRegistry } from '@theia/core/lib/common/command';
 import { MenuContribution, MenuModelRegistry } from '@theia/core/lib/common/menu';
 import { MessageService } from '@theia/core/lib/common/message-service';
@@ -56,12 +57,11 @@ export class SendToAgent implements CommandContribution, MenuContribution, Keybi
         if (!this.panel()) {
             return;
         }
-        const note = await new SingleTextInputDialog({
-            title: `Ajana not: ${path.split('/').pop()}${lines ? `, satır ${lines.from}` : ''}`,
-            placeholder: 'ör. burada hata yakalamayı kaldırma',
-            confirmButtonLabel: 'Terminale yaz',
+        const note = await ask({
+            tone: 'info', icon: 'comment', title: `Ajana not: ${path.split('/').pop()}${lines ? `, satır ${lines.from}` : ''}`,
+            placeholder: 'ör. burada hata yakalamayı kaldırma', ok: 'Terminale yaz', okIcon: 'arrow-right',
             validate: input => !!input.trim(),
-        }).open();
+        });
         if (note) {
             await this.send(mention(path, lines, note));
         }

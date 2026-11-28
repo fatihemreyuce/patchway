@@ -1,4 +1,5 @@
-import { ConfirmDialog, QuickInputService, SingleTextInputDialog } from '@theia/core/lib/browser';
+import { QuickInputService } from '@theia/core/lib/browser';
+import { ask, consent } from './dialogs.js';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { AGENTS, installedAgents } from '../common/agents.js';
 import { WRITERS } from '../common/commit-writer.js';
@@ -34,27 +35,31 @@ export class Headless {
         if (!picked || picked.selected) {
             return picked?.selected;
         }
-        const command = await new SingleTextInputDialog({
-            title: 'İsteği standart girdiden okuyan komut', placeholder: 'ör. opencode run', confirmButtonLabel: 'Kullan',
-            validate: input => !!input.trim(),
-        }).open();
+        const command = await ask({
+            tone: 'privacy', icon: 'terminal', title: 'Kendi komutun', lead: 'İsteği standart girdiden okuyan bir komut yaz.',
+            placeholder: 'ör. opencode run', ok: 'Kullan', okIcon: 'check', validate: input => !!input.trim(),
+        });
         return command ? this.custom(command) : undefined;
     }
 
-    /** Her ajan ve amaç için ilk seferde neyin nereye gideceği söylenir. */
-    async consent(selected: Selected, purpose: string, shared: string): Promise<boolean> {
+    /** Her ajan ve amaç için, "bir daha sorma" seçilene kadar neyin nereye gideceği söylenir. */
+    async consent(selected: Selected, purpose: string, shared: string, files?: string[]): Promise<boolean> {
         const key = `patchway.headless.agreed:${purpose}:${JSON.stringify(selected.choice)}`;
         if (window.localStorage.getItem(key)) {
             return true;
         }
-        const agreed = await new ConfirmDialog({
-            title: `${selected.name} çalışsın mı?`,
-            msg: `${shared} ${selected.name} aracılığıyla onun sağlayıcısına gönderilir ve aboneliğinden harcanır. ` +
-                '.env ve anahtar dosyaları gönderilmez. Ajan boş bir klasörde çalışır, projene dokunmaz.',
-            ok: 'Gönder',
-            cancel: 'Vazgeç',
-        }).open();
-        if (agreed) {
+        const own = 'command' in selected.choice;
+        const agreed = await consent({
+            tone: 'privacy', icon: 'sparkle', title: `${selected.name} çalışsın mı?`,
+            lead: own ? 'Kendi komutun çalışacak.' : 'Bu işlem aboneliğinden harcar.',
+            facts: [
+                { icon: 'cloud-upload', title: `Giden: ${shared}`, text: `${selected.name} aracılığıyla onun sağlayıcısına.` },
+                own ? { icon: 'warning', title: 'Komutun sınırlanamaz', text: 'Ne yapacağını Patchway denetleyemez.' }
+                    : { icon: 'folder', title: 'Ajan boş bir klasörde çalışır', text: 'Projene dokunmaz.' },
+            ],
+            files, note: '.env ve anahtarlar gönderilmez', remember: `${selected.name} için bir daha sorma`, ok: 'Gönder', okIcon: 'send',
+        });
+        if (agreed?.remember) {
             window.localStorage.setItem(key, '1');
         }
         return !!agreed;

@@ -1,4 +1,5 @@
-import { SingleTextInputDialog, StorageService } from '@theia/core/lib/browser';
+import { StorageService } from '@theia/core/lib/browser';
+import { ask } from './dialogs.js';
 import { Emitter } from '@theia/core/lib/common/event';
 import URI from '@theia/core/lib/common/uri';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
@@ -86,14 +87,13 @@ export class TestService {
     async configure(): Promise<boolean> {
         const root = this.root!;
         await this.detect();
-        const command = (await new SingleTextInputDialog({
-            title: this.command ? 'Test komutu (proje klasöründe çalıştırılır)'
-                : 'Test bağla: görevden önce ve sonra çalıştırıp ajanın bir şeyi bozup bozmadığını gör',
-            initialValue: this.command || this.suggestion,
-            placeholder: 'ör. npm test, pytest, cargo test',
-            confirmButtonLabel: this.command ? 'Kaydet' : 'Bağla',
+        const command = (await ask({
+            tone: 'ok', icon: 'beaker', title: this.command ? 'Test komutu' : 'Test bağla',
+            lead: this.command ? 'Proje klasöründe çalıştırılır.' : 'Görevden önce ve sonra çalıştırıp ajanın bir şeyi bozup bozmadığını gör.',
+            initial: this.command || this.suggestion, placeholder: 'ör. npm test, pytest, cargo test',
+            ok: this.command ? 'Kaydet' : 'Bağla', okIcon: 'check',
             validate: value => value.trim() ? '' : 'Bir komut yaz.',
-        }).open())?.trim();
+        }))?.trim();
         if (!command) {
             return false;
         }

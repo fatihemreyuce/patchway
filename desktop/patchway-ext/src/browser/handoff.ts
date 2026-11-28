@@ -1,4 +1,5 @@
-import { ApplicationShell, QuickInputService, SingleTextInputDialog } from '@theia/core/lib/browser';
+import { ApplicationShell, QuickInputService } from '@theia/core/lib/browser';
+import { ask } from './dialogs.js';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
@@ -34,9 +35,10 @@ export class Handoff {
             if (!picked) {
                 return;
             }
-            const note = await new SingleTextInputDialog({
-                title: 'Yeni ajana not (boş bırakabilirsin)', placeholder: 'ör. testler geçene kadar devam et', confirmButtonLabel: 'Devret',
-            }).open();
+            const note = await ask({
+                tone: 'info', icon: 'arrow-swap', title: 'Yeni ajana not', lead: 'Boş bırakabilirsin.',
+                placeholder: 'ör. testler geçene kadar devam et', ok: 'Devret', okIcon: 'arrow-right',
+            });
             if (note === undefined) {
                 return;
             }
