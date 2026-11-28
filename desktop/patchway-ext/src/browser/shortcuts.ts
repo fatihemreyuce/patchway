@@ -8,7 +8,7 @@ import { keyLabel, ShortcutId, SHORTCUTS } from '../common/shortcuts.js';
 import { AgentPanel } from './agent-panel.js';
 import { InlineReview } from './inline-review.js';
 import { ManualTask } from './manual-task.js';
-import { RunBar } from './run-bar.js';
+import { Panel, RunBar } from './run-bar.js';
 import { SendToAgent } from './send-to-agent.js';
 import { TestService } from './test-service.js';
 
@@ -64,6 +64,7 @@ export class Shortcuts implements CommandContribution, KeybindingContribution, M
             'patchway.task.toggle': () => this.task.toggle(),
             'patchway.panel.files': () => this.panel('files'),
             'patchway.panel.changes': () => this.panel('changes'),
+            'patchway.panel.git': () => this.panel('git'),
             'patchway.panel.agent': () => this.panel('agent'),
             'patchway.panel.terminal': () => this.panel('terminal'),
             'patchway.test.run': () => this.test(),
@@ -89,7 +90,7 @@ export class Shortcuts implements CommandContribution, KeybindingContribution, M
         menus.registerMenuAction(['menubar', '9_help', '0_patchway'], { commandId: 'patchway.shortcuts.show' });
     }
 
-    protected async panel(panel: 'files' | 'changes' | 'agent' | 'terminal'): Promise<void> {
+    protected async panel(panel: Panel): Promise<void> {
         await (await this.widgets.getOrCreateWidget<RunBar>(RunBar.ID)).toggle(panel);
     }
 

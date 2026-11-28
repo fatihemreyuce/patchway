@@ -68,7 +68,6 @@ export class Header extends ReactWidget {
             <button className="pw-search" onClick={() => this.commands.executeCommand('file-search.openFile')}>
                 <span className="codicon codicon-search" aria-hidden="true" />Dosya veya komut ara<kbd>Ctrl P</kbd>
             </button>
-            <span />
         </React.Fragment>;
     }
 }

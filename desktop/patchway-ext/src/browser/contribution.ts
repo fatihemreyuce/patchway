@@ -17,6 +17,8 @@ import { MANUAL_SESSION } from '../common/events.js';
 import { AgentPanel } from './agent-panel.js';
 import { POWERSHELL } from './powershell.js';
 import { ExplorerContribution } from './explorer/explorer-contribution.js';
+import { EditorInfo } from './editor-info.js';
+import { GitWidget } from './git-widget.js';
 import { Header } from './header.js';
 import { RunBar, TOGGLE_THEME } from './run-bar.js';
 import { TasksService } from './tasks-service.js';
@@ -78,6 +80,10 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
             // Panel başlığı da gizlenir; yalnızca stille gizlenirse yeri boş kalır.
             (content.layout as BoxLayout).widgets[0].hide();
         }
+        const info = await this.widgets.getOrCreateWidget(EditorInfo.ID);
+        if (!info.isAttached) {
+            Widget.attach(info, document.body);
+        }
         const dock = await this.widgets.getOrCreateWidget(RunBar.ID);
         if (!dock.isAttached) {
             Widget.attach(dock, document.body);
@@ -118,6 +124,10 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
             container.addWidget(await this.widgets.getOrCreateWidget(TasksWidget.ID), { order: 2, weight: 60, canHide: false });
         }
         this.explorer.rename(container);
+        const git = await this.widgets.getOrCreateWidget(GitWidget.ID);
+        if (!git.isAttached) {
+            await app.shell.addWidget(git, { area: 'left', rank: 200 });
+        }
         const agents = await this.widgets.getOrCreateWidget(AgentPanel.ID);
         if (!agents.isAttached) {
             await app.shell.addWidget(agents, { area: 'right', rank: 10 });

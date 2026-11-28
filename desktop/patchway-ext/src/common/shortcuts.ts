@@ -23,6 +23,7 @@ export const SHORTCUTS = [
     { id: 'patchway.task.toggle', group: 'Ajan', label: 'Görevi başlat veya bitir', key: 'alt+shift+b' },
     { id: 'patchway.panel.files', group: 'Paneller', label: 'Dosyaları aç veya kapat', key: 'ctrlcmd+shift+e' },
     { id: 'patchway.panel.changes', group: 'Paneller', label: 'Değişiklikleri aç veya kapat', key: 'ctrlcmd+shift+g' },
+    { id: 'patchway.panel.git', group: 'Paneller', label: 'Git panelini aç veya kapat', key: 'alt+shift+g' },
     { id: 'patchway.panel.agent', group: 'Paneller', label: 'Ajan panelini aç veya kapat', key: 'ctrlcmd+shift+a' },
     { id: 'patchway.panel.terminal', group: 'Paneller', label: 'Terminali aç veya kapat', key: 'ctrlcmd+j' },
     { id: 'patchway.test.run', group: 'Diğer', label: 'Testi çalıştır', key: 'alt+shift+t' },

@@ -1,4 +1,26 @@
+import type { GitCommit, GitFile, GitStatus } from './git.js';
 import type { ProcessResult } from './test-runs.js';
+
+export type GitRepository = GitStatus & { /** Depo kökünün dosya yolu. */ root: string };
+
+export const GIT_PATH = '/services/patchway-git';
+export const Git = Symbol('PatchwayGit');
+export interface Git {
+    /** Klasör bir depoda değilse tanımsız. */
+    status(folder: string): Promise<GitRepository | undefined>;
+    /** Dosyanın son commit'teki içeriği; yoksa boş. */
+    original(root: string, path: string): Promise<string>;
+    /** Yalnızca verilen dosyaları commit eder. */
+    commit(root: string, files: GitFile[], message: string): Promise<void>;
+    push(root: string): Promise<void>;
+    /** Yalnızca ileri sarar; birleştirme gerekiyorsa hata verir. */
+    pull(root: string): Promise<void>;
+    log(root: string): Promise<GitCommit[]>;
+    branches(root: string): Promise<string[]>;
+    switch(root: string, branch: string, create: boolean): Promise<void>;
+    /** İzlenen dosyaları son commit'teki haline döndürür, yeni dosyaları hazırlıktan çıkarır. */
+    restore(root: string, files: GitFile[]): Promise<void>;
+}
 
 export const TEST_RUNNER_PATH = '/services/patchway-test-runner';
 export const TestRunner = Symbol('PatchwayTestRunner');

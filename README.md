@@ -57,7 +57,7 @@ flowchart LR
 | **Sol** | Dosya ağacı; altında **Değişiklikler**: ajanın değiştirdiği dosyalar, Tut / Geri al ve testin önce / sonra sonucu |
 | **Orta** | Editör ve altında PowerShell; karar bekleyen her bölümün üstünde eski satırlar ve **Not yaz / Geri al / Tut** |
 | **Sağ** | Tam boy **ajan terminali**: arama kutusu (listede olmayan komutu da çalıştırıp kaydeder), kurulu ajanlar ve kendi komutların; katlı **Diğer ajanlar** (kurulum komutunu terminale yazar) |
-| **Üst** | Menü, proje adı ve Git dalı, dosya araması |
+| **Üst** | Menü, proje adı ve Git dalı, dosya araması; sağda satır, dil, sorunlar ve bildirimler |
 | **Alt dock** | Panelleri aç / kapat, test komutu ve sonucu, **Açık / Koyu** tema anahtarı, ayarlar |
 
 ### Klavye kısayolları
@@ -73,6 +73,7 @@ flowchart LR
 | `Alt+Shift+J` / `L` | Önceki / sonraki ajan sekmesi |
 | `Alt+Shift+B` | Görevi başlat veya bitir |
 | `Ctrl+Shift+E` / `G` / `A` | Dosyalar / Değişiklikler / Ajan paneli |
+| `Alt+Shift+G` | Git paneli |
 | `Ctrl+J` | Terminal |
 | `Alt+Shift+T` | Testi çalıştır |
 | `Alt+Shift+K` | Açık / koyu tema |
@@ -101,6 +102,8 @@ Depoda iki ayrı uygulama vardır:
 - Sağda ajan terminali olan varsayılan yerleşim; koyu ve açık Patchway teması
 - Onayınla projeye Claude Code bağlantısı kurma
 - Ajan bitince bildirim ve durum çubuğunda karar bekleyen dosya sayısı
+- **Git paneli**: ajanın ve senin değişikliklerin ayrı gruplarda; görev başlığından commit mesajı, incelenmemiş dosya uyarısı, satır sayıları, fark, değişikliği atma, dal değiştirme, geçmiş ve onayla gönderme
+- Ajan sekmeleri yeniden açılışta tek tıkla geri gelir
 - Ajanın bir değişikliğine **Not yaz**: not, dosya ve satırıyla ajanın terminaline yazılır
 - Dosya ağacında C, C++, C#, Python, Java, Go, Rust ve diğer diller için simgeler
 - Sade terminal; editörde `Alt+A` veya sağ tık **Ajana gönder** ile dosya ve satır başvurusu; sekmede çalışıyor / durdu noktası (terminal çıktısından tahmin)

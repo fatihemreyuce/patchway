@@ -1,4 +1,4 @@
-import { ApplicationShell, BaseWidget, ConfirmDialog, Message, PanelLayout, SingleTextInputDialog, Widget } from '@theia/core/lib/browser';
+import { ApplicationShell, BaseWidget, ConfirmDialog, Message, PanelLayout, SingleTextInputDialog, StorageService, Widget } from '@theia/core/lib/browser';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-service';
@@ -14,7 +14,15 @@ import { TasksService } from './tasks-service.js';
 /** Kullanıcının kendi eklediği komutlar bu anahtarda saklanır. */
 const CUSTOM = 'patchway.agents.custom';
 
+/** Açık ajan sekmeleri proje bazında bu anahtarda saklanır. */
+const TABS = 'patchway.agent.tabs';
+
+/** Uygulama kapanıp açıldığında yeniden başlatılabilecek sekme. */
+interface Remembered { command: string; name: string; logo?: string }
+
 interface Tab {
+    /** Ajan sekmesinde çalıştırılan komut. */
+    command?: string;
     name: string;
     logo?: string;
     terminal: TerminalWidget;
@@ -38,6 +46,7 @@ export class AgentPanel extends BaseWidget {
     @inject(TasksService) protected readonly tasks: TasksService;
     @inject(ManualTask) protected readonly manual: ManualTask;
     @inject(ApplicationShell) protected readonly shell: ApplicationShell;
+    @inject(StorageService) protected readonly storage: StorageService;
 
     protected readonly bar = new Widget();
     protected readonly open = document.createElement('div');
@@ -45,6 +54,8 @@ export class AgentPanel extends BaseWidget {
     protected readonly mark = document.createElement('button');
     protected readonly tabs: Tab[] = [];
     protected current: Tab | undefined;
+    /** Önceki oturumdan kalan, henüz açılmamış sekmeler. */
+    protected previous: Remembered[] = [];
     /** Kurulu ajanların çalıştırılacak komutları; taranana kadar tanımsızdır. */
     protected installed: Record<string, string> | undefined;
     protected readonly search = document.createElement('input');
@@ -86,6 +97,12 @@ export class AgentPanel extends BaseWidget {
         layout.addWidget(this.empty);
         this.buildChooser();
         this.scan();
+        this.storage.getData<Remembered[]>(TABS, []).then(saved => {
+            this.previous = Array.isArray(saved) ? saved.filter(tab => typeof tab?.command === 'string') : [];
+            if (!this.isDisposed) {
+                this.draw();
+            }
+        });
         // Yeni kurulan ajan, pencereye dönülünce listede görünür.
         const rescan = () => this.scan();
         window.addEventListener('focus', rescan);
@@ -240,6 +257,13 @@ export class AgentPanel extends BaseWidget {
             ready.appendChild(this.row('Terminal', 'Boş PowerShell', this.icon('terminal'), 'powershell', () => this.start()));
         }
         this.results.replaceChildren(ready);
+        // Ajanlar kendiliğinden başlatılmaz; geri açmak kullanıcının tıklamasıyla olur.
+        if (!query && !this.tabs.length && this.previous.length) {
+            const names = this.previous.map(tab => tab.name).join(', ');
+            const restore = this.element('ul', 'pw-agent-list pw-agent-previous');
+            restore.appendChild(this.row(`Önceki sekmeleri aç: ${names}`, 'Önceki sekmeleri aç', this.icon('history'), 'Enter', () => this.restore()));
+            this.results.prepend(restore);
+        }
 
         if (others.length) {
             if (!query) {
@@ -261,6 +285,19 @@ export class AgentPanel extends BaseWidget {
             }));
             this.results.appendChild(list);
         }
+    }
+
+    protected async restore(): Promise<void> {
+        const previous = this.previous;
+        this.previous = [];
+        for (const tab of previous) {
+            await this.start(tab.command, tab.name, tab.logo);
+        }
+    }
+
+    protected remember(): void {
+        this.previous = [];
+        this.storage.setData(TABS, this.tabs.flatMap(tab => tab.command ? [{ command: tab.command, name: tab.name, logo: tab.logo }] : []));
     }
 
     /** "Diğer ajanlar" satırı: birkaç logo ve kalan sayı. */
@@ -397,10 +434,14 @@ export class AgentPanel extends BaseWidget {
             const select = this.button(name, () => this.display(tab));
             select.append(logo ? this.logo(logo) : this.icon('terminal'), name);
             select.setAttribute('role', 'tab');
-            const close = this.button(`${name} terminalini kapat`, () => terminal.dispose());
+            const close = this.button(`${name} terminalini kapat`, () => {
+                terminal.dispose();
+                // Yalnızca kullanıcının kapattığı sekme unutulur; uygulama kapanırken liste kalır.
+                this.remember();
+            });
             close.appendChild(this.icon('close'));
             button.append(select, close);
-            const tab: Tab = { name, logo, terminal, button, activity: command ? new Activity() : undefined };
+            const tab: Tab = { command, name, logo, terminal, button, activity: command ? new Activity() : undefined };
             terminal.onData(() => {
                 tab.activity?.typed(Date.now());
                 tab.waiting = false;
@@ -412,6 +453,7 @@ export class AgentPanel extends BaseWidget {
             (this.layout as PanelLayout).addWidget(terminal);
             this.display(tab);
             if (command) {
+                this.remember();
                 terminal.sendText(`${command}\r`);
             }
             return terminal;
@@ -433,6 +475,9 @@ export class AgentPanel extends BaseWidget {
             other.terminal.setHidden(!active);
         }
         this.updateMark();
+        if (!tab) {
+            this.draw();
+        }
         this.empty.setHidden(!!tab);
         this.bar.setHidden(!this.tabs.length);
         if (tab) {

@@ -7,6 +7,8 @@ import { inject, injectable, postConstruct } from '@theia/core/shared/inversify'
 import * as React from '@theia/core/shared/react';
 import { EXPLORER_VIEW_CONTAINER_ID } from '@theia/navigator/lib/browser/navigator-widget-factory';
 import { AgentPanel } from './agent-panel.js';
+import { GitModel } from './git-model.js';
+import { GitWidget } from './git-widget.js';
 import { labelFor } from '../common/shortcuts.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
@@ -14,6 +16,8 @@ import { TestService } from './test-service.js';
 import { TestResult } from './test-view.js';
 
 export const TOGGLE_THEME = { id: 'patchway.theme.toggle', category: 'Patchway', label: 'Açık ve koyu temayı değiştir' };
+
+export type Panel = 'files' | 'changes' | 'git' | 'agent' | 'terminal';
 
 /** Alttaki dock: paneller, test komutu ve son sonuç, tema ve ayarlar. */
 @injectable()
@@ -28,6 +32,7 @@ export class RunBar extends ReactWidget {
     @inject(ApplicationShell) protected readonly shell: ApplicationShell;
     @inject(WidgetManager) protected readonly widgets: WidgetManager;
     @inject(TasksService) protected readonly tasks: TasksService;
+    @inject(GitModel) protected readonly git: GitModel;
 
     @postConstruct()
     protected init(): void {
@@ -36,6 +41,7 @@ export class RunBar extends ReactWidget {
         this.toDispose.push(this.tests.onDidChange(() => this.update()));
         this.toDispose.push(this.themes.onDidColorThemeChange(() => this.update()));
         this.toDispose.push(this.tasks.onDidChange(() => this.update()));
+        this.toDispose.push(this.git.onDidChange(() => this.update()));
         this.toDispose.push(this.shell.onDidChangeActiveWidget(() => this.update()));
         // Paneller kısayolla da açılıp kapanır; basılı görünüm bunu izler.
         const timer = window.setInterval(() => this.refreshPanels(), 600);
@@ -45,11 +51,12 @@ export class RunBar extends ReactWidget {
 
     protected shown = '';
 
-    protected panels(): { files: boolean; changes: boolean; agent: boolean; terminal: boolean } {
+    protected panels(): Record<Panel, boolean> {
         const left = this.shell.isExpanded('left');
         const explorer = left && this.shell.leftPanelHandler.tabBar.currentTitle?.owner.id === EXPLORER_VIEW_CONTAINER_ID;
         return {
             files: explorer, changes: explorer && !this.changesPart()?.collapsed,
+            git: left && this.shell.leftPanelHandler.tabBar.currentTitle?.owner.id === GitWidget.ID,
             agent: this.shell.isExpanded('right'), terminal: this.shell.isExpanded('bottom'),
         };
     }
@@ -68,7 +75,7 @@ export class RunBar extends ReactWidget {
     }
 
     /** Dosyalar ve ajan paneli açılıp kapanır; değişiklikler ağacın altında katlanıp açılır. */
-    async toggle(panel: 'files' | 'changes' | 'agent' | 'terminal'): Promise<void> {
+    async toggle(panel: Panel): Promise<void> {
         const open = this.panels()[panel];
         if (panel === 'agent' || panel === 'terminal') {
             const area = panel === 'agent' ? 'right' : 'bottom';
@@ -79,8 +86,10 @@ export class RunBar extends ReactWidget {
             } else {
                 this.shell.expandPanel(area);
             }
-        } else if (panel === 'files' && open) {
+        } else if ((panel === 'files' || panel === 'git') && open) {
             await this.shell.collapsePanel('left');
+        } else if (panel === 'git') {
+            await this.shell.activateWidget(GitWidget.ID);
         } else {
             await this.shell.revealWidget(EXPLORER_VIEW_CONTAINER_ID);
             const part = this.changesPart();
@@ -91,11 +100,11 @@ export class RunBar extends ReactWidget {
         this.refreshPanels();
     }
 
-    protected renderPanel(panel: 'files' | 'changes' | 'agent' | 'terminal', icon: string, label: string, badge = 0): React.ReactNode {
+    protected renderPanel(panel: Panel, icon: string, label: string, badge = 0, meaning = 'dosya karar bekliyor'): React.ReactNode {
         return <button title={`${label} (${labelFor(`patchway.panel.${panel}`)})`} aria-pressed={this.panels()[panel]} onClick={() => this.act(() => this.toggle(panel))}>
             <span className={`codicon codicon-${icon}`} aria-hidden="true" />
             <span className="pw-label">{label}</span>
-            {badge > 0 && <span className="pw-badge" aria-label={`${badge} dosya karar bekliyor`}>{badge}</span>}
+            {badge > 0 && <span className="pw-badge" aria-label={`${badge} ${meaning}`}>{badge}</span>}
         </button>;
     }
 
@@ -131,6 +140,7 @@ export class RunBar extends ReactWidget {
         return <React.Fragment>
             {this.renderPanel('files', 'files', 'Dosyalar')}
             {this.renderPanel('changes', 'diff', 'Değişiklikler', waiting)}
+            {this.renderPanel('git', 'git-commit', 'Git', this.git.repository?.files.length, 'commit edilmemiş dosya')}
             {this.renderPanel('agent', 'sparkle', 'Ajan')}
             {this.renderPanel('terminal', 'terminal', 'Terminal')}
             <span className="pw-sep" />

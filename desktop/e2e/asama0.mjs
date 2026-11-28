@@ -793,6 +793,120 @@ try {
         await panel.getByRole('button', { name: 'Bağlantıyı güncelle' }).waitFor({ state: 'detached' });
     });
 
+    await step('başlıkta dil ve bildirimler görünür', async () => {
+        await page.locator('#files .theia-TreeNode', { hasText: 'merhaba.ts' }).first().dblclick();
+        const info = page.locator('#patchway-info');
+        await info.getByRole('button', { name: 'Dosyanın dilini değiştir' }).getByText('TypeScript').waitFor();
+        await info.getByRole('button', { name: 'Bildirimler' }).click();
+        await page.locator('.theia-notification-center').waitFor();
+        await info.getByRole('button', { name: 'Bildirimler' }).click();
+        await page.locator('.theia-notification-center').waitFor({ state: 'hidden' });
+    });
+
+    await step('Git panelinden seçilen dosya commit edilip gönderilir', async () => {
+        const remote = join(temp, 'uzak.git');
+        const git = (...args) => {
+            const result = spawnSync('git', ['-C', project, ...args], { encoding: 'utf8' });
+            if (result.status !== 0) {
+                throw new Error(result.stderr);
+            }
+            return result.stdout.trim();
+        };
+        spawnSync('git', ['init', '-q', '--bare', remote]);
+        git('init', '-q', '-b', 'main');
+        git('config', 'user.name', 'Deneme');
+        git('config', 'user.email', 'deneme@example.com');
+        git('remote', 'add', 'origin', remote);
+        writeFileSync(file('.env'), 'GIZLI=1\n');
+        await page.locator('#patchway-run button[title^="Git ("]').click();
+        const widget = page.locator('#patchway-git');
+        await widget.locator('.pw-git-files li', { hasText: 'merhaba.ts' }).waitFor({ timeout: 30000 });
+        if (await widget.locator('.pw-git-files li', { hasText: '.env' }).locator('input').isChecked()) {
+            throw new Error('gizli dosya işaretli başladı');
+        }
+        // Önceki ajan görevlerinden kalan dosyalar ayrı grupta ve görev adıyla görünür.
+        const agent = widget.locator('.pw-git-group[data-group="sparkle"]');
+        await agent.getByText('Ajanın değiştirdikleri').waitFor();
+        await widget.locator('.pw-git-warning').waitFor();
+        await agent.locator('header input').check();
+        await widget.getByRole('button', { name: /Görevden doldur/ }).click();
+        if (!(await widget.getByRole('textbox', { name: 'Commit mesajı' }).inputValue()).includes('görevi')) {
+            throw new Error('görevden mesaj gelmedi');
+        }
+        await page.screenshot({ path: join(shots, 'desktop-git-ajan.png') });
+        for (const box of await widget.locator('.pw-git-group header input').all()) {
+            await box.check();
+            await box.uncheck();
+        }
+        await widget.locator('.pw-git-files li', { hasText: 'merhaba.ts' }).locator('input').check();
+        await widget.getByRole('textbox', { name: 'Commit mesajı' }).fill('selam dosyası');
+        await page.screenshot({ path: join(shots, 'desktop-git.png') });
+        const commit = await widget.getByRole('button', { name: 'Commit', exact: true }).boundingBox();
+        const area = await widget.boundingBox();
+        if (commit.y + commit.height > area.y + area.height) {
+            throw new Error('commit düğmesi panelin dışında');
+        }
+        await widget.getByRole('button', { name: 'Commit', exact: true }).click();
+        await widget.locator('.pw-git-files li', { hasText: 'merhaba.ts' }).waitFor({ state: 'detached', timeout: 30000 });
+        if (git('show', '--name-only', '--format=%s', 'HEAD') !== 'selam dosyası\n\nmerhaba.ts') {
+            throw new Error(git('show', '--name-only', '--format=%s', 'HEAD'));
+        }
+        await widget.locator('.pw-git-history li', { hasText: 'selam dosyası' }).waitFor();
+        await widget.getByRole('button', { name: 'Gönder (push)' }).click();
+        await confirm('Gönder');
+        await until(() => spawnSync('git', ['-C', remote, 'log', '-1', '--format=%s', 'main'], { encoding: 'utf8' }).stdout.trim() === 'selam dosyası', 'gönderilmedi');
+        writeFileSync(source, 'export const selam = "selam";\r\n');
+        await widget.locator('.pw-git-files li', { hasText: 'merhaba.ts' }).locator('.pw-git-file').click();
+        await page.locator('.lm-TabBar-tabLabel', { hasText: 'son commit' }).waitFor();
+        // Atılan değişiklik son commit'teki haline döner.
+        const changed = widget.locator('.pw-git-files li', { hasText: 'merhaba.ts' });
+        await changed.hover();
+        await changed.getByRole('button', { name: /değişikliğini at/ }).click();
+        await confirm('Değişikliği at');
+        await changed.waitFor({ state: 'detached', timeout: 30000 });
+        if (readFileSync(source, 'utf8').includes('"selam"')) {
+            throw new Error('değişiklik atılmadı');
+        }
+        await widget.locator('.pw-git-branch').click();
+        await page.locator('.quick-input-widget .monaco-list-row', { hasText: 'Yeni dal oluştur' }).click();
+        await page.locator('.dialogBlock input').fill('deneme-dali');
+        await confirm('Oluştur');
+        await widget.locator('.pw-git-branch', { hasText: 'deneme-dali' }).waitFor({ timeout: 30000 });
+        const head = await widget.locator('.pw-git-history-head').boundingBox();
+        const label = await widget.locator('.pw-git-history-head .codicon').boundingBox();
+        if (label.x - head.x > 24) {
+            throw new Error('geçmiş başlığı sola yaslı değil');
+        }
+        await page.screenshot({ path: join(shots, 'desktop-git.png') });
+        await page.locator('#patchway-run button[title^="Dosyalar ("]').click();
+        await page.locator('#files').waitFor();
+        rmSync(join(project, '.git'), { recursive: true, force: true });
+        rmSync(file('.env'));
+    });
+
+    await step('ajan sekmeleri yeniden açılışta geri getirilebilir', async () => {
+        const agents = page.locator('.pw-agents');
+        const search = agents.getByRole('textbox', { name: 'Ajan ara veya komut yaz' });
+        await search.fill('echo hatirla');
+        await search.press('Enter');
+        await agents.locator('.xterm').waitFor();
+        await page.waitForTimeout(1500);
+        await page.reload();
+        await ready(page);
+        const restore = page.locator('.pw-agents .pw-agent-row[title="Önceki sekmeleri aç"]');
+        await restore.waitFor({ timeout: 30000 });
+        if (await page.locator('.pw-agents .xterm').count()) {
+            throw new Error('ajan sorulmadan başlatıldı');
+        }
+        await restore.click();
+        await page.locator('.pw-agent-tab', { hasText: 'echo' }).waitFor();
+        await page.getByRole('button', { name: 'echo terminalini kapat' }).click();
+        const row = page.locator('.pw-agent-row[title="echo hatirla başlat"]');
+        await row.hover();
+        await page.getByRole('button', { name: 'echo hatirla komutunu listeden kaldır' }).click();
+        await restore.waitFor({ state: 'detached' });
+    });
+
     await step('son projeler listeden açılır ve kaldırılır', async () => {
         await empty();
         const welcome = page.locator('.pw-welcome');

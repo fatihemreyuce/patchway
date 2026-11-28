@@ -19,6 +19,10 @@ import { TerminalWidget } from '@theia/terminal/lib/browser/base/terminal-widget
 import { ClearTerminal } from './clear-terminal.js';
 import { Header } from './header.js';
 import { SendToAgent } from './send-to-agent.js';
+import { Git, GIT_PATH } from '../common/protocol.js';
+import { EditorInfo } from './editor-info.js';
+import { GitModel } from './git-model.js';
+import { GitWidget } from './git-widget.js';
 import { Shortcuts } from './shortcuts.js';
 import { WelcomeWidget } from './welcome-widget.js';
 import { InlineReview } from './inline-review.js';
@@ -44,6 +48,9 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     rebind(MonacoThemingService).to(PatchwayThemingService).inSingletonScope();
     rebind(ThemeServiceWithDB).to(PatchwayThemeService).inSingletonScope();
     rebind(TerminalWidget).to(ClearTerminal).inTransientScope();
+    bind(Git).toDynamicValue(context =>
+        ServiceConnectionProvider.createProxy<Git>(context.container, GIT_PATH)).inSingletonScope();
+    bind(GitModel).toSelf().inSingletonScope();
     bind(ManualTask).toSelf().inSingletonScope();
     bind(SendToAgent).toSelf().inSingletonScope();
     bind(Shortcuts).toSelf().inSingletonScope();
@@ -54,11 +61,11 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
         bind(service).toService(SendToAgent);
     }
     bind(ReviewActions).toSelf().inSingletonScope();
-    for (const widget of [TasksWidget, AgentPanel, RunBar, WelcomeWidget, Header]) {
+    for (const widget of [TasksWidget, AgentPanel, RunBar, WelcomeWidget, Header, GitWidget, EditorInfo]) {
         bind(widget).toSelf();
         bind(WidgetFactory).toDynamicValue(context => ({
             id: widget.ID,
-            createWidget: () => context.container.get<TasksWidget | AgentPanel | RunBar | WelcomeWidget | Header>(widget),
+            createWidget: () => context.container.get<TasksWidget | AgentPanel | RunBar | WelcomeWidget | Header | GitWidget | EditorInfo>(widget),
         })).inSingletonScope();
     }
     bind(InlineReview).toSelf().inSingletonScope();
