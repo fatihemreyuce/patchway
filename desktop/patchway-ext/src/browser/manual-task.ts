@@ -10,6 +10,21 @@ export class ManualTask {
     @inject(TasksService) protected readonly tasks: TasksService;
     @inject(MessageService) protected readonly messages: MessageService;
 
+    /** Açık ajan sekmesinin adı; görev karnede ona yazılır. */
+    currentAgent: () => string | undefined = () => undefined;
+
+    /** Süren görev yoksa verilen adla başlatır. Kullanıcı dosya kopyasına izin vermezse `false`. */
+    async begin(title: string, agent: string | undefined): Promise<boolean> {
+        if (!this.tasks.manualTask) {
+            if (!await this.consent()) {
+                return false;
+            }
+            await this.tasks.mark('start', title);
+        }
+        await this.tasks.nameTask(agent);
+        return true;
+    }
+
     toggle = async (): Promise<void> => {
         try {
             if (this.tasks.manualTask) {
@@ -21,6 +36,7 @@ export class ManualTask {
                 }).open();
                 if (title !== undefined) {
                     await this.tasks.mark('start', title.trim());
+                    await this.tasks.nameTask(this.currentAgent());
                 }
             }
         } catch (error) {

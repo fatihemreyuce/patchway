@@ -4,6 +4,7 @@ import { Emitter } from '@theia/core/lib/common/event';
 import URI from '@theia/core/lib/common/uri';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { TasksService } from '../tasks-service.js';
+import { ForbiddenService } from '../forbidden-service.js';
 
 /** Ajanın değiştirip henüz karar vermediğin dosyalar (ve klasörleri) ağaçta teyel işareti taşır. */
 @injectable()
@@ -11,6 +12,7 @@ export class PendingDecorations implements DecorationsProvider, FrontendApplicat
 
     @inject(DecorationsService) protected readonly decorations: DecorationsService;
     @inject(TasksService) protected readonly tasks: TasksService;
+    @inject(ForbiddenService) protected readonly zone: ForbiddenService;
 
     protected readonly changed = new Emitter<URI[] | undefined>();
     readonly onDidChange = this.changed.event;
@@ -19,6 +21,8 @@ export class PendingDecorations implements DecorationsProvider, FrontendApplicat
     onStart(): void {
         this.decorations.registerDecorationsProvider(this);
         this.tasks.onDidChange(() => this.update());
+        // Kural değişince ağacın tamamı yeniden süslenir.
+        this.zone.onDidChange(() => this.changed.fire(undefined));
         this.update();
     }
 
@@ -42,6 +46,10 @@ export class PendingDecorations implements DecorationsProvider, FrontendApplicat
     }
 
     provideDecorations(uri: URI): Decoration | undefined {
+        const path = this.zone.root?.relative(uri)?.toString();
+        if (path && !this.pending.has(uri.toString()) && this.zone.rules.some(rule => rule.replace(/\/$/, '') === path)) {
+            return { letter: '⊘', colorId: 'list.errorForeground', tooltip: 'Yasak bölgede' };
+        }
         return this.pending.has(uri.toString())
             ? { letter: '●', colorId: 'list.warningForeground', tooltip: 'Ajan değiştirdi, karar bekliyor', bubble: true }
             : undefined;

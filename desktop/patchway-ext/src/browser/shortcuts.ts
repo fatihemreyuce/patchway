@@ -11,6 +11,7 @@ import { ManualTask } from './manual-task.js';
 import { Panel, RunBar } from './run-bar.js';
 import { SendToAgent } from './send-to-agent.js';
 import { SettingsView } from './settings-view.js';
+import { TeamView } from './team-view.js';
 import { TestService } from './test-service.js';
 
 /** Başka katkıların kaydettiği komutlar; burada yalnızca tuş bağlanır. */
@@ -51,6 +52,7 @@ export class Shortcuts implements CommandContribution, KeybindingContribution, M
     @inject(ManualTask) protected readonly task: ManualTask;
     @inject(TestService) protected readonly tests: TestService;
     @inject(SettingsView) protected readonly settings: SettingsView;
+    @inject(TeamView) protected readonly team: TeamView;
     @inject(MessageService) protected readonly messages: MessageService;
 
     registerCommands(commands: CommandRegistry): void {
@@ -70,7 +72,10 @@ export class Shortcuts implements CommandContribution, KeybindingContribution, M
             'patchway.panel.agent': () => this.panel('agent'),
             'patchway.panel.terminal': () => this.panel('terminal'),
             'patchway.test.run': () => this.test(),
-            'patchway.settings.open': () => this.settings.toggle(),
+            'patchway.settings.open': () => {
+                this.team.close();
+                this.settings.toggle();
+            },
             'patchway.shortcuts.show': () => new ShortcutsDialog().open(),
         };
         for (const shortcut of SHORTCUTS.filter(candidate => !ELSEWHERE.includes(candidate.id))) {

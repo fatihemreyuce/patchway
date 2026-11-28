@@ -5,6 +5,7 @@ import URI from '@theia/core/lib/common/uri';
 import { inject, injectable } from '@theia/core/shared/inversify';
 import { EditorManager } from '@theia/editor/lib/browser';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
+import { createTwoFilesPatch } from 'diff';
 import { Task } from '../common/events.js';
 import {
     Change, changesBetween, checkRevert, Decision, isSnapshotId, Manifest, parseManifest, RevertCheck, statusOf,
@@ -90,6 +91,16 @@ export class ReviewService {
     /** Metin dosyasındaki bölümler; ikili, büyük veya eklenen/silinen dosyada `undefined`. */
     async hunks(root: URI, change: Change): Promise<Hunk[] | undefined> {
         return (await this.texts(root, change))?.hunks;
+    }
+
+    /** Görevin bir dosyada yaptığı değişiklik, birleşik fark biçiminde. */
+    async patch(root: URI, change: Change): Promise<string> {
+        const content = async (hash: string | undefined) => hash ? decodeText(await this.verified(root, hash)) : '';
+        const before = await content(change.before);
+        const after = await content(change.after);
+        return before === undefined || after === undefined
+            ? `${change.path}: ikili veya çok büyük dosya, içeriği verilmedi.`
+            : createTwoFilesPatch(change.path, change.path, before, after);
     }
 
     async keepHunk(root: URI, task: Task, change: ReviewedFile, index: number): Promise<void> {

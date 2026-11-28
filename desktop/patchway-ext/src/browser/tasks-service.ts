@@ -7,6 +7,8 @@ import { MANUAL_SESSION, Task, tasksFromLog } from '../common/events.js';
 import { HOOK_SCRIPT } from '../common/hook-script.js';
 import { addPatchwayHooks, patchwayHookStatus } from '../common/hook-settings.js';
 import { Review, ReviewService } from './review-service.js';
+import { ForbiddenService } from './forbidden-service.js';
+import { NAMES_FILE, parseNames } from '../common/scorecard.js';
 import { Maintenance } from '../common/protocol.js';
 import { TestService } from './test-service.js';
 
@@ -28,6 +30,7 @@ export class TasksService {
     @inject(ReviewService) protected readonly review: ReviewService;
     @inject(Maintenance) protected readonly maintenance: Maintenance;
     @inject(TestService) protected readonly tests: TestService;
+    @inject(ForbiddenService) protected readonly zone: ForbiddenService;
 
     /** İlk dosya kopyaları arka planda hazırlanıyor. */
     preparing = false;
@@ -53,6 +56,19 @@ export class TasksService {
             this.marking = false;
             await this.refresh();
         }
+    }
+
+    /** Süren elle görevi yapan ajanın adını kaydeder. */
+    async nameTask(agent: string | undefined): Promise<void> {
+        const before = this.manualTask?.before;
+        if (agent && before) {
+            const names = { ...await this.names(), [before]: agent };
+            await this.files.write(this.root!.resolve(NAMES_FILE), JSON.stringify(names, undefined, 2) + '\n');
+        }
+    }
+
+    async names(): Promise<Record<string, string>> {
+        return parseNames(this.root && await this.text(this.root.resolve(NAMES_FILE)));
     }
 
     protected readonly changed = new Emitter<void>();
@@ -173,6 +189,7 @@ export class TasksService {
     }
 
     protected publish(state: TasksState): void {
+        this.zone.running = state.kind === 'connected' ? state.tasks.find(task => task.status === 'running')?.id : undefined;
         this.state = state;
         this.changed.fire();
     }

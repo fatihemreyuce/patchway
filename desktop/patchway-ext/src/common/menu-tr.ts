@@ -133,6 +133,11 @@ export const COMMANDS: Record<string, [label: string, icon: string]> = {
     'editor.action.formatDocument': ['Dosyayı biçimlendir', 'wand'],
     'editor.action.rename': ['Sembolü yeniden adlandır', 'symbol-key'],
     'patchway.new': ['Yeni…', 'add'],
+    'patchway.team.duel': ['Düello', 'git-compare'],
+    'patchway.team.relay': ['Ekip', 'organization'],
+    'patchway.team.score': ['Karne', 'graph'],
+    'patchway.forbidden.add': ['Yasak bölgeye ekle', 'lock'],
+    'patchway.forbidden.remove': ['Yasak bölgeden çıkar', 'unlock'],
 };
 
 /** Alt menü başlıkları, Theia'nın İngilizce adına göre. */

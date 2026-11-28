@@ -1,4 +1,5 @@
 import { ApplicationShell, BaseWidget, ConfirmDialog, Message, PanelLayout, SingleTextInputDialog, StorageService, Widget } from '@theia/core/lib/browser';
+import { CommandService } from '@theia/core/lib/common/command';
 import { MessageService } from '@theia/core/lib/common/message-service';
 import { inject, injectable, postConstruct } from '@theia/core/shared/inversify';
 import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-service';
@@ -17,6 +18,15 @@ import { TasksService } from './tasks-service.js';
 /** Açık ajan sekmeleri proje bazında bu anahtarda saklanır. */
 const TABS = 'patchway.agent.tabs';
 
+/** Hazır bir istekle başlatılacak ajan; komutsuz olan boş terminaldir. */
+export interface Target { command?: string; name: string; logo?: string }
+export interface StartOptions {
+    /** Proje kökü yerine kullanılacak klasör. */
+    cwd?: string;
+    /** Yeniden açılışta geri getirilmez. */
+    temporary?: boolean;
+}
+
 /** Uygulama kapanıp açıldığında yeniden başlatılabilecek sekme. */
 interface Remembered { command: string; name: string; logo?: string }
 
@@ -31,6 +41,8 @@ interface Tab {
     activity?: Activity;
     /** Kullanıcı bakmıyorken durdu. */
     waiting?: boolean;
+    lastOutput?: number;
+    temporary?: boolean;
 }
 
 /** Sağ taraftaki tam boy ajan terminali. */
@@ -48,6 +60,7 @@ export class AgentPanel extends BaseWidget {
     @inject(ApplicationShell) protected readonly shell: ApplicationShell;
     @inject(StorageService) protected readonly storage: StorageService;
     @inject(SettingsStore) protected readonly settings: SettingsStore;
+    @inject(CommandService) protected readonly commandService: CommandService;
 
     protected readonly bar = new Widget();
     protected readonly open = document.createElement('div');
@@ -97,6 +110,7 @@ export class AgentPanel extends BaseWidget {
         layout.addWidget(this.bar);
         layout.addWidget(this.empty);
         this.buildChooser();
+        this.manual.currentAgent = () => this.current?.command ? this.current.name : undefined;
         this.scan();
         this.storage.getData<Remembered[]>(TABS, []).then(saved => {
             this.previous = Array.isArray(saved) ? saved.filter(tab => typeof tab?.command === 'string') : [];
@@ -284,6 +298,9 @@ export class AgentPanel extends BaseWidget {
                 this.results.appendChild(list);
             }
         }
+        if (!query) {
+            this.results.appendChild(this.teamRow());
+        }
         if (query && !this.results.querySelector('.pw-agent-row')) {
             const list = this.element('ul', 'pw-agent-list');
             list.appendChild(this.row(`“${query}” komutunu çalıştır`, `${query} komutunu çalıştır`, this.icon('play'), 'Enter', () => {
@@ -293,6 +310,44 @@ export class AgentPanel extends BaseWidget {
             }));
             this.results.appendChild(list);
         }
+    }
+
+    /** Birden çok ajanla çalışma ekranlarına geçiş. */
+    protected teamRow(): HTMLElement {
+        const row = this.element('div', 'pw-agent-team');
+        for (const [command, icon, label] of [['patchway.team.duel', 'git-compare', 'Düello'], ['patchway.team.relay', 'organization', 'Ekip'],
+            ['patchway.team.score', 'graph', 'Karne']]) {
+            const button = this.button(label, () => this.commandService.executeCommand(command));
+            button.append(this.icon(icon), label);
+            row.appendChild(button);
+        }
+        return row;
+    }
+
+    /** Ajanı başlatır, açılışı durulunca isteği Enter'a basmadan terminaline yazar. */
+    async hand(target: Target, text: string, options?: StartOptions): Promise<TerminalWidget | undefined> {
+        const terminal = await this.start(target.command, target.name, target.logo, options);
+        const tab = this.tabs.find(candidate => candidate.terminal === terminal);
+        if (!terminal || !tab) {
+            return undefined;
+        }
+        const begun = Date.now();
+        await new Promise<void>(done => {
+            const timer = window.setInterval(() => {
+                const now = Date.now();
+                const waited = now - begun;
+                const quiet = tab.lastOutput ? now - tab.lastOutput > 2500 : waited > 6000;
+                if (terminal.isDisposed || (waited > 3000 && quiet) || waited > 25000) {
+                    window.clearInterval(timer);
+                    done();
+                }
+            }, 250);
+        });
+        if (!terminal.isDisposed) {
+            this.display(tab);
+            terminal.sendText(text);
+        }
+        return terminal;
     }
 
     protected async restore(): Promise<void> {
@@ -305,7 +360,7 @@ export class AgentPanel extends BaseWidget {
 
     protected remember(): void {
         this.previous = [];
-        this.storage.setData(TABS, this.tabs.flatMap(tab => tab.command ? [{ command: tab.command, name: tab.name, logo: tab.logo }] : []));
+        this.storage.setData(TABS, this.tabs.flatMap(tab => tab.command && !tab.temporary ? [{ command: tab.command, name: tab.name, logo: tab.logo }] : []));
     }
 
     /** "Diğer ajanlar" satırı: birkaç logo ve kalan sayı. */
@@ -423,12 +478,12 @@ export class AgentPanel extends BaseWidget {
     }
 
     /** Yeni bir PowerShell sekmesi açar; ajan adı verilirse komutunu da çalıştırır. */
-    async start(command?: string, title?: string, logo?: string): Promise<TerminalWidget | undefined> {
+    async start(command?: string, title?: string, logo?: string, options: StartOptions = {}): Promise<TerminalWidget | undefined> {
         try {
             const [root] = await this.workspace.roots;
             const name = title ?? 'PowerShell';
             const terminal = await this.terminals.newTerminal({
-                ...powershell(), title: name, cwd: root?.resource.toString(),
+                ...powershell(), title: name, cwd: options.cwd ?? root?.resource.toString(),
             });
             await terminal.start();
             const button = document.createElement('div');
@@ -443,12 +498,15 @@ export class AgentPanel extends BaseWidget {
             });
             close.appendChild(this.icon('close'));
             button.append(select, close);
-            const tab: Tab = { command, name, logo, terminal, button, activity: command ? new Activity() : undefined };
+            const tab: Tab = { command, name, logo, terminal, button, activity: command ? new Activity() : undefined, temporary: options.temporary };
             terminal.onData(() => {
                 tab.activity?.typed(Date.now());
                 tab.waiting = false;
             });
-            terminal.onOutput(() => tab.activity?.output(Date.now()));
+            terminal.onOutput(() => {
+                tab.lastOutput = Date.now();
+                tab.activity?.output(Date.now());
+            });
             this.tabs.push(tab);
             this.open.appendChild(button);
             terminal.disposed.connect(() => this.remove(tab));

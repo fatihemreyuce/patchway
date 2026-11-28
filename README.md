@@ -93,6 +93,19 @@ Paneller renkli bir zemin üstünde yüzen yarı saydam yüzeylerdir. Durum çub
 
 Açık klasör yokken yalnızca **başlangıç ekranı** görünür: klasör aç, yeni proje oluştur veya son projelerden birine dön.
 
+### Birden çok ajan
+
+| Özellik | Ne yapar? |
+|---|---|
+| **Yasak bölge** | Dosya ağacında sağ tıkla işaretlediğin dosya veya klasör değişirse uyarır ve tek tuşla geri aldırır. Yazmayı engellemez |
+| **Hakeme incelet** | Başka bir ajan görevin farkını inceler; bulgular satırlara işlenir ve ajana gönderilebilir |
+| **Başka ajana devret** | Görevi, değişen dosyaları ve test sonucunu rapor yapıp yeni ajana verir |
+| **Düello** | İki ajan aynı görevi ayrı Git klasörlerinde yapar; seçtiğinin değişiklikleri projene uygulanır |
+| **Ekip** | Biri planlar, biri yapar, biri inceler; her adımı sen başlatırsın |
+| **Karne** | Ajan başına görev, tutulan ve geri alınan dosya, test, ihlal, süre ve düello sayıları |
+
+Düello, Ekip ve Karne sağdaki ajan listesinin altında ve **Çalıştır** menüsündedir. Bu özellikler şimdilik yalnızca sahte ajan komutlarıyla denendi.
+
 ## Güncel durum
 
 Depoda iki ayrı uygulama vardır:
@@ -128,23 +141,14 @@ Depoda iki ayrı uygulama vardır:
 > [!NOTE]
 > Görev akışının ilk sürümü gerçek bir Claude Code 2.1.332 oturumuyla denendi. İnceleme, test ve bu yeni düzen şimdilik hook olayları elle verilerek otomatik denendi.
 
-### Yalnızca prototipte olanlar (planlanan)
-
-- Tek adımda bir görevden öncesine dönme
-- Başarısız test çıktısını ajana gönderme
-- Açılış ekranı ve Patchway’e özgü komut paleti
-
-![Patchway açılış ekranı tasarımı](docs/images/acilis.png)
-
-<sub>Açılış ekranı prototipi. Ajan algılama listesi örnektir.</sub>
-
 ### Bilinen sınırlar
 
 - Yalnızca Windows hedeflenir; geliştirme ve denemeler Windows 11 üzerinde yapılmaktadır.
 - Henüz yayımlanmış bir kurulum dosyası, otomatik güncelleme ve kod imzalama yoktur; paketi kaynak koddan üretirsin.
-- Kaynak kontrolü, çalıştırma ve test simgeleri görünür ama Git eklentisi ve hata ayıklayıcı henüz eklenmedi.
+- Hata ayıklayıcı yoktur.
 - Dil eklentileri Windows sertifika deposunu okumaz; özel kök sertifika kullanan kurumsal ağlarda eklentilerin ağ istekleri başarısız olabilir.
-- Codex ve Antigravity henüz panele bağlanmıyor.
+- Codex ve Antigravity görev başlangıcını ve bitişini kendisi bildirmez; **Görevi başlat / bitir** kullanılır.
+- Hakem bulgularının satır numaraları sonraki düzenlemelerde kayar. Düello klasörlerinde commit edilmemiş değişiklikler ve kurulu paketler bulunmaz.
 - Menüler ve Patchway panelleri Türkçedir; komut paletinde ve Theia’nın kendi pencerelerinde İngilizce metinler kalır.
 - Koddaki Geri al / Tut düğmeleri ekran okuyuculara görünmez; aynı işlemler Değişiklikler bölümünden yapılabilir.
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
@@ -196,7 +200,7 @@ Yukarıdaki adımlardan sonra:
 npm run dist
 ```
 
-Kurulum dosyası `desktopdist-installerPatchway-Kurulum-<sürüm>.exe` olarak üretilir. Kurulu uygulamayı kullanmak için derleme araçları gerekmez; Git ve kullanacağın ajan kurulu olmalıdır. Paket imzasız olduğu için Windows ilk açılışta bilinmeyen yayımcı uyarısı gösterir.
+Kurulum dosyası `desktop\dist-installer\Patchway-Kurulum-<sürüm>.exe` olarak üretilir. Kurulu uygulamayı kullanmak için derleme araçları gerekmez; Git ve kullanacağın ajan kurulu olmalıdır. Paket imzasız olduğu için Windows ilk açılışta bilinmeyen yayımcı uyarısı gösterir.
 
 ### Tasarım prototipi
 
@@ -239,9 +243,12 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 | `.patchway/decisions.json` | Tut ve geri al kararların |
 | `.patchway/tests.jsonl` | Son 40 test çalıştırmasının sonucu ve çıktısının sonu |
 | `.patchway/.gitignore` | Klasörün tamamını Git dışında tutar |
+| `.patchway/forbidden.json`, `agents.json`, `referee.json` | Yasak bölge kuralları, görevi yapan ajan, hakem bulguları |
+| `.patchway/*.md`, `test-hatasi.txt` | Ajana verilen devir, plan, inceleme ve test raporları |
 | `.patchway/events.jsonl` | İlk olayla oluşur: görev metinleri, dosya yolları, çalıştırılan komutlar (ilk 300 karakter) ve ajanın son yanıtı |
 
-- Kayıtlar **bilgisayarında kalır**; Patchway bunları bir yere göndermez.
+- Kayıtlar **bilgisayarında kalır**; Patchway bunları kendiliğinden bir yere göndermez.
+- **Ajanla yaz**, **Hakeme incelet** ve **Ekip planı** onayınla çalışır: kod farkı veya görev metni ve dosya adları seçtiğin ajanın sağlayıcısına gider. `.env` ve anahtar dosyaları gönderilmez. Kendi yazdığın komutu seçersen ne yapacağını Patchway sınırlayamaz.
 - Olay kaydı (`events.jsonl`) **dosya içeriklerini ve komut çıktılarını içermez**; dosya kopyaları ayrı tutulur ve bilgisayarında kalır.
 - `.env*` ve Git'in yok saydığı dosyalar kopyalanmaz.
 - Görev metinlerinde veya komutlarda parola ya da anahtar geçerse bunlar da `events.jsonl` içinde kalır.
@@ -257,8 +264,9 @@ patchway/
 │   ├── electron-app/           Theia bileşimi ve Electron ayarları
 │   ├── patchway-ext/           Patchway uzantısı
 │   │   └── src/
-│   │       ├── common/         Hook olayları ve ayar birleştirme kuralları (testli)
-│   │       └── browser/        Görevler paneli, tema, varsayılan yerleşim
+│   │       ├── common/         İnceleme, test ve ajan kuralları (testli)
+│   │       ├── node/           Git, düello, test ve arka plan ajanı servisleri
+│   │       └── browser/        Paneller, ekranlar ve tema
 │   └── e2e/                    Gerçek uygulamada Playwright denemesi
 ├── ui/                         React tasarım prototipi
 │   └── src/
@@ -294,18 +302,15 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir.
 
 ## Yol haritası
 
-| Sıra | Kapsam | Durum |
-|---|---|---|
-| **1. Teknik prototip** | Masaüstü kabuğu, gerçek dosya ve PowerShell, gerçek ajan denemesi, [ilk ölçümler](docs/olcumler.md) | ✅ Tamamlandı |
-| **2. İnce inceleme döngüsü** | Görev öncesi anlık görüntü, diff, dosya bazında tut veya geri al; ardından bölüm bazında seçim | 🟡 Dosya ve bölüm bazında çalışıyor; gerçek ajanla doğrulama açık |
-| **3. Projeler ve editör** | Dil özellikleri, proje araması, oturumu geri yükleme, tasarımın uygulanması | ⚪ Planlandı |
-| **4. Terminal ve kurulum** | Çoklu terminal profilleri, ilk Windows kurulum paketi | ⚪ Planlandı |
-| **5. Git ve test** (test karşılaştırması erken eklendi) | Git görünümü, test sonuçları ve karşılaştırma, hata ayıklama | ⚪ Planlandı |
-| **6. Daha fazla ajan** | Codex ve Antigravity bağlantısı | ⚪ Planlandı |
-| **Sonrası** | Panel içi sohbet, API ve yerel modeller, WSL/SSH, diğer işletim sistemleri | ⚪ Değerlendirilecek |
+| Kapsam | Durum |
+|---|---|
+| Masaüstü kabuğu, editör, terminal, tema | ✅ Çalışıyor |
+| İnceleme döngüsü, test karşılaştırması, Git paneli | ✅ Çalışıyor |
+| Çoklu ajan: yasak bölge, hakem, devir, düello, ekip, karne | 🟡 Çalışıyor; gerçek ajanla doğrulama açık |
+| Windows kurulum paketi | 🟡 Üretiliyor; temiz bilgisayarda denenmedi, yayımlanmadı |
+| Hata ayıklama, WSL/SSH, diğer işletim sistemleri | ⚪ Planlanmadı |
 
-> [!NOTE]
-> [`TDD.md`](TDD.md) başlangıç tasarımıdır. İlk sürümde panel içi AI sohbeti yerine terminaldeki ajanlarla çalışma ve inceleme döngüsünü öne alma kararları sonradan alındı; belge henüz güncellenmedi. Çelişen yerlerde bu README güncel yönü gösterir.
+Güncel tasarım [`TDD.md`](TDD.md) dosyasındadır.
 
 ## Katkı
 

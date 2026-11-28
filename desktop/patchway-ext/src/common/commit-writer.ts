@@ -21,10 +21,10 @@ export const WRITERS: Record<string, Writer> = {
     },
     agy: {
         command: 'agy', requestFile: 'request.txt',
-        args: ['--mode', 'plan', '--sandbox', '--print', 'Read request.txt in the current directory and follow it. Reply with the commit message only.'],
+        args: ['--mode', 'plan', '--sandbox', '--print', 'Read request.txt in the current directory and follow it. Reply with the requested text only.'],
     },
-    gemini: { command: 'gemini', args: ['--approval-mode', 'plan', '--skip-trust', '--prompt', 'Reply with the commit message only.'] },
-    qwen: { command: 'qwen', args: ['--prompt', 'Reply with the commit message only.'] },
+    gemini: { command: 'gemini', args: ['--approval-mode', 'plan', '--skip-trust', '--prompt', 'Follow the instructions in the input. Reply with the requested text only.'] },
+    qwen: { command: 'qwen', args: ['--prompt', 'Follow the instructions in the input. Reply with the requested text only.'] },
 };
 
 /** Ajana gönderilen farkın en büyük boyu. */

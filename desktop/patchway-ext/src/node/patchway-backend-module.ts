@@ -7,10 +7,15 @@ import { CommitWriterService } from './commit-writer-service.js';
 import { GITHUB_PATH } from '../common/protocol.js';
 import { GitHubService } from './github-service.js';
 import { TestRunnerService } from './test-runner-service.js';
+import { DuelService } from './duel-service.js';
+import { DUEL_PATH } from '../common/protocol.js';
 import { MaintenanceService } from './maintenance-service.js';
 
 export default new ContainerModule(bind => {
     bind(GitService).toSelf().inSingletonScope();
+    bind(DuelService).toSelf().inSingletonScope();
+    bind(ConnectionHandler).toDynamicValue(context =>
+        new RpcConnectionHandler(DUEL_PATH, () => context.container.get(DuelService))).inSingletonScope();
     bind(CommitWriterService).toSelf().inSingletonScope();
     bind(GitHubService).toSelf().inSingletonScope();
     bind(ConnectionHandler).toDynamicValue(context =>

@@ -32,6 +32,19 @@ export interface GitHubRepository {
     private: boolean;
 }
 
+export interface DuelFile { path: string; added?: number; removed?: number }
+
+export const DUEL_PATH = '/services/patchway-duel';
+export const Duel = Symbol('PatchwayDuel');
+export interface Duel {
+    /** Son commit'ten ayrı çalışma klasörleri açar. `dirty`: ana klasörde commit edilmemiş değişiklik var. */
+    create(root: string, count: number): Promise<{ base: string; folders: string[]; dirty: boolean }>;
+    changes(folder: string, base: string): Promise<DuelFile[]>;
+    /** Seçilen klasörün farkını ana projeye uygular; çakışma varsa hiçbir dosyaya dokunmaz. */
+    apply(root: string, folder: string, base: string): Promise<void>;
+    remove(root: string, folders: string[]): Promise<void>;
+}
+
 export const GITHUB_PATH = '/services/patchway-github';
 export const GitHub = Symbol('PatchwayGitHub');
 export interface GitHub {
@@ -51,6 +64,8 @@ export const CommitWriter = Symbol('PatchwayCommitWriter');
 export interface CommitWriter {
     /** Seçili dosyaların farkını ajana verip commit mesajını döndürür. @param id iptal için çağıranın verdiği kimlik */
     write(root: string, files: GitFile[], choice: WriterChoice, id: string): Promise<string>;
+    /** Hazır bir isteği ajana boş bir klasörde sorar ve yanıtını döndürür. */
+    ask(prompt: string, choice: WriterChoice, id: string): Promise<string>;
     cancel(id: string): Promise<void>;
 }
 

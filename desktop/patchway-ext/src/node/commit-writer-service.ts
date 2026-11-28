@@ -27,14 +27,18 @@ export class CommitWriterService implements CommitWriter {
         }
         const subjects = (await this.git.log(root)).slice(0, 8).map(commit => commit.subject);
         const prompt = buildPrompt(await this.git.diff(root, shared), subjects);
+        const message = cleanMessage(await this.ask(prompt, choice, id));
+        if (!message) {
+            throw new Error('Ajan boş yanıt verdi.');
+        }
+        return message;
+    }
+
+    async ask(prompt: string, choice: WriterChoice, id: string): Promise<string> {
         // Boş klasör: ajan projeye dokunamaz ve projedeki hook'lar çalışmaz.
         const folder = await mkdtemp(join(tmpdir(), 'patchway-mesaj-'));
         try {
-            const message = cleanMessage(await this.run(folder, choice, prompt, id));
-            if (!message) {
-                throw new Error('Ajan boş yanıt verdi.');
-            }
-            return message;
+            return (await this.run(folder, choice, prompt, id)).replace(/\u001b\[[0-9;?]*[A-Za-z]/g, '').trim();
         } finally {
             this.cancelled.delete(id);
             await rm(folder, { recursive: true, force: true }).catch(() => undefined);
@@ -66,7 +70,7 @@ export class CommitWriterService implements CommitWriter {
             shell = true;
         } else {
             if (!writer) {
-                throw new Error('Bu ajan commit mesajı yazamıyor.');
+                throw new Error('Bu ajan arka planda çalıştırılamıyor.');
             }
             const file = findCommands([writer.command], process.env.PATH ?? '', existsSync)[writer.command];
             if (!file) {
@@ -102,7 +106,7 @@ export class CommitWriterService implements CommitWriter {
                 clearTimeout(timer);
                 this.running.delete(id);
                 if (this.cancelled.has(id)) {
-                    fail(new Error('Mesaj yazımı iptal edildi.'));
+                    fail(new Error('İşlem iptal edildi.'));
                 } else if (code !== 0) {
                     fail(new Error((errors || out).trim().slice(-600) || 'Ajan yanıt vermeden durdu (en fazla 3 dakika beklenir).'));
                 } else {

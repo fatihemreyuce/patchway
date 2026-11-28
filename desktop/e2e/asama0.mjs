@@ -1025,6 +1025,211 @@ try {
         rmSync(file('.env'));
     });
 
+    // Birlikte çalışma adımlarında gerçek ajan çalıştırılmaz; arka plan rolleri bu küçük betiklerdir.
+    const fake = (name, output) => {
+        const path = join(temp, `${name}.mjs`);
+        writeFileSync(path, `process.stdin.resume(); process.stdin.on('end', () => console.log(${JSON.stringify(output)}));\n`);
+        return `node "${path}"`;
+    };
+    const agents = page.locator('.pw-agents');
+    const team = page.locator('#patchway-team');
+    const closeTabs = async () => {
+        const buttons = agents.getByRole('button', { name: /terminalini kapat$/ });
+        for (let left = await buttons.count(); left > 0; left--) {
+            await buttons.first().click();
+        }
+    };
+    const openTeam = async name => {
+        if (!await agents.locator('.pw-agent-team').isVisible()) {
+            await agents.locator('.pw-agent-add').click();
+        }
+        await agents.locator('.pw-agent-team').getByRole('button', { name, exact: true }).dispatchEvent('click');
+        await team.getByRole('heading', { name }).waitFor();
+    };
+    const showChanges = async () => {
+        if (!await panel.isVisible()) {
+            await page.locator('#patchway-run button[title^="Değişiklikler ("]').click();
+        }
+        await panel.waitFor();
+    };
+    const card = async title => {
+        const item = panel.locator('.pw-task', { hasText: title }).first();
+        await item.waitFor();
+        if (await item.locator('.pw-summary').getAttribute('aria-expanded') !== 'true') {
+            await item.locator('.pw-summary').click();
+        }
+        return item;
+    };
+
+    await step('yasak bölgedeki dosya değişince uyarılır ve geri alınır', async () => {
+        writeFileSync(file('kilitli.txt'), 'dokunma\r\n');
+        await node('kilitli.txt').click({ button: 'right' });
+        await page.locator('.lm-Menu-item[data-command="patchway.forbidden.add"]').click();
+        const rules = join(project, '.patchway/forbidden.json');
+        await until(() => existsSync(rules) && readFileSync(rules, 'utf8').includes('kilitli.txt'), 'kural yazılmadı');
+        await node('kilitli.txt').getByText('⊘').waitFor();
+        await showChanges();
+        // Git denemesi .env dosyasını sildi; öneri yeni dosyayla belirir.
+        writeFileSync(file('.env'), 'GIZLI=1\n');
+        await panel.locator('.pw-zone > summary').click();
+        await panel.getByRole('button', { name: 'Önerilenleri ekle' }).click();
+        await until(() => readFileSync(rules, 'utf8').includes('.env'), 'öneri eklenmedi');
+        const secret = readFileSync(file('.env'));
+        hook({ session_id: 'yasak', hook_event_name: 'UserPromptSubmit', prompt: 'yasak görevi' });
+        await panel.getByText('yasak görevi').waitFor();
+        await page.waitForTimeout(500);
+        writeFileSync(file('.env'), 'DEGISTI=1\n');
+        await page.getByText('görev sürerken .env değişti').first().waitFor();
+        writeFileSync(file('.env'), secret);
+        writeFileSync(file('kilitli.txt'), 'ajan bozdu\r\n');
+        writeFileSync(file('serbest.txt'), 'ajan ekledi');
+        hook({ session_id: 'yasak', hook_event_name: 'Stop', last_assistant_message: 'Tamam.' });
+        const item = await card('yasak görevi');
+        await item.getByText('Yasak bölgede 1 dosya değişti').waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-yasak.png') });
+        await item.getByRole('button', { name: 'Yasaklıları geri al' }).click();
+        await until(() => raw0('kilitli.txt') === 'dokunma\r\n', 'yasak dosya geri alınmadı');
+        if (!existsSync(file('serbest.txt'))) {
+            throw new Error('serbest dosya da geri alındı');
+        }
+        await item.getByText('Yasak bölgede 1 dosya değişti').waitFor({ state: 'detached' });
+    });
+
+    await step('hakem bulguları satıra iğneler', async () => {
+        writeFileSync(file('hakemli.txt'), 'bir\niki\n');
+        task('hakem görevi', () => writeFileSync(file('hakemli.txt'), 'bir\nyanlış\n'));
+        const item = await card('hakem görevi');
+        await item.getByRole('button', { name: 'Hakeme incelet' }).click();
+        await page.locator('.quick-input-widget .monaco-list-row', { hasText: 'Özel komut' }).click();
+        await page.locator('.dialogBlock input').fill(fake('hakem', JSON.stringify([{ file: 'hakemli.txt', line: 2, level: 'sorun', note: 'ikinci satır hatalı' }])));
+        await confirm('Kullan');
+        await confirm('Gönder');
+        await item.locator('.pw-finding', { hasText: 'ikinci satır hatalı' }).waitFor({ timeout: 60000 });
+        await item.locator('.pw-finding').click();
+        await page.locator('.monaco-editor .squiggly-warning, .monaco-editor .squiggly-error').first().waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-hakem.png') });
+        const records = readFileSync(join(project, '.patchway/referee.json'), 'utf8');
+        if (!records.includes('ikinci satır hatalı')) {
+            throw new Error('bulgu saklanmadı');
+        }
+    });
+
+    await step('görev başka bir ajana devredilir', async () => {
+        const item = await card('hakem görevi');
+        await closeTabs();
+        await item.getByRole('button', { name: 'Başka ajana devret' }).click();
+        await page.locator('.quick-input-widget .monaco-list-row', { hasText: 'Boş terminal' }).click();
+        await page.locator('.dialogBlock input').fill('testleri de çalıştır');
+        await confirm('Devret');
+        await agents.locator('.xterm').waitFor();
+        await page.waitForTimeout(1500);
+        await agents.locator('.xterm').click();
+        await page.keyboard.type("Set-Content -Path devir-istek.txt -Encoding utf8 -Value '");
+        await page.waitForTimeout(9000);
+        await enter(page, "'");
+        await until(written('devir-istek.txt'), 'istek yazılmadı');
+        if (!text('devir-istek.txt').includes('@.patchway/devir.md dosyasını oku')) {
+            throw new Error(`istek: ${text('devir-istek.txt')}`);
+        }
+        const report = readFileSync(join(project, '.patchway/devir.md'), 'utf8');
+        if (!['hakem görevi', 'hakemli.txt', 'testleri de çalıştır'].every(part => report.includes(part))) {
+            throw new Error('devir raporu eksik');
+        }
+        await closeTabs();
+    });
+
+    await step('ekip: plan yazılır, yapıcıya verilir ve incelenir', async () => {
+        await openTeam('Ekip');
+        await team.getByRole('textbox', { name: 'Görev' }).fill('ekip dosyasını yaz');
+        await team.getByRole('combobox', { name: 'Planlayan' }).selectOption({ label: 'Özel komut…' });
+        await team.getByRole('textbox', { name: 'Planlayan komutu' }).fill(fake('plan', '1. ekip.txt dosyasını oluştur'));
+        await team.getByRole('combobox', { name: 'Yapan' }).selectOption({ label: 'Boş terminal' });
+        await team.getByRole('combobox', { name: 'İnceleyen' }).selectOption({ label: 'Özel komut…' });
+        await team.getByRole('textbox', { name: 'İnceleyen komutu' }).fill(fake('inceleyen', JSON.stringify([{ file: 'ekip.txt', line: 1, level: 'öneri', note: 'başlık eklenebilir' }])));
+        await team.getByRole('button', { name: 'Planı yazdır' }).click();
+        await confirm('Gönder');
+        await page.waitForFunction(() => document.querySelector('#patchway-team textarea[aria-label="Plan"]')?.value.includes('ekip.txt'), undefined, { timeout: 60000 });
+        await page.screenshot({ path: join(shots, 'desktop-ekip.png') });
+        await team.getByRole('button', { name: 'Yapıcıya ver' }).click();
+        await team.waitFor({ state: 'detached', timeout: 60000 });
+        const plan = join(project, '.patchway/plan.md');
+        await until(() => existsSync(plan) && readFileSync(plan, 'utf8').includes('ekip.txt dosyasını oluştur'), 'plan yazılmadı');
+        await showChanges();
+        await panel.getByRole('button', { name: 'Görevi bitir' }).waitFor({ timeout: 60000 });
+        if (!readFileSync(join(project, '.patchway/agents.json'), 'utf8').includes('Boş terminal')) {
+            throw new Error('görevi yapan ajan kaydedilmedi');
+        }
+        writeFileSync(file('ekip.txt'), 'ekip yazdı\n');
+        await panel.getByRole('button', { name: 'Görevi bitir' }).click();
+        await panel.getByRole('button', { name: 'Görevi başlat' }).first().waitFor({ timeout: 60000 });
+        await openTeam('Ekip');
+        await team.getByRole('button', { name: 'İncelemeye gönder' }).click();
+        await confirm('Gönder');
+        await team.locator('.pw-relay-findings', { hasText: 'başlık eklenebilir' }).waitFor({ timeout: 60000 });
+        await team.getByRole('button', { name: 'Kapat' }).click();
+        await closeTabs();
+    });
+
+    await step('düello: iki ajan ayrı klasörde çalışır, kazanan uygulanır', async () => {
+        // Git denemesi deposunu sildi; düello commit'i olan bir depo ister.
+        for (const args of [['init', '-q', '-b', 'main'], ['config', 'user.name', 'Deneme'], ['config', 'user.email', 'deneme@example.com'],
+            ['add', '-A', '--', 'merhaba.ts'], ['commit', '-q', '-m', 'düello başlangıcı']]) {
+            const result = spawnSync('git', ['-C', project, ...args], { encoding: 'utf8' });
+            if (result.status !== 0) {
+                throw new Error(`git ${args[0]}: ${result.stderr || result.stdout}`);
+            }
+        }
+        await openTeam('Düello');
+        await team.getByRole('textbox', { name: 'Görev' }).fill('düello dosyası yaz');
+        for (const name of ['Birinci ajan', 'İkinci ajan']) {
+            await team.getByRole('combobox', { name }).selectOption({ label: 'Boş terminal' });
+        }
+        await team.getByRole('button', { name: 'Düelloyu başlat' }).click();
+        const folders = () => page.evaluate(() => {
+            const key = Object.keys(localStorage).find(name => name.startsWith('patchway.duel:'));
+            return key ? JSON.parse(localStorage.getItem(key)).contenders.map(contender => contender.folder) : [];
+        });
+        await page.waitForFunction(() => Object.keys(localStorage).some(name => name.startsWith('patchway.duel:')), undefined, { timeout: 60000 });
+        const [first, second] = await folders();
+        // İki terminal de açılsın.
+        await agents.getByRole('tab', { name: 'Boş terminal · B' }).waitFor({ timeout: 90000 });
+        await page.waitForTimeout(4000);
+        writeFileSync(join(first, 'duello.txt'), 'A yazdı\n');
+        writeFileSync(join(second, 'duello.txt'), 'B yazdı\nikinci satır\n');
+        await openTeam('Düello');
+        await team.getByRole('button', { name: 'Sonuçları yenile' }).click();
+        const a = team.getByRole('region', { name: 'Boş terminal A' });
+        await a.getByText('1 dosya, +1').waitFor({ timeout: 30000 });
+        await team.getByRole('region', { name: 'Boş terminal B' }).getByText('1 dosya, +2').waitFor();
+        if (existsSync(file('duello.txt'))) {
+            throw new Error('ana projeye erken yazıldı');
+        }
+        await page.screenshot({ path: join(shots, 'desktop-duello.png') });
+        await a.getByRole('button', { name: 'Bunu uygula' }).click();
+        await confirm('Uygula');
+        await until(() => existsSync(file('duello.txt')) && text('duello.txt') === 'A yazdı', 'kazanan uygulanmadı', 60000);
+        await until(() => !existsSync(first) && !existsSync(second), 'düello klasörleri silinmedi', 60000);
+    });
+
+    await step('karne ajanlara göre görevleri gösterir', async () => {
+        await closeTabs();
+        await openTeam('Karne');
+        const table = team.locator('.pw-score');
+        await table.locator('tr', { hasText: 'Claude Code' }).waitFor();
+        const duelist = table.locator('tr', { hasText: 'Boş terminal' });
+        await duelist.waitFor();
+        if (await duelist.locator('td').last().textContent() !== '1') {
+            throw new Error('düello galibiyeti sayılmadı');
+        }
+        await page.screenshot({ path: join(shots, 'desktop-karne.png') });
+        // Açık bildirim varsa ilk Esc onu kapatır.
+        await page.keyboard.press('Escape');
+        if (await team.isVisible()) {
+            await page.keyboard.press('Escape');
+        }
+        await team.waitFor({ state: 'detached' });
+    });
+
     await step('ajan sekmeleri yeniden açılışta geri getirilebilir', async () => {
         const agents = page.locator('.pw-agents');
         const search = agents.getByRole('textbox', { name: 'Ajan ara veya komut yaz' });

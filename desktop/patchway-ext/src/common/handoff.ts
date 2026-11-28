@@ -1,0 +1,46 @@
+/* Devir teslim ve ekip: bir ajanın işini diğerine anlatan metinler. */
+import { sensitive } from './git.js';
+
+export const HANDOFF_FILE = '.patchway/devir.md';
+export const PLAN_FILE = '.patchway/plan.md';
+const FILES = 400;
+
+export function handoffReport({ from, title, files, test, reply, note }: {
+    from: string; title: string; files: { path: string; decision?: 'kept' | 'reverted' }[];
+    test?: string; reply?: string; note?: string;
+}): string {
+    const decision = { kept: 'tutuldu', reverted: 'geri alındı' };
+    return [
+        '# Devir teslim',
+        `Önceki ajan: ${from}`,
+        `\n## Görev\n${title}`,
+        files.length ? `\n## Değişen dosyalar\n${files.map(file => `- ${file.path} — ${file.decision ? decision[file.decision] : 'karar bekliyor'}`).join('\n')}` : '\nHenüz dosya değişmedi.',
+        test ? `\n## Son test\n${test}` : '',
+        reply ? `\n## Önceki ajanın son yanıtı\n${reply.slice(0, 4000)}` : '',
+        note ? `\n## Kullanıcının notu\n${note}` : '',
+        '',
+    ].filter(Boolean).join('\n') + '\n';
+}
+
+/** Terminale yazılacak metin: satır sonu ve kontrol karakteri içermez. */
+export const oneLine = (text: string): string => text.replace(/[\s\u0000-\u001f\u007f]+/g, ' ').replace(/^ /, '');
+
+export function buildPlanPrompt(task: string, files: string[]): string {
+    const names = files.filter(file => !sensitive(file)).slice(0, FILES);
+    return [
+        'Aşağıdaki görev için başka bir yapay zekâ ajanının uygulayacağı kısa bir plan yaz.',
+        'Numaralı adımlar ver; dokunulacak dosyaları ve nasıl doğrulanacağını belirt. Kod yazma.',
+        'Yalnızca planı yaz. Dosya okuma veya komut çalıştırma gerekmez; elinde yalnızca dosya adları var.',
+        `\n--- görev ---\n${task}`,
+        `\n--- projedeki dosyalar ---\n${names.join('\n')}`,
+    ].join('\n');
+}
+
+export function parseSaved<T>(text: string | null): T | undefined {
+    try {
+        const value = JSON.parse(text ?? 'null');
+        return value && typeof value === 'object' ? value : undefined;
+    } catch {
+        return undefined;
+    }
+}

@@ -5,6 +5,11 @@ import { inject, injectable, postConstruct } from '@theia/core/shared/inversify'
 import * as React from '@theia/core/shared/react';
 import { Task, TaskStatus } from '../common/events.js';
 import { Hunk } from '../common/hunks.js';
+import { ForbiddenService } from './forbidden-service.js';
+import { ForbiddenZone } from './forbidden-view.js';
+import { RefereeService } from './referee-service.js';
+import { Handoff } from './handoff.js';
+import { TaskReferee } from './referee-view.js';
 import { ManualTask } from './manual-task.js';
 import { ReviewActions } from './review-actions.js';
 import { Review, ReviewedFile, ReviewService } from './review-service.js';
@@ -36,6 +41,9 @@ export class TasksWidget extends ReactWidget {
     @inject(TestService) protected readonly tests: TestService;
     @inject(ManualTask) protected readonly manual: ManualTask;
     @inject(SendToAgent) protected readonly agent: SendToAgent;
+    @inject(ForbiddenService) protected readonly zone: ForbiddenService;
+    @inject(RefereeService) protected readonly referee: RefereeService;
+    @inject(Handoff) protected readonly handoff: Handoff;
 
     /** Kullanıcı seçim yapmadıysa en yeni görev açıktır. */
     protected chosen: string | undefined;
@@ -53,6 +61,8 @@ export class TasksWidget extends ReactWidget {
         this.node.tabIndex = 0;
         this.toDispose.push(this.tasks.onDidChange(() => this.update()));
         this.toDispose.push(this.tests.onDidChange(() => this.update()));
+        this.toDispose.push(this.zone.onDidChange(() => this.update()));
+        this.toDispose.push(this.referee.onDidChange(() => this.update()));
         this.update();
     }
 
@@ -97,6 +107,7 @@ export class TasksWidget extends ReactWidget {
                 <p>Ajanın değiştirdiklerini incelemek ve geri alabilmek için Claude Code’u bağla; diğer ajanlarda görevi kendin başlat.</p>
                 <button className="theia-button" onClick={this.connect}>Claude Code’u bağla</button>
                 {this.renderManual()}
+                {this.renderZone()}
             </div>;
         }
         const open = this.chosen ?? state.tasks[0]?.id;
@@ -109,11 +120,30 @@ export class TasksWidget extends ReactWidget {
                 {this.renderManual()}
                 {!state.claude && <button className="pw-link" onClick={this.connect}>Claude Code’u bağla</button>}
             </div>
+            {this.renderZone()}
             {this.tasks.preparing && <p className="pw-empty" role="status">Dosyaların ilk kopyası hazırlanıyor…</p>}
             {state.tasks.length
                 ? <ol className="pw-list">{state.tasks.map(task => this.renderTask(task, state.reviews[task.id], task.id === open))}</ol>
                 : <p className="pw-empty">Henüz görev yok. Sağda bir ajan başlatıp görev ver.</p>}
         </React.Fragment>;
+    }
+
+    protected renderZone(): React.ReactNode {
+        return <ForbiddenZone zone={this.zone} send={text => this.agent.text(text)} />;
+    }
+
+    /** Yasak bölgede değişen ve henüz karar verilmemiş dosyalar. */
+    protected renderViolations(task: Task, review: Review): React.ReactNode {
+        const root = this.tasks.root!;
+        const broken = review.files.filter(file => !file.decision && this.zone.covers(file.path));
+        return broken.length > 0 && <div className="pw-violation" role="alert">
+            <b>Yasak bölgede {broken.length} dosya değişti</b>
+            <button className="theia-button" disabled={this.actions.busy} onClick={() => this.actions.act(async () => {
+                for (const file of broken) {
+                    await this.review.revert(root, task, review, file, this.actions.ask(file.path));
+                }
+            })}>Yasaklıları geri al</button>
+        </div>;
     }
 
     /** Hook'u olmayan ajanlar için görev sınırı düğmesi. */
@@ -142,8 +172,11 @@ export class TasksWidget extends ReactWidget {
             </span>
             {open && task.status !== 'running' && this.renderChanges(task, review)}
             {open && review && waiting && this.renderAll(task, review)}
+            {open && review && task.status !== 'running' && <TaskReferee task={task} review={review} referee={this.referee} />}
             {open && task.status !== 'running' && <TaskTests task={task} tests={this.tests} revertedAt={this.lastRevert()} act={this.runTest}
                 onSend={run => this.agent.failure(run, review?.files.map(file => file.path) ?? [])} />}
+            {open && <div className="pw-referee"><button className="pw-link" title="Görevi ve değişiklikleri başka bir ajana aktar"
+                onClick={() => this.handoff.run(task, review)}>Başka ajana devret</button></div>}
         </li>;
     }
 
@@ -189,7 +222,9 @@ export class TasksWidget extends ReactWidget {
         return <div className="pw-changes">
             <h4>{review.files.length ? `Değişen dosyalar (${review.files.length})` : 'Dosya değişmedi'}</h4>
             {task.uncertain && <p className="pw-note">Görev yarıda kaldı; liste sonraki görevin başına kadarki her değişikliği içerir.</p>}
-            <ul>{review.files.map(file => this.renderFile(task, review, file))}</ul>
+            {this.renderViolations(task, review)}
+            <ul>{[...review.files].sort((a, b) => Number(this.zone.covers(b.path)) - Number(this.zone.covers(a.path)))
+                .map(file => this.renderFile(task, review, file))}</ul>
             {review.skipped > 0 && <p className="pw-note">{review.skipped} büyük veya okunamayan dosya izlenmiyor.</p>}
         </div>;
     }
@@ -199,7 +234,7 @@ export class TasksWidget extends ReactWidget {
         const key = `${task.before}/${file.path}`;
         const hunks = this.opened.get(key);
         const { busy } = this.actions;
-        return <li key={file.path} data-kind={file.kind} data-decision={file.decision}>
+        return <li key={file.path} data-kind={file.kind} data-decision={file.decision} data-forbidden={this.zone.covers(file.path) || undefined}>
             <div className="pw-row">
                 {file.kind === 'modified'
                     ? <button className="pw-toggle" aria-expanded={hunks !== undefined} aria-label={`${file.path} bölümleri`}
@@ -210,6 +245,7 @@ export class TasksWidget extends ReactWidget {
                 <span className="pw-kind" title={KIND[file.kind].label} aria-label={KIND[file.kind].label}>{KIND[file.kind].mark}</span>
                 <button className="pw-file" title={`${file.path}: farkı göster`}
                     onClick={() => this.actions.act(() => this.review.showDiff(root, file))}>{file.path.split('/').pop()}</button>
+                {this.zone.covers(file.path) && <span className="codicon codicon-lock pw-locked" title="Yasak bölgede" aria-label="Yasak bölgede" />}
                 {file.decision
                     ? <em>{file.decision === 'kept' ? RESULT.kept : RESULT.undone}</em>
                     : <span className="pw-decide">

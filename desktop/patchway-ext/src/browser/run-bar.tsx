@@ -12,6 +12,7 @@ import { GitWidget } from './git-widget.js';
 import { labelFor } from '../common/shortcuts.js';
 import { SendToAgent } from './send-to-agent.js';
 import { SettingsView } from './settings-view.js';
+import { TeamView } from './team-view.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 import { TestService } from './test-service.js';
@@ -36,6 +37,7 @@ export class RunBar extends ReactWidget {
     @inject(TasksService) protected readonly tasks: TasksService;
     @inject(GitModel) protected readonly git: GitModel;
     @inject(SettingsView) protected readonly settingsView: SettingsView;
+    @inject(TeamView) protected readonly teamView: TeamView;
     @inject(SendToAgent) protected readonly agent: SendToAgent;
 
     @postConstruct()
@@ -80,8 +82,9 @@ export class RunBar extends ReactWidget {
 
     /** Dosyalar ve ajan paneli açılıp kapanır; değişiklikler ağacın altında katlanıp açılır. */
     async toggle(panel: Panel): Promise<void> {
-        // Bir panel istendiğinde ayar ekranı yoldan çekilir.
+        // Bir panel istendiğinde ayar ve ekip ekranları yoldan çekilir.
         this.settingsView.close();
+        this.teamView.close();
         const open = this.panels()[panel];
         if (panel === 'agent' || panel === 'terminal') {
             const area = panel === 'agent' ? 'right' : 'bottom';

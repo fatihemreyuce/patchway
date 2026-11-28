@@ -4,6 +4,7 @@ import '../../src/browser/style/glass.css';
 import '../../src/browser/style/agent-logos.css';
 import '../../src/browser/style/explorer.css';
 import '../../src/browser/style/logo.css';
+import '../../src/browser/style/team.css';
 import { KeybindingContribution, LabelProviderContribution } from '@theia/core/lib/browser';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
@@ -42,6 +43,16 @@ import { PatchwayContribution } from './contribution.js';
 import { ReviewService } from './review-service.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
+import { ForbiddenService } from './forbidden-service.js';
+import { ForbiddenMenu } from './forbidden-menu.js';
+import { Headless } from './headless.js';
+import { RefereeService } from './referee-service.js';
+import { Handoff } from './handoff.js';
+import { DuelModel } from './duel-model.js';
+import { RelayModel } from './relay-model.js';
+import { TeamView } from './team-view.js';
+import { TeamCommands } from './team-commands.js';
+import { Duel, DUEL_PATH } from '../common/protocol.js';
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(Maintenance).toDynamicValue(context =>
@@ -51,6 +62,19 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(TestService).toSelf().inSingletonScope();
     bind(ReviewService).toSelf().inSingletonScope();
     bind(TasksService).toSelf().inSingletonScope();
+    bind(ForbiddenService).toSelf().inSingletonScope();
+    bind(Headless).toSelf().inSingletonScope();
+    bind(RefereeService).toSelf().inSingletonScope();
+    bind(Duel).toDynamicValue(context =>
+        ServiceConnectionProvider.createProxy<Duel>(context.container, DUEL_PATH)).inSingletonScope();
+    for (const service of [Handoff, DuelModel, RelayModel, TeamView, TeamCommands]) {
+        bind(service).toSelf().inSingletonScope();
+    }
+    bind(CommandContribution).toService(TeamCommands);
+    bind(MenuContribution).toService(TeamCommands);
+    bind(ForbiddenMenu).toSelf().inSingletonScope();
+    bind(CommandContribution).toService(ForbiddenMenu);
+    bind(MenuContribution).toService(ForbiddenMenu);
     rebind(MonacoThemingService).to(PatchwayThemingService).inSingletonScope();
     rebind(ThemeServiceWithDB).to(PatchwayThemeService).inSingletonScope();
     rebind(TerminalWidget).to(ReadableTerminal).inTransientScope();

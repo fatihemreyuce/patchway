@@ -67,6 +67,16 @@ export class SendToAgent implements CommandContribution, MenuContribution, Keybi
         }
     }
 
+    /** Dosya ve satır başvurusu. */
+    reference(path: string, lines: Lines, note: string): string {
+        return mention(path, lines, note);
+    }
+
+    /** Hazır bir isteği ajanın terminaline Enter'a basmadan yazar. */
+    text(text: string): Promise<void> {
+        return this.send(text);
+    }
+
     /** Başarısız testin çıktısını dosyaya yazar ve ajanın terminaline düzeltme isteğini bırakır. */
     async failure(run: TestRun, changed: string[]): Promise<void> {
         const root = this.workspace.tryGetRoots()[0]?.resource;
