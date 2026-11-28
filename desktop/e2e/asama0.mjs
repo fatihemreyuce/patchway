@@ -372,6 +372,27 @@ try {
         await agents.getByRole('button', { name: `${command} komutunu listeden kaldır` }).click();
     });
 
+    await step('açık temada terminal düz zeminlidir ve soluk renkler okunur', async () => {
+        const theme = page.locator('#patchway-run .pw-theme');
+        await theme.getByRole('button', { name: 'Açık' }).click();
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-terminal-background').trim().toLowerCase() === '#f9fbff');
+        const agents = page.locator('.pw-agents');
+        await agents.locator('.pw-agent-results .pw-agent-row[title="Boş PowerShell"]').click();
+        await agents.locator('.xterm').waitFor();
+        await page.waitForTimeout(3000);
+        await agents.locator('.xterm').click();
+        // Ajanların kullandığı biçimler: ters yazı, soluk yazı, parlak sarı ve açık gri.
+        await enter(page, '$e = [char]27; Write-Host "$e[7mters yazi$e[0m  $e[2msoluk yazi$e[0m  $e[38;2;255;215;0mparlak sari$e[0m  $e[38;2;205;205;205macik gri$e[0m"; Set-Content -Path renk.txt -Value $env:COLORFGBG');
+        await until(written('renk.txt'), 'renk komutu çalışmadı');
+        if (text('renk.txt') !== '0;15') {
+            throw new Error(`COLORFGBG: ${text('renk.txt')}`);
+        }
+        await page.waitForTimeout(800);
+        await page.screenshot({ path: join(shots, 'desktop-terminal-acik.png') });
+        await agents.getByRole('button', { name: 'PowerShell terminalini kapat' }).click();
+        await theme.getByRole('button', { name: 'Koyu' }).click();
+    });
+
     await step('dosya düzenlenip diske kaydedilir', async () => {
         await page.locator('.theia-TreeNode', { hasText: 'merhaba.ts' }).first().dblclick();
         await page.locator('.monaco-editor .view-lines').first().click();
@@ -936,6 +957,60 @@ try {
         await row.hover();
         await page.getByRole('button', { name: 'echo hatirla komutunu listeden kaldır' }).click();
         await restore.waitFor({ state: 'detached' });
+    });
+
+    await step('ayar ekranı seçimleri anında uygular', async () => {
+        const view = page.locator('#patchway-settings');
+        // Virgülün fiziksel tuşu klavye düzenine göre değişir (Türkçe Q'da US ters bölü tuşu).
+        const comma = await page.evaluate(async () => [...(await navigator.keyboard.getLayoutMap())].find(([, key]) => key === ',')?.[0] ?? 'Comma');
+        await page.keyboard.press(`Control+${comma}`);
+        await view.getByRole('heading', { name: 'Görünüm' }).waitFor();
+        if (await page.locator('.pw-agents').isVisible()) {
+            throw new Error('arkadaki paneller görünüyor');
+        }
+        await page.screenshot({ path: join(shots, 'desktop-ayar.png') });
+        await view.getByRole('radio', { name: 'Kapalı' }).click();
+        await page.locator('body[data-pw-sky="off"]').waitFor();
+        await view.getByRole('radio', { name: 'Canlı' }).click();
+        await view.locator('[data-theme-card="light"]').click();
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-foreground').trim().toLowerCase() === '#131a33');
+        await view.locator('[data-theme-card="dark"]').click();
+        await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-foreground').trim().toLowerCase() === '#eef2ff');
+
+        await view.getByRole('navigation').getByRole('button', { name: 'Editör' }).click();
+        const size = view.getByRole('group', { name: 'Editör yazı boyutu' }).locator('output');
+        const before = Number(await size.textContent());
+        await view.getByRole('button', { name: 'Editör yazı boyutu: artır' }).click();
+        await view.getByRole('button', { name: 'Editör yazı boyutu: artır' }).click();
+        await page.waitForFunction(expected => document.querySelector('#patchway-settings output')?.textContent === expected, String(before + 2));
+        if (await view.locator('.pw-preview').evaluate(element => getComputedStyle(element).fontSize) !== `${before + 2}px`) {
+            throw new Error('örnek değişmedi');
+        }
+        await page.screenshot({ path: join(shots, 'desktop-ayar-editor.png') });
+
+        await view.getByRole('navigation').getByRole('button', { name: 'Ajanlar' }).click();
+        const custom = view.getByRole('textbox', { name: 'Özel komut' });
+        await custom.fill('echo ayardan');
+        await custom.press('Enter');
+        await view.locator('.pw-setting', { hasText: 'echo ayardan' }).first().waitFor();
+        await page.screenshot({ path: join(shots, 'desktop-ayar-ajan.png') });
+
+        await view.getByRole('searchbox', { name: 'Ayar ara' }).fill('TEST');
+        const command = view.getByRole('textbox', { name: 'Test komutu' });
+        await command.fill('node --version');
+        await command.press('Enter');
+        await view.getByRole('searchbox', { name: 'Ayar ara' }).fill('boyle bir ayar yok');
+        await view.getByText('Aramaya uyan ayar yok.').waitFor();
+        await page.keyboard.press('Escape');
+        await view.waitFor({ state: 'detached' });
+        // Kapanınca seçimler geçerli kalır ve paneller geri gelir.
+        await page.locator('#patchway-run .pw-command', { hasText: 'node --version' }).waitFor();
+        await page.locator('.pw-agent-row[title="echo ayardan başlat"]').waitFor();
+        await page.locator('#patchway-run button[aria-label="Ayarlar"]').click();
+        await view.getByRole('navigation').getByRole('button', { name: 'Ajanlar' }).click();
+        await view.locator('.pw-setting', { hasText: 'echo ayardan' }).getByRole('button', { name: 'Kaldır' }).click();
+        await view.getByRole('button', { name: 'Ayarları kapat' }).click();
+        await page.locator('.pw-agent-row[title="echo ayardan başlat"]').waitFor({ state: 'detached' });
     });
 
     await step('son projeler listeden açılır ve kaldırılır', async () => {

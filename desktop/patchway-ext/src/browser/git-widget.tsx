@@ -16,6 +16,7 @@ import { repositoryName } from '../common/github.js';
 import { ConnectCard, repositoryItems } from './git-connect.js';
 import { GitModel } from './git-model.js';
 import { MessageWriter, Selected } from './message-writer.js';
+import { readSettings } from './settings-store.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 
@@ -73,7 +74,8 @@ export class GitWidget extends ReactWidget {
     protected signingIn = false;
     /** Kullanıcı yazmadıysa klasör adından önerilir. */
     protected newName: string | undefined;
-    protected newPrivate = true;
+    /** Kullanıcı kartta seçmediyse ayardaki görünürlük kullanılır. */
+    protected newPrivate: boolean | undefined;
     /** Kullanıcının işaretini değiştirdiği dosyalar; diğerleri varsayılanı izler. */
     protected readonly chosen = new Map<string, boolean>();
     protected readonly originals = new Set<string>();
@@ -187,7 +189,7 @@ export class GitWidget extends ReactWidget {
                     <span className="codicon codicon-cloud" aria-hidden="true" /><span>{displayRemote(repository.remote)}</span>
                 </button>
                 : <ConnectCard accounts={this.accounts} account={this.account} busy={!!this.busy} signingIn={this.signingIn}
-                    name={this.newName ?? repositoryName(name)} isPrivate={this.newPrivate}
+                    name={this.newName ?? repositoryName(name)} isPrivate={this.newPrivate ?? readSettings().privateRepo}
                     onAccount={account => { this.account = account; this.update(); }}
                     onName={value => { this.newName = value; this.update(); }}
                     onPrivate={value => { this.newPrivate = value; this.update(); }}
@@ -217,7 +219,8 @@ export class GitWidget extends ReactWidget {
 
     protected async createRepository(repository: GitRepository, name: string): Promise<void> {
         const account = this.account!;
-        if (!this.newPrivate) {
+        const isPrivate = this.newPrivate ?? readSettings().privateRepo;
+        if (!isPrivate) {
             const confirmed = await new ConfirmDialog({
                 title: 'Herkese açık depo oluşturulsun mu?',
                 msg: `${account}/${name} herkese açık olacak; gönderdiğin kodu herkes görebilir.`,
@@ -228,7 +231,7 @@ export class GitWidget extends ReactWidget {
             }
         }
         await this.work('remote', async () => {
-            const created = await this.github.create(account, name, this.newPrivate);
+            const created = await this.github.create(account, name, isPrivate);
             await this.git.setRemote(repository.root, created.url);
             this.messages.info(this.model.commits.length
                 ? `${created.name} oluşturuldu. Göndermek için “Yayınla” düğmesine bas.`
@@ -256,7 +259,7 @@ export class GitWidget extends ReactWidget {
     }
 
     protected async writeMessage(repository: GitRepository, files: GitFile[], change: boolean): Promise<void> {
-        const selected: Selected | undefined = (!change && this.writer.selected) || await this.writer.pick();
+        const selected: Selected | undefined = (!change && this.writer.preferred) || await this.writer.pick();
         if (!selected || this.writing) {
             return;
         }
@@ -297,7 +300,7 @@ export class GitWidget extends ReactWidget {
                         : <React.Fragment>
                             <span className="pw-git-split">
                                 <button className="pw-git-suggest" disabled={!selected.length}
-                                    title={this.writer.selected ? `${this.writer.selected.name} yazsın` : 'Ajan seç'}
+                                    title={this.writer.preferred ? `${this.writer.preferred.name} yazsın` : 'Ajan seç'}
                                     onClick={() => this.act(() => this.writeMessage(repository, selected.map(entry => entry.file), false))}>
                                     <span className="codicon codicon-sparkle" aria-hidden="true" />Ajanla yaz
                                 </button>

@@ -28,6 +28,7 @@ export const SHORTCUTS = [
     { id: 'patchway.panel.terminal', group: 'Paneller', label: 'Terminali aç veya kapat', key: 'ctrlcmd+j' },
     { id: 'patchway.test.run', group: 'Diğer', label: 'Testi çalıştır', key: 'alt+shift+t' },
     { id: 'patchway.theme.toggle', group: 'Diğer', label: 'Açık ve koyu temayı değiştir', key: 'alt+shift+k' },
+    { id: 'patchway.settings.open', group: 'Diğer', label: 'Ayarları aç veya kapat', key: 'ctrlcmd+,' },
     { id: 'patchway.shortcuts.show', group: 'Diğer', label: 'Klavye kısayollarını göster', key: 'alt+shift+y' },
 ] as const satisfies readonly Shortcut[];
 

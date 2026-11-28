@@ -15,7 +15,8 @@ import { ContributedTerminalProfileStore, TerminalProfileService, TerminalProfil
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { MANUAL_SESSION } from '../common/events.js';
 import { AgentPanel } from './agent-panel.js';
-import { POWERSHELL } from './powershell.js';
+import { powershell } from './powershell.js';
+import { SettingsStore } from './settings-store.js';
 import { ExplorerContribution } from './explorer/explorer-contribution.js';
 import { EditorInfo } from './editor-info.js';
 import { GitWidget } from './git-widget.js';
@@ -40,6 +41,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     @inject(ContributedTerminalProfileStore) protected readonly profileStore: TerminalProfileStore;
     @inject(PreferenceService) protected readonly preferences: PreferenceService;
     @inject(ThemeService) protected readonly themes: ThemeService;
+    @inject(SettingsStore) protected readonly settings: SettingsStore;
     @inject(MenuModelRegistry) protected readonly menus: MenuModelRegistry;
     @inject(CommandRegistry) protected readonly commands: CommandRegistry;
     @inject(WidgetManager) protected readonly widgets: WidgetManager;
@@ -67,6 +69,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     async onDidInitializeLayout(app: FrontendApplication): Promise<void> {
         this.app = app;
         await this.applyTheme();
+        this.applyLook();
         await this.preferPowerShell();
         await this.showIndentGuides();
         await this.styleTerminal();
@@ -170,6 +173,8 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     }
 
     protected async toggleTheme(): Promise<void> {
+        // Elle seçim, sistemi izlemeyi kapatır.
+        this.settings.set({ followSystem: false });
         const next = this.themes.getCurrentTheme().type === 'light' ? DARK_THEME.id : LIGHT_THEME.id;
         await this.useTheme(next);
     }
@@ -197,6 +202,32 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         });
     }
 
+    /** Arka plan yoğunluğu ve Windows temasını izleme. */
+    protected applyLook(): void {
+        const dark = window.matchMedia('(prefers-color-scheme: dark)');
+        // Theia her tema değişiminde pencereyi o moda sabitler; izlerken sistem moduna geri alınır.
+        const core = (window as unknown as { electronTheiaCore?: { setTheme(mode: string): void } }).electronTheiaCore;
+        const apply = () => {
+            const { sky, followSystem } = this.settings.value;
+            document.body.dataset.pwSky = sky;
+            if (followSystem) {
+                core?.setTheme('system');
+                // Sistem modu geçerli olduktan sonra okunur.
+                window.setTimeout(() => {
+                    const id = dark.matches ? DARK_THEME.id : LIGHT_THEME.id;
+                    if (this.settings.value.followSystem && this.themes.getCurrentTheme().id !== id) {
+                        this.useTheme(id).then(() => window.setTimeout(() => core?.setTheme('system'), 100));
+                    }
+                }, 150);
+            } else {
+                core?.setTheme(this.themes.getCurrentTheme().type === 'light' ? 'light' : 'dark');
+            }
+        };
+        this.settings.onDidChange(apply);
+        dark.addEventListener('change', () => this.settings.value.followSystem && apply());
+        apply();
+    }
+
     protected async useTheme(id: string): Promise<void> {
         this.themes.setCurrentTheme(id, false);
         await this.preferences.set('workbench.colorTheme', id, PreferenceScope.User);
@@ -211,7 +242,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         }
         const id = 'Patchway PowerShell';
         this.profileStore.registerTerminalProfile(id, new ShellTerminalProfile(this.terminals, {
-            ...POWERSHELL, title: 'PowerShell',
+            ...powershell(), title: 'PowerShell',
         }));
         this.profiles.setDefaultProfile(id);
     }
@@ -246,7 +277,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         const initial = this.terminals.all.filter(widget => this.app.shell.getAreaFor(widget) === 'bottom');
         const [root] = await this.workspace.roots;
         const terminal = await this.terminals.newTerminal({
-            ...POWERSHELL, title: 'PowerShell', cwd: root?.resource.toString(),
+            ...powershell(), title: 'PowerShell', cwd: root?.resource.toString(),
         });
         await terminal.start();
         await this.terminals.open(terminal, { widgetOptions: { area: 'bottom' }, mode: 'reveal' });

@@ -10,6 +10,7 @@ import { AgentPanel } from './agent-panel.js';
 import { GitModel } from './git-model.js';
 import { GitWidget } from './git-widget.js';
 import { labelFor } from '../common/shortcuts.js';
+import { SettingsView } from './settings-view.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 import { TestService } from './test-service.js';
@@ -33,6 +34,7 @@ export class RunBar extends ReactWidget {
     @inject(WidgetManager) protected readonly widgets: WidgetManager;
     @inject(TasksService) protected readonly tasks: TasksService;
     @inject(GitModel) protected readonly git: GitModel;
+    @inject(SettingsView) protected readonly settingsView: SettingsView;
 
     @postConstruct()
     protected init(): void {
@@ -67,7 +69,7 @@ export class RunBar extends ReactWidget {
     }
 
     protected refreshPanels(): void {
-        const now = JSON.stringify(this.panels());
+        const now = JSON.stringify([this.panels(), this.settingsView.isAttached]);
         if (now !== this.shown) {
             this.shown = now;
             this.update();
@@ -76,6 +78,8 @@ export class RunBar extends ReactWidget {
 
     /** Dosyalar ve ajan paneli açılıp kapanır; değişiklikler ağacın altında katlanıp açılır. */
     async toggle(panel: Panel): Promise<void> {
+        // Bir panel istendiğinde ayar ekranı yoldan çekilir.
+        this.settingsView.close();
         const open = this.panels()[panel];
         if (panel === 'agent' || panel === 'terminal') {
             const area = panel === 'agent' ? 'right' : 'bottom';
@@ -168,7 +172,8 @@ export class RunBar extends ReactWidget {
                 onClick={() => this.commands.executeCommand('patchway.shortcuts.show')}>
                 <span className="codicon codicon-keyboard" aria-hidden="true" />
             </button>
-            <button title="Ayarlar" aria-label="Ayarlar" onClick={() => this.commands.executeCommand('preferences:open')}>
+            <button title={`Ayarlar (${labelFor('patchway.settings.open')})`} aria-label="Ayarlar" aria-pressed={this.settingsView.isAttached}
+                onClick={() => this.commands.executeCommand('patchway.settings.open').then(() => this.refreshPanels())}>
                 <span className="codicon codicon-settings" aria-hidden="true" />
             </button>
         </React.Fragment>;

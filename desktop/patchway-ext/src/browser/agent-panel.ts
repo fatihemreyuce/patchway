@@ -8,11 +8,11 @@ import { Activity } from '../common/activity.js';
 import { Agent, AGENTS, installedAgents, matchesAgent } from '../common/agents.js';
 import { Maintenance } from '../common/protocol.js';
 import { ManualTask } from './manual-task.js';
-import { POWERSHELL } from './powershell.js';
+import { CUSTOM_CHANGED, customCommands, saveCustomCommands } from './custom-commands.js';
+import { powershell } from './powershell.js';
+import { readSettings, SettingsStore } from './settings-store.js';
 import { TasksService } from './tasks-service.js';
 
-/** Kullanıcının kendi eklediği komutlar bu anahtarda saklanır. */
-const CUSTOM = 'patchway.agents.custom';
 
 /** Açık ajan sekmeleri proje bazında bu anahtarda saklanır. */
 const TABS = 'patchway.agent.tabs';
@@ -47,6 +47,7 @@ export class AgentPanel extends BaseWidget {
     @inject(ManualTask) protected readonly manual: ManualTask;
     @inject(ApplicationShell) protected readonly shell: ApplicationShell;
     @inject(StorageService) protected readonly storage: StorageService;
+    @inject(SettingsStore) protected readonly settings: SettingsStore;
 
     protected readonly bar = new Widget();
     protected readonly open = document.createElement('div');
@@ -103,6 +104,11 @@ export class AgentPanel extends BaseWidget {
                 this.draw();
             }
         });
+        // Ayar ekranındaki gizleme ve özel komut değişiklikleri hemen görünür.
+        const redraw = () => this.draw();
+        window.addEventListener(CUSTOM_CHANGED, redraw);
+        this.toDispose.push({ dispose: () => window.removeEventListener(CUSTOM_CHANGED, redraw) });
+        this.toDispose.push(this.settings.onDidChange(redraw));
         // Yeni kurulan ajan, pencereye dönülünce listede görünür.
         const rescan = () => this.scan();
         window.addEventListener('focus', rescan);
@@ -145,7 +151,7 @@ export class AgentPanel extends BaseWidget {
             if (!tab.activity) {
                 continue;
             }
-            if (tab.activity.finished(now) && !(tab === this.current && this.isVisible && document.hasFocus())) {
+            if (tab.activity.finished(now) && readSettings().notifyIdle && !(tab === this.current && this.isVisible && document.hasFocus())) {
                 tab.waiting = true;
                 this.messages.info(`${tab.name} durdu; senden yanıt bekliyor olabilir.`, 'Göster').then(async action => {
                     if (action && !tab.terminal.isDisposed) {
@@ -240,7 +246,9 @@ export class AgentPanel extends BaseWidget {
         const ready = this.element('ul', 'pw-agent-list');
         const others: Agent[] = [];
         if (this.installed) {
-            for (const agent of AGENTS.filter(candidate => matchesAgent(candidate, query))) {
+            // Gizlenen ajan yalnızca aranınca çıkar.
+            const hidden = query ? [] : readSettings().hiddenAgents;
+            for (const agent of AGENTS.filter(candidate => matchesAgent(candidate, query) && !hidden.includes(candidate.id))) {
                 const command = this.installed[agent.id];
                 if (command) {
                     ready.appendChild(this.row(agent.name, `${command} başlat`, this.agentLogo(agent), command,
@@ -375,17 +383,11 @@ export class AgentPanel extends BaseWidget {
     }
 
     protected custom(): string[] {
-        try {
-            const saved = JSON.parse(window.localStorage.getItem(CUSTOM) ?? '[]');
-            return Array.isArray(saved) ? saved.filter(command => typeof command === 'string') : [];
-        } catch {
-            return [];
-        }
+        return customCommands();
     }
 
     protected saveCustom(commands: string[]): void {
-        window.localStorage.setItem(CUSTOM, JSON.stringify(commands));
-        this.draw();
+        saveCustomCommands(commands);
     }
 
     protected element(tag: string, className: string, text?: string): HTMLElement {
@@ -426,7 +428,7 @@ export class AgentPanel extends BaseWidget {
             const [root] = await this.workspace.roots;
             const name = title ?? 'PowerShell';
             const terminal = await this.terminals.newTerminal({
-                ...POWERSHELL, title: name, cwd: root?.resource.toString(),
+                ...powershell(), title: name, cwd: root?.resource.toString(),
             });
             await terminal.start();
             const button = document.createElement('div');

@@ -236,3 +236,81 @@ body.pw-welcoming #patchway-info { display: none; }
 .pw-start-repo > .codicon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; background: var(--pw-pick); font-size: 24px; color: var(--pw-accent); }
 .pw-start-repo p { margin: 0; color: var(--pw-dim); line-height: 1.5; }
 .pw-start-repo .pw-connect-main { align-self: stretch; }
+
+/* Arka plan yoğunluğu. */
+body[data-pw-sky='soft'] { --pw-sky: 30%; }
+body[data-pw-sky='off'] { --pw-sky: 0%; }
+
+/* Ayar ekranı: başlık ile dock arasını kaplar; arkadaki paneller görünmez. */
+body.pw-configuring #theia-app-shell #theia-left-right-split-panel, body.pw-configuring #patchway-info, body.pw-configuring #patchway-header .pw-search { visibility: hidden; }
+#patchway-settings { position: fixed; top: 54px; right: 0; bottom: 74px; left: 0; z-index: 550; display: flex; justify-content: center; padding: 0 20px 6px; font-size: 13px; }
+.pw-settings-sheet { display: grid; grid-template-columns: 224px minmax(0, 1fr); width: min(1120px, 100%); overflow: hidden; border: 1px solid var(--pw-line); border-radius: 22px; background: var(--pw-glass); box-shadow: var(--pw-shadow), inset 0 1px 0 var(--pw-shine); backdrop-filter: blur(30px) saturate(160%); }
+#patchway-settings button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#patchway-settings button:focus-visible, #patchway-settings input:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 2px; }
+.pw-settings-sheet nav { display: flex; flex-direction: column; gap: 3px; overflow: auto; padding: 16px 12px; border-right: 1px solid var(--pw-line); }
+.pw-find { display: flex; flex: none; align-items: center; gap: 8px; height: 34px; margin-bottom: 12px; padding: 0 10px; border: 1px solid var(--pw-line); border-radius: 11px; background: var(--pw-hover); color: var(--pw-dim); }
+.pw-find:focus-within { border-color: var(--pw-accent); }
+#patchway-settings .pw-find input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--theia-foreground); font: inherit; }
+#patchway-settings nav button { display: flex; flex: none; align-items: center; gap: 11px; height: 36px; padding: 0 12px; border-radius: 11px; color: var(--pw-dim); text-align: left; }
+#patchway-settings nav button:hover { background: var(--pw-hover); color: var(--theia-foreground); }
+#patchway-settings nav button[aria-current='true'] { background: var(--pw-pick); box-shadow: inset 0 0 0 1px var(--pw-line); color: var(--theia-foreground); font-weight: 600; }
+#patchway-settings nav button[aria-current='true'] .codicon { color: var(--pw-accent); }
+#patchway-settings nav .pw-advanced { height: 30px; margin-top: auto; font-size: 12px; }
+.pw-settings-body { display: flex; flex-direction: column; min-height: 0; background: var(--pw-glass-strong); }
+.pw-settings-body header { display: flex; flex: none; align-items: flex-start; justify-content: space-between; padding: 20px 28px 4px; }
+.pw-settings-body h1 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.pw-settings-body header p { margin: 4px 0 0; color: var(--pw-dim); }
+#patchway-settings header button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: var(--pw-dim); }
+#patchway-settings header button:hover { background: var(--pw-hover); }
+.pw-settings-scroll { flex: 1; overflow: auto; padding: 4px 28px 28px; }
+.pw-card-list { margin-top: 14px; border: 1px solid var(--pw-line); border-radius: 16px; background: var(--pw-hover); }
+.pw-card-list h2 { margin: 0; padding: 12px 16px 2px; font-size: 12px; font-weight: 600; color: var(--pw-dim); }
+.pw-setting { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 12px 16px; }
+.pw-setting + .pw-setting { border-top: 1px solid var(--pw-line); }
+.pw-setting > div:not([role]) { flex: 1; min-width: 180px; }
+.pw-setting b { display: block; font-weight: 600; }
+.pw-setting small { display: block; margin-top: 1px; color: var(--pw-dim); font-size: 12px; }
+.pw-setting .pw-logo, .pw-setting .pw-monogram { flex: none; width: 24px; height: 24px; }
+#patchway-settings .pw-switch { position: relative; flex: none; width: 40px; height: 23px; padding: 0; border: 1px solid var(--pw-line); border-radius: 99px; background: var(--pw-pick); }
+.pw-switch i { position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: var(--pw-dim); transition: transform .16s; }
+#patchway-settings .pw-switch[aria-checked='true'] { background: var(--pw-accent); }
+.pw-switch[aria-checked='true'] i { background: #fff; transform: translateX(17px); }
+.pw-segment { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--pw-line); border-radius: 12px; background: var(--pw-hover); }
+#patchway-settings .pw-segment button { height: 28px; padding: 0 12px; border-radius: 9px; color: var(--pw-dim); white-space: nowrap; }
+#patchway-settings .pw-segment button[aria-checked='true'] { background: var(--pw-fill); color: var(--pw-on-fill); font-weight: 600; }
+.pw-step { display: flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--pw-line); border-radius: 12px; background: var(--pw-hover); }
+#patchway-settings .pw-step button { width: 30px; height: 28px; border-radius: 9px; font-size: 16px; }
+#patchway-settings .pw-step button:hover { background: var(--pw-pick); }
+.pw-step output { min-width: 38px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+#patchway-settings .pw-text { box-sizing: border-box; width: min(300px, 100%); height: 32px; padding: 0 12px; border: 1px solid var(--pw-line); border-radius: 10px; background: var(--pw-hover); color: var(--theia-foreground); font: 12.5px var(--theia-code-font-family); }
+#patchway-settings .pw-quiet { height: 30px; padding: 0 14px; border-radius: 10px; background: var(--pw-pick); white-space: nowrap; }
+.pw-account { display: flex; align-items: center; gap: 10px; }
+.pw-account i { width: 8px; height: 8px; border-radius: 50%; background: var(--pw-green); }
+.pw-muted { color: var(--pw-dim); }
+.pw-setting kbd { display: inline-block; min-width: 24px; margin-left: 5px; padding: 2px 8px; border: 1px solid var(--pw-line); border-bottom-width: 2px; border-radius: 7px; background: var(--pw-hover); font: 12px var(--theia-ui-font-family); text-align: center; }
+.pw-none { margin-top: 40px; color: var(--pw-dim); text-align: center; }
+.pw-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+#patchway-settings .pw-themes button { padding: 10px; border: 1px solid var(--pw-line); border-radius: 18px; text-align: left; }
+#patchway-settings .pw-themes button[aria-checked='true'] { border-color: var(--pw-accent); box-shadow: 0 0 0 1px var(--pw-accent); }
+.pw-themes figure { display: grid; grid-template-columns: 22% 1fr 26%; grid-template-rows: 1fr 14px; gap: 5px; height: 104px; margin: 0; padding: 9px; border-radius: 11px; }
+.pw-themes figure i { border-radius: 6px; }
+.pw-themes figure i:last-child { grid-column: 1 / -1; justify-self: center; width: 46%; border-radius: 99px; }
+.pw-themes [data-theme-card='dark'] figure { background: radial-gradient(at 0 0, #2563eb99, transparent 60%), radial-gradient(at 100% 100%, #3b2fb8aa, transparent 60%), #080d1c; }
+.pw-themes [data-theme-card='dark'] figure i { border: 1px solid #ffffff1f; background: rgba(20, 28, 56, .85); }
+.pw-themes [data-theme-card='light'] figure { background: radial-gradient(at 0 0, #8fb4ff, transparent 60%), radial-gradient(at 100% 100%, #c3c6ff, transparent 60%), #e6ecfa; }
+.pw-themes [data-theme-card='light'] figure i { border: 1px solid #fff; background: #ffffffcc; }
+.pw-themes button > span { display: flex; align-items: center; gap: 8px; padding: 9px 4px 1px; font-weight: 600; }
+.pw-themes [aria-checked='true'] .codicon { color: var(--pw-accent); }
+.pw-preview { overflow: auto; margin: 14px 0 0; padding: 14px 18px; border: 1px solid var(--pw-line); border-radius: 16px; background: var(--theia-editor-background); color: var(--theia-foreground); line-height: 1.75; }
+.pw-preview i { font-style: normal; color: var(--pw-red); }
+.pw-preview b { font-weight: 400; color: var(--pw-accent); }
+.pw-preview u { text-decoration: none; color: var(--pw-warn); }
+.pw-preview s { text-decoration: none; color: var(--pw-green); }
+.pw-cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: text-bottom; background: var(--theia-foreground); }
+.pw-cursor[data-cursor='line'] { width: 2px; }
+.pw-cursor[data-cursor='underline'] { height: 2px; }
+@media (max-width: 820px) { .pw-settings-sheet { grid-template-columns: 170px minmax(0, 1fr); } .pw-themes { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .pw-switch i { transition: none; } }
+
+/* Terminalin çevresindeki boşluk terminalle aynı zemindedir. */
+.pw-agents > .terminal-container, #theia-bottom-content-panel .terminal-container { background: var(--theia-terminal-background); }

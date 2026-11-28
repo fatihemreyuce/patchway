@@ -4,6 +4,7 @@ import { AGENTS, installedAgents } from '../common/agents.js';
 import { WRITERS } from '../common/commit-writer.js';
 import { GitFile } from '../common/git.js';
 import { CommitWriter, Maintenance, WriterChoice } from '../common/protocol.js';
+import { readSettings } from './settings-store.js';
 
 const CHOICE = 'patchway.commit.writer';
 const AGREED = 'patchway.commit.agreed';
@@ -31,6 +32,15 @@ export class MessageWriter {
         }
     }
 
+    select(selected: Selected): void {
+        window.localStorage.setItem(CHOICE, JSON.stringify(selected));
+    }
+
+    /** Doğrudan kullanılacak seçim; her seferinde sorulacaksa tanımsız. */
+    get preferred(): Selected | undefined {
+        return readSettings().askWriter ? undefined : this.selected;
+    }
+
     /** Kurulu ve mesaj yazabilen ajanlar ile özel komut arasından seçtirir. */
     async pick(): Promise<Selected | undefined> {
         const installed = installedAgents(await this.maintenance.commands(AGENTS.flatMap(agent => agent.commands)));
@@ -54,7 +64,7 @@ export class MessageWriter {
             }
             selected = { choice: { command: command.trim() }, name: command.trim().split(' ')[0] };
         }
-        window.localStorage.setItem(CHOICE, JSON.stringify(selected));
+        this.select(selected);
         return selected;
     }
 

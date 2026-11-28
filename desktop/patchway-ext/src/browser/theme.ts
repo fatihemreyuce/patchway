@@ -60,7 +60,8 @@ function theme(id: string, label: string, type: 'dark' | 'light', p: Palette) {
                 'tab.inactiveForeground': p.dim, 'tab.border': CLEAR, 'tab.activeBorder': CLEAR,
                 'panel.background': CLEAR, 'panel.border': CLEAR, 'panelTitle.activeForeground': p.text,
                 'panelTitle.inactiveForeground': p.dim, 'panelTitle.activeBorder': p.accent,
-                'terminal.background': CLEAR, 'terminal.foreground': p.text, 'terminalCursor.foreground': p.text,
+                // Saydam zeminde terminal kendini siyah sanar: ters yazı kutuya döner, ajanlar yanlış renk seçer.
+                'terminal.background': p.editor, 'terminal.foreground': p.text, 'terminalCursor.foreground': p.text,
                 ...Object.fromEntries(TERMINAL_COLORS.map((color, i) => [`terminal.ansi${color}`, p.ansi[i]])),
                 'statusBar.background': CLEAR, 'statusBar.foreground': p.dim, 'statusBar.border': CLEAR,
                 'statusBar.noFolderBackground': CLEAR,

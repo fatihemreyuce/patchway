@@ -65,6 +65,15 @@ export class TestService {
         return true;
     }
 
+    /** Ayar ekranından yazılan komut; boşsa komut kaldırılır. */
+    async save(command: string): Promise<void> {
+        if (this.root) {
+            this.command = command;
+            await this.storage.setData(this.key(this.root), command || undefined);
+            this.changed.fire();
+        }
+    }
+
     async run(): Promise<TestRun | undefined> {
         if (this.running || !this.command && !await this.configure()) {
             return undefined;

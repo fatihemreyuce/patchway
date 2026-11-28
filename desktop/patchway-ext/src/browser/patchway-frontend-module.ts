@@ -16,11 +16,13 @@ import { PatchwayThemeService, PatchwayThemingService } from './theming-service.
 import { AgentPanel } from './agent-panel.js';
 import { ManualTask } from './manual-task.js';
 import { TerminalWidget } from '@theia/terminal/lib/browser/base/terminal-widget';
-import { ClearTerminal } from './clear-terminal.js';
+import { ReadableTerminal } from './readable-terminal.js';
 import { Header } from './header.js';
 import { SendToAgent } from './send-to-agent.js';
 import { CommitWriter, COMMIT_WRITER_PATH, Git, GIT_PATH } from '../common/protocol.js';
 import { MessageWriter } from './message-writer.js';
+import { SettingsStore } from './settings-store.js';
+import { SettingsView } from './settings-view.js';
 import { GitHub, GITHUB_PATH } from '../common/protocol.js';
 import { EditorInfo } from './editor-info.js';
 import { GitModel } from './git-model.js';
@@ -49,12 +51,14 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(TasksService).toSelf().inSingletonScope();
     rebind(MonacoThemingService).to(PatchwayThemingService).inSingletonScope();
     rebind(ThemeServiceWithDB).to(PatchwayThemeService).inSingletonScope();
-    rebind(TerminalWidget).to(ClearTerminal).inTransientScope();
+    rebind(TerminalWidget).to(ReadableTerminal).inTransientScope();
     bind(Git).toDynamicValue(context =>
         ServiceConnectionProvider.createProxy<Git>(context.container, GIT_PATH)).inSingletonScope();
     bind(CommitWriter).toDynamicValue(context =>
         ServiceConnectionProvider.createProxy<CommitWriter>(context.container, COMMIT_WRITER_PATH)).inSingletonScope();
     bind(MessageWriter).toSelf().inSingletonScope();
+    bind(SettingsStore).toSelf().inSingletonScope();
+    bind(SettingsView).toSelf().inSingletonScope();
     bind(GitHub).toDynamicValue(context =>
         ServiceConnectionProvider.createProxy<GitHub>(context.container, GITHUB_PATH)).inSingletonScope();
     bind(GitModel).toSelf().inSingletonScope();

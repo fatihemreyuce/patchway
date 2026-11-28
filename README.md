@@ -75,10 +75,13 @@ flowchart LR
 | `Ctrl+Shift+E` / `G` / `A` | Dosyalar / Değişiklikler / Ajan paneli |
 | `Alt+Shift+G` | Git paneli |
 | `Ctrl+J` | Terminal |
+| `Ctrl+,` | Ayarlar |
 | `Alt+Shift+T` | Testi çalıştır |
 | `Alt+Shift+K` | Açık / koyu tema |
 
 Tek `Alt` harfli kısayollar yalnızca editörde çalışır; terminaldeki ajanın tuşlarına karışmaz.
+
+**Ayar ekranı** (`Ctrl+,`): görünüm, editör, terminal, ajanlar, Git ve test, kısayollar; arama ve canlı örnek. Ayrıntılı ayarlar “Tüm ayarlar (gelişmiş)” altındadır.
 
 Paneller renkli bir zemin üstünde yüzen yarı saydam yüzeylerdir. Durum çubuğu ve yan simge çubukları yoktur.
 
