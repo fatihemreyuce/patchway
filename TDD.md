@@ -3,8 +3,8 @@
 | Alan | Karar |
 |---|---|
 | Ürün adı | **Patchway** |
-| Durum | Windows uygulaması; Linux ve macOS derlemeleri otomatik denenir; yayımlanmış sürüm yok (29 Kasım 2026) |
-| Dağıtım hedefi | Windows (NSIS), Linux (AppImage, deb), macOS Apple Silicon (dmg, imzasız) |
+| Durum | Windows uygulaması; Linux ve macOS derlemeleri otomatik denenir; 0.1.0 sürümü yayımlandı (29 Kasım 2026) |
+| Dağıtım hedefi | GitHub Releases: Windows (NSIS), Linux (AppImage, deb), macOS Apple Silicon ve Intel (dmg); hepsi imzasız |
 | Temel | Eclipse Theia 1.77, TypeScript, Electron |
 | Lisans | Apache-2.0, açık kaynak |
 | Amaç | Tek kişilik öğrenme projesi |
@@ -144,7 +144,7 @@ Otomatik denemelerde gerçek ajan çalıştırılmaz. İlk ölçümler [docs/olc
 
 | Konu | Not |
 |---|---|
-| Yayımlama | GitHub sürümü, kod imzalama ve otomatik güncelleme kararlaştırılmadı |
+| Yayımlama | `v*` etiketi taslak sürüm hazırlar, elle yayımlanır; kod imzalama ve otomatik güncelleme yok |
 | Hata ayıklayıcı | Eklenmedi; menü maddeleri gizli |
 | Diğer ajanlar için hook | Codex ve Antigravity görev sınırını kendisi bildirmiyor |
 | Çeviriler | Anadili konuşanlarca gözden geçirilmedi; Theia ve editörün kendi metinleri kısmen İngilizce |

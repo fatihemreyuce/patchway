@@ -14,7 +14,7 @@ Terminaldeki yapay zekâ kodlama ajanlarının işini **görünür, incelenebili
 ![Durum](https://img.shields.io/badge/durum-erken%20geli%C5%9Ftirme-b7791f)
 ![Dil](https://img.shields.io/badge/aray%C3%BCz-11%20dil-6b5bd6)
 
-[Özellikler](#özellikler) · [Kurulum](#kurulum) · [İlk deneme](#ilk-deneme) · [Gizlilik](#gizlilik-ve-güvenlik) · [Sınırlar](#bilinen-sınırlar) · [Geliştirme](#geliştirme)
+[İndir](#indir) · [Özellikler](#özellikler) · [Kurulum](#kurulum) · [İlk deneme](#ilk-deneme) · [Gizlilik](#gizlilik-ve-güvenlik) · [Sınırlar](#bilinen-sınırlar) · [Geliştirme](#geliştirme)
 
 <br>
 
@@ -23,7 +23,25 @@ Terminaldeki yapay zekâ kodlama ajanlarının işini **görünür, incelenebili
 </div>
 
 > [!IMPORTANT]
-> Patchway **erken geliştirme aşamasındadır**. Yayımlanmış bir kurulum dosyası yoktur; kaynaktan derlenir. Özelliklerin çoğu ajan olayları taklit edilerek otomatik denendi, **gerçek ajanla doğrulaması henüz tamamlanmadı**.
+> Patchway **erken geliştirme aşamasındadır**; ilk sürümü deneme amaçlıdır. Özelliklerin çoğu ajan olayları taklit edilerek otomatik denendi, **gerçek ajanla doğrulaması henüz tamamlanmadı**.
+
+## İndir
+
+| Sistem | Dosya |
+|---|---|
+| Windows 11 (x64) | [**Patchway-Setup-windows-x64.exe**](https://github.com/fatihemreyuce/patchway/releases/latest/download/Patchway-Setup-windows-x64.exe) |
+| macOS, Apple Silicon | [**Patchway-mac-arm64.dmg**](https://github.com/fatihemreyuce/patchway/releases/latest/download/Patchway-mac-arm64.dmg) |
+| macOS, Intel | [**Patchway-mac-x64.dmg**](https://github.com/fatihemreyuce/patchway/releases/latest/download/Patchway-mac-x64.dmg) |
+| Linux (Debian, Ubuntu) | [**Patchway-linux-amd64.deb**](https://github.com/fatihemreyuce/patchway/releases/latest/download/Patchway-linux-amd64.deb) |
+| Linux (diğer) | [**Patchway-linux-x86_64.AppImage**](https://github.com/fatihemreyuce/patchway/releases/latest/download/Patchway-linux-x86_64.AppImage) |
+
+Paketler **imzasızdır**; ilk açılışta sistem bir kez uyarır:
+
+- **Windows:** SmartScreen penceresinde **Ek bilgi → Yine de çalıştır**.
+- **macOS:** uygulamayı bir kez açmayı dene, sonra **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç**.
+- **Linux:** AppImage için önce `chmod +x`; `libfuse2` gerekebilir. Yeni Ubuntu sürümlerinde `.deb` paketini kullan.
+
+Claude Code bağlantısı bilgisayarında `node`, Git özellikleri `git` ister. Otomatik güncelleme yoktur; yeni sürümü yeniden indirirsin. Bütün sürümler: [Releases](https://github.com/fatihemreyuce/patchway/releases).
 
 ## Neden Patchway?
 
@@ -145,7 +163,7 @@ Hook'u olmayan ajanlarda aynı inceleme **Görevi başlat / Görevi bitir** dü�
 |---|---|
 | Windows 11 | Günlük geliştirme ve tam uçtan uca deneme burada yapılır |
 | Linux (x64) | GitHub'ın Ubuntu 22.04 makinesinde derlenip kısa denemeden geçer; gerçek bilgisayarda elle denenmedi |
-| macOS (Apple Silicon) | GitHub'ın macOS makinesinde derlenip kısa denemeden geçer; gerçek bilgisayarda elle denenmedi |
+| macOS (Apple Silicon ve Intel) | GitHub'ın macOS makinelerinde derlenip kısa denemeden geçer; gerçek bilgisayarda elle denenmedi |
 
 Kaynaktan derlemek için:
 
@@ -181,15 +199,15 @@ npm start -- "/yol/projen"               # klasör yolu isteğe bağlıdır
 npm run dist
 ```
 
-Çalıştığın sistemin paketi `desktop/dist-installer` içine üretilir:
+Hazır paketler için [İndir](#indir) bölümüne bak. Kendin üretirsen çalıştığın sistemin paketi `desktop/dist-installer` içine yazılır:
 
 | Sistem | Dosya | İlk açılış |
 |---|---|---|
-| Windows | `Patchway-Kurulum-<sürüm>.exe` | İmzasız olduğu için bilinmeyen yayımcı uyarısı çıkar |
+| Windows | `Patchway-Setup-windows-x64.exe` | İmzasız olduğu için bilinmeyen yayımcı uyarısı çıkar |
 | Linux | `.AppImage` ve `.deb` | AppImage için `chmod +x` verip çalıştır; bazı dağıtımlarda `libfuse2` gerekir |
 | macOS | `.dmg` | Apple imzası yoktur; **Sistem Ayarları → Gizlilik ve Güvenlik** üzerinden izin vermen gerekir |
 
-GitHub'daki [derleme akışı](https://github.com/fatihemreyuce/patchway/actions/workflows/derle.yml) üç paketi de üretir; başarılı bir çalışmanın alt bölümünden indirilebilir (GitHub girişi ister). Claude Code bağlantısı her sistemde bilgisayardaki `node` komutunu kullanır.
+Yeni sürüm, `docs/surum-notlari/vX.Y.Z.md` yazılıp `vX.Y.Z` etiketi gönderilerek hazırlanır; [derleme akışı](https://github.com/fatihemreyuce/patchway/actions/workflows/derle.yml) paketleri taslak sürüme koyar. Claude Code bağlantısı her sistemde bilgisayardaki `node` komutunu kullanır.
 
 ## İlk deneme
 
@@ -276,9 +294,9 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 ## Bilinen sınırlar
 
 - Linux ve macOS desteği yenidir: yalnızca otomatik kısa denemeden geçer (uygulama, terminal, inceleme, bekçi, dil). Gerçek bilgisayarda elle deneyen olmadı.
-- macOS paketi yalnızca Apple Silicon içindir ve Apple tarafından onaylanmamıştır. Mac'te bazı `Option` kısayolları klavye düzenine göre çalışmayabilir.
+- macOS paketleri Apple tarafından onaylanmamıştır. Mac'te bazı `Option` kısayolları klavye düzenine göre çalışmayabilir.
 - Linux ve macOS'ta kısa terminal istemi yoktur; PowerShell betiğiyle kurulan ajanların kurulum komutu önerilmez.
-- Yayımlanmış kurulum dosyası, otomatik güncelleme ve kod imzalama yoktur. Hata ayıklayıcı yoktur.
+- Otomatik güncelleme ve kod imzalama yoktur. Hata ayıklayıcı yoktur.
 - Çeviriler anadili konuşanlarca gözden geçirilmedi; komut paleti, gelişmiş ayarlar ve Theia'nın kendi pencerelerinde İngilizce metinler kalır.
 - Codex ve Antigravity görev başlangıcını ve bitişini kendisi bildirmez.
 
@@ -339,7 +357,7 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir. 
 | İnceleme döngüsü, test karşılaştırması, Git paneli | ✅ Çalışıyor |
 | Çoklu ajan ve ajan denetimi | 🟡 Çalışıyor; gerçek ajanla doğrulama açık |
 | 11 arayüz dili | 🟡 Çalışıyor; çeviriler gözden geçirilmedi |
-| Windows, Linux ve macOS paketleri | 🟡 Üretiliyor; temiz bilgisayarda denenmedi, yayımlanmadı |
+| Windows, Linux ve macOS paketleri | 🟡 Yayımlandı (0.1.0); imzasız, temiz bilgisayarda denenmedi |
 | Hata ayıklama, WSL / SSH | ⚪ Planlanmadı |
 
 Güncel tasarım [`TDD.md`](TDD.md) dosyasındadır.
