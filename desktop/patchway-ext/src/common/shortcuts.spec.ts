@@ -22,8 +22,8 @@ describe('SHORTCUTS', () => {
         assert.deepEqual(letters.filter(shortcut => shortcut.when !== 'editorTextFocus'), []);
     });
     it('ekranda okunur biçimde yazılır', () => {
-        assert.equal(keyLabel('ctrlcmd+shift+e'), 'Ctrl+Shift+E');
-        assert.equal(keyLabel('alt+shift+enter'), 'Alt+Shift+Enter');
+        assert.equal(keyLabel('ctrlcmd+shift+e', 'windows'), 'Ctrl+Shift+E');
+        assert.equal(keyLabel('alt+shift+enter', 'windows'), 'Alt+Shift+Enter');
         assert.equal(keyLabel('f7'), 'F7');
     });
 });

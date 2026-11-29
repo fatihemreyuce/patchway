@@ -1355,7 +1355,8 @@ try {
         await summary.locator('[role="progressbar"][aria-valuenow="1"]').waitFor();
         await summary.getByRole('button', { name: /Sıradaki: silinecek-ozet.txt/ }).waitFor();
         await page.locator('.lm-TabBar-tabLabel', { hasText: 'ozet.test.js (görev öncesi' }).waitFor();
-        await summary.scrollIntoViewIfNeeded();
+        // Yalnızca görüntü içindir; panel o anda yeniden çiziliyor olabilir.
+        await summary.scrollIntoViewIfNeeded().catch(() => undefined);
         await page.screenshot({ path: join(shots, 'desktop-ozet.png') });
     });
 

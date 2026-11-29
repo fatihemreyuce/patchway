@@ -17,6 +17,8 @@ writeFileSync(file('merhaba.ts'), 'export const selam = "merhaba";\n');
 writeFileSync(file('kabuk.mjs'), "import { writeFileSync } from 'node:fs';\nwriteFileSync('kabuk.txt', 'calisti');\n");
 
 const { app, page, errors } = await startApp(temp);
+// Küçük ekranlı derleme makinelerinde pencere paneller sığmayacak kadar dar açılır.
+await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().forEach(window => window.setContentSize(1280, 720)));
 const results = [];
 async function step(name, run) {
     try {
