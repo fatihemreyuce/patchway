@@ -85,6 +85,10 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
 
         const header = await this.widgets.getOrCreateWidget(Header.ID);
         await app.shell.addWidget(header, { area: 'top', rank: 900 });
+        // macOS sistem başlığını kullanır ve Theia üst paneli açmaz; Patchway'in çubuğu orada durur.
+        if (PLATFORM === 'mac') {
+            app.shell.topPanel.show();
+        }
         // Yan simge çubuklarının yerini dock alır.
         for (const side of [app.shell.leftPanelHandler, app.shell.rightPanelHandler]) {
             const [sidebar, content] = side.container.widgets as Widget[];

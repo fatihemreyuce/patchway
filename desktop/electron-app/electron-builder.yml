@@ -7,6 +7,8 @@ directories:
 # Theia arka ucu ve eklentileri gerçek dosyalar bekler.
 asar: false
 npmRebuild: false
+# Paketler yalnızca üretilir; otomatik güncelleme ve yayımlama yoktur.
+publish: null
 # Arayüz ve arka uç lib/ içinde tek parça paketlenir; node_modules gerekmez.
 files:
   - package.json
