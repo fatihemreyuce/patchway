@@ -6,9 +6,10 @@
 
 **Ajan yazar, neyin kalacağına sen karar verirsin.**
 
-Terminaldeki yapay zekâ kodlama ajanlarının işini **görünür, incelenebilir ve geri alınabilir** yapan açık kaynak Windows IDE'si.
+Terminaldeki yapay zekâ kodlama ajanlarının işini **görünür, incelenebilir ve geri alınabilir** yapan açık kaynak IDE. Windows için geliştirildi; Linux ve macOS desteği yeni.
 
-![Platform](https://img.shields.io/badge/platform-Windows%2011-2864dc)
+![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-2864dc)
+[![Derleme](https://github.com/fatihemreyuce/patchway/actions/workflows/derle.yml/badge.svg?branch=main)](https://github.com/fatihemreyuce/patchway/actions/workflows/derle.yml)
 ![Lisans](https://img.shields.io/badge/lisans-Apache--2.0-0a877c)
 ![Durum](https://img.shields.io/badge/durum-erken%20geli%C5%9Ftirme-b7791f)
 ![Dil](https://img.shields.io/badge/aray%C3%BCz-11%20dil-6b5bd6)
@@ -71,7 +72,7 @@ Terminaldeki bir ajana “testi düzelt” dediğinde iş birkaç dosyaya yayıl
 </tr>
 </table>
 
-- **Bekleyenler:** onay veya cevap bekleyen ajanlar üst çubukta; istersen Windows bildirimi ve ses.
+- **Bekleyenler:** onay veya cevap bekleyen ajanlar üst çubukta; istersen sistem bildirimi ve ses.
 - **Yasak bölge:** dokunulmasını istemediğin dosya değişirse uyarır ve geri aldırır.
 - **Kullanım:** Claude Code görevlerinde harcanan token sayısı.
 
@@ -109,7 +110,7 @@ Terminaldeki bir ajana “testi düzelt” dediğinde iş birkaç dosyaya yayıl
 </table>
 
 - VS Code'un yerleşik dil eklentileri; TypeScript ve JavaScript için hata gösterme, tamamlama, tanıma gitme.
-- Gerçek PowerShell; sağda ajan sekmeleri.
+- Gerçek terminal (Windows'ta PowerShell, Linux ve macOS'ta kendi kabuğun); sağda ajan sekmeleri.
 - Git paneli: GitHub ile giriş, depo oluşturma, ajanla commit mesajı, ajanın ve senin değişikliklerin ayrı gruplarda.
 - Açık ve koyu tema, tek ayar ekranı, ilk açılışta kısa tanıtım turu.
 
@@ -140,38 +141,55 @@ Hook'u olmayan ajanlarda aynı inceleme **Görevi başlat / Görevi bitir** dü�
 
 ### Gereksinimler
 
+| Sistem | Durum |
+|---|---|
+| Windows 11 | Günlük geliştirme ve tam uçtan uca deneme burada yapılır |
+| Linux (x64) | GitHub'ın Ubuntu 22.04 makinesinde derlenip kısa denemeden geçer; gerçek bilgisayarda elle denenmedi |
+| macOS (Apple Silicon) | GitHub'ın macOS makinesinde derlenip kısa denemeden geçer; gerçek bilgisayarda elle denenmedi |
+
+Kaynaktan derlemek için:
+
 | Araç | Not |
 |---|---|
-| Windows 11 | Diğer sürümler denenmedi |
 | [Node.js 24](https://nodejs.org/) | Derleme için; kurulu uygulamada yalnızca Claude Code bağlantısı Node.js ister |
 | Python 3 | Yerel modüllerin derlenmesi için |
-| [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/downloads/) | “Desktop development with C++” iş yükü |
+| Windows: [Visual Studio 2022 Build Tools](https://visualstudio.microsoft.com/downloads/) | “Desktop development with C++” iş yükü |
+| Linux | `clang` ve `libx11-dev libxkbfile-dev libsecret-1-dev libkrb5-dev` (Ubuntu adlarıyla) |
+| macOS | Xcode komut satırı araçları |
 | Git | Depoyu indirmek için |
 | Bir kodlama ajanı | İsteğe bağlı |
 
 ### Kaynaktan çalıştırma
 
-```powershell
+```bash
 git clone https://github.com/fatihemreyuce/patchway.git
-cd patchway\desktop
+cd patchway/desktop
 
 npm install
-node node_modules\electron\install.js   # Electron programını indirir
+node node_modules/electron/install.js   # Electron programını indirir
 npm run rebuild                         # yerel modülleri Electron için derler
 npm run plugins                         # dil eklentilerini indirir (yaklaşık 40 MB)
 npm run build
-npm start -- "C:\yol\projen"            # klasör yolu isteğe bağlıdır
+npm start -- "/yol/projen"               # klasör yolu isteğe bağlıdır
 ```
 
 `npm install` sırasında kurulum betikleri engellenirse `npm approve-scripts --allow-scripts-pending` ile listeyi inceleyip onayla.
 
-### Windows kurulum paketi
+### Kurulum paketleri
 
 ```powershell
 npm run dist
 ```
 
-Kurulum dosyası `desktop\dist-installer\Patchway-Kurulum-<sürüm>.exe` olarak üretilir. Paket imzasız olduğu için Windows ilk açılışta bilinmeyen yayımcı uyarısı gösterir.
+Çalıştığın sistemin paketi `desktop/dist-installer` içine üretilir:
+
+| Sistem | Dosya | İlk açılış |
+|---|---|---|
+| Windows | `Patchway-Kurulum-<sürüm>.exe` | İmzasız olduğu için bilinmeyen yayımcı uyarısı çıkar |
+| Linux | `.AppImage` ve `.deb` | AppImage için `chmod +x` verip çalıştır; bazı dağıtımlarda `libfuse2` gerekir |
+| macOS | `.dmg` | Apple imzası yoktur; **Sistem Ayarları → Gizlilik ve Güvenlik** üzerinden izin vermen gerekir |
+
+GitHub'daki [derleme akışı](https://github.com/fatihemreyuce/patchway/actions/workflows/derle.yml) üç paketi de üretir; başarılı bir çalışmanın alt bölümünden indirilebilir (GitHub girişi ister). Claude Code bağlantısı her sistemde bilgisayardaki `node` komutunu kullanır.
 
 ## İlk deneme
 
@@ -257,7 +275,9 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 
 ## Bilinen sınırlar
 
-- Yalnızca Windows hedeflenir; denemeler Windows 11 üzerinde yapıldı.
+- Linux ve macOS desteği yenidir: yalnızca otomatik kısa denemeden geçer (uygulama, terminal, inceleme, bekçi, dil). Gerçek bilgisayarda elle deneyen olmadı.
+- macOS paketi yalnızca Apple Silicon içindir ve Apple tarafından onaylanmamıştır. Mac'te bazı `Option` kısayolları klavye düzenine göre çalışmayabilir.
+- Linux ve macOS'ta kısa terminal istemi yoktur; PowerShell betiğiyle kurulan ajanların kurulum komutu önerilmez.
 - Yayımlanmış kurulum dosyası, otomatik güncelleme ve kod imzalama yoktur. Hata ayıklayıcı yoktur.
 - Çeviriler anadili konuşanlarca gözden geçirilmedi; komut paleti, gelişmiş ayarlar ve Theia'nın kendi pencerelerinde İngilizce metinler kalır.
 - Codex ve Antigravity görev başlangıcını ve bitişini kendisi bildirmez.
@@ -271,13 +291,13 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 - Yaklaşık son 30 görevin görüntüsü saklanır.
 - Bölüm bazında karar yalnızca değiştirilen, 1 MB altındaki UTF-8 metin dosyalarında vardır.
 - “Önce” sonucu görevden önce senin son çalıştırdığın testtir.
-- Test komutu `cmd.exe` ile, `CI=1` değişkeniyle çalışır ve 10 dakikada kesilir.
+- Test komutu sistemin kabuğuyla (Windows’ta `cmd.exe`), `CI=1` değişkeniyle çalışır ve 10 dakikada kesilir.
 - Hakem bulgularının satır numaraları sonraki düzenlemelerde kayar.
 - Düello klasörlerinde commit edilmemiş değişiklikler ve kurulu paketler bulunmaz.
 - Birden çok Claude sekmesinde bekleme bildirimi yanlış sekmeye bağlanabilir.
 - Görsel fark için geliştirme sunucusu açık olmalı; yalnızca görünen alan alınır.
 - Token sayıları Claude Code'un belgelenmemiş oturum kaydından okunur; bir güncellemede bozulabilir.
-- Dil eklentileri Windows sertifika deposunu okumaz.
+- Windows’ta dil eklentileri sistemin sertifika deposunu okumaz.
 - Koddaki Tut / Geri al düğmeleri ekran okuyuculara görünmez; aynı işlemler Değişiklikler panelinden yapılabilir.
 - Kısa (8.3) Windows yoluyla açılan klasörde dosya değişiklikleri canlı yansımaz.
 
@@ -289,7 +309,8 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 |---|---|---|
 | `desktop` | `npm test` | Uzantı kurallarını derleyip dener |
 | `desktop` | `npm run build` | Uzantıyı ve uygulamayı derler |
-| `desktop` | `npm run e2e` | Uygulamayı açıp uçtan uca dener; Claude Code'u çalıştırmaz |
+| `desktop` | `npm run e2e` | Uygulamayı açıp uçtan uca dener (Windows); Claude Code'u çalıştırmaz |
+| `desktop` | `npm run duman` | Üç sistemde çalışan kısa deneme |
 | `desktop` | `npm run olcum` | Açılış, arama ve terminal akıcılığını [ölçer](docs/olcumler.md) |
 | `ui` | `npm test`, `npm run build` | Eski React tasarım prototipi |
 
@@ -318,8 +339,8 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir. 
 | İnceleme döngüsü, test karşılaştırması, Git paneli | ✅ Çalışıyor |
 | Çoklu ajan ve ajan denetimi | 🟡 Çalışıyor; gerçek ajanla doğrulama açık |
 | 11 arayüz dili | 🟡 Çalışıyor; çeviriler gözden geçirilmedi |
-| Windows kurulum paketi | 🟡 Üretiliyor; temiz bilgisayarda denenmedi, yayımlanmadı |
-| Hata ayıklama, WSL / SSH, diğer işletim sistemleri | ⚪ Planlanmadı |
+| Windows, Linux ve macOS paketleri | 🟡 Üretiliyor; temiz bilgisayarda denenmedi, yayımlanmadı |
+| Hata ayıklama, WSL / SSH | ⚪ Planlanmadı |
 
 Güncel tasarım [`TDD.md`](TDD.md) dosyasındadır.
 

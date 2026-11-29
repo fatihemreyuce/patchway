@@ -3,8 +3,8 @@
 | Alan | Karar |
 |---|---|
 | Ürün adı | **Patchway** |
-| Durum | Çalışan Windows uygulaması; yayımlanmış sürüm yok (28 Kasım 2026) |
-| Dağıtım hedefi | Windows masaüstü uygulaması, NSIS kurulum paketi |
+| Durum | Windows uygulaması; Linux ve macOS derlemeleri otomatik denenir; yayımlanmış sürüm yok (29 Kasım 2026) |
+| Dağıtım hedefi | Windows (NSIS), Linux (AppImage, deb), macOS Apple Silicon (dmg, imzasız) |
 | Temel | Eclipse Theia 1.77, TypeScript, Electron |
 | Lisans | Apache-2.0, açık kaynak |
 | Amaç | Tek kişilik öğrenme projesi |
@@ -110,6 +110,16 @@ Türkçe metin anahtardır (`tr('…')`); tablolar `common/i18n` altındadır. B
 
 Arayüz arka uçla yalnızca tanımlı servisler üzerinden konuşur. Kurulu uygulama görev betiğini kendi Node'uyla çalıştırır; Claude Code hook'u bilgisayardaki `node` komutunu ister.
 
+### İşletim sistemi farkları
+
+| Konu | Davranış |
+|---|---|
+| Kabuk | Windows'ta PowerShell; diğerlerinde kullanıcının `SHELL` kabuğu |
+| PATH | Windows dışında uygulama açılırken giriş kabuğundan okunur |
+| Süreç durdurma | Windows'ta `taskkill` ağacı; diğerlerinde ayrı süreç grubu |
+| Pencere | Linux'ta özel başlık zorunlu; macOS sistem başlığını kullanır ve üst panel ayrıca açılır |
+| Derleme | GitHub Actions üç sistemde derler, birim testlerini ve `e2e/duman.mjs` denemesini çalıştırır |
+
 ## 7. Test ve kabul ölçütleri
 
 Kurallar için önce başarısız bir otomatik test yazılır. Uçtan uca deneme gerçek uygulamayı açar (`npm run e2e`), geliştirme ve paketlenmiş sürümde çalışabilir.
@@ -123,7 +133,9 @@ Kurallar için önce başarısız bir otomatik test yazılır. Uçtan uca deneme
 | Yasak bölge, hakem, devir, ekip, düello, karne | Sahte ajan komutlarıyla otomatik denenir |
 | Kurallar, bekleyenler, bekçi, önizleme hataları, görsel fark, kullanım, kuyruk, 11 dil | Taklit ajan olaylarıyla otomatik denenir |
 | Gerçek ajanla inceleme döngüsü, çoklu ajan ve ajan denetimi özellikleri | **Açık** |
-| Temiz Windows bilgisayarda kurulum | **Açık** |
+| Linux ve macOS: uygulama, terminal, inceleme, bekçi, dil | GitHub makinelerinde kısa otomatik deneme |
+| Linux ve macOS gerçek bilgisayarda elle kullanım | **Açık** |
+| Temiz bilgisayarda kurulum | **Açık** |
 | Gerçek GitHub'da depo oluşturma ve push | **Açık** |
 
 Otomatik denemelerde gerçek ajan çalıştırılmaz. İlk ölçümler [docs/olcumler.md](docs/olcumler.md) dosyasındadır.
@@ -137,4 +149,4 @@ Otomatik denemelerde gerçek ajan çalıştırılmaz. İlk ölçümler [docs/olc
 | Diğer ajanlar için hook | Codex ve Antigravity görev sınırını kendisi bildirmiyor |
 | Çeviriler | Anadili konuşanlarca gözden geçirilmedi; Theia ve editörün kendi metinleri kısmen İngilizce |
 | Sayfa hataları | Uçtan uca denemede “INVALID tab” ve “handleResize” kayıtları görülüyor; nedeni araştırılmadı |
-| Diğer ortamlar | WSL, SSH, macOS ve Linux kapsam dışı |
+| Diğer ortamlar | WSL ve SSH kapsam dışı |
