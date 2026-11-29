@@ -35,7 +35,20 @@ export const LANGUAGE_KEY = 'patchway.language';
 
 const known = (id: string | null | undefined): string => LANGUAGES.some(language => language.id === id) ? id! : 'tr';
 
-let current = known(typeof window === 'undefined' ? undefined : window.localStorage.getItem(LANGUAGE_KEY));
+/**
+ * Açılış dili: kullanıcının seçimi; seçim yoksa sistemin dili, o da desteklenmiyorsa İngilizce.
+ */
+export function startLanguage(saved: string | null | undefined, system: string | undefined): string {
+    if (LANGUAGES.some(candidate => candidate.id === saved)) {
+        return saved!;
+    }
+    const base = system?.toLowerCase().split('-')[0];
+    return LANGUAGES.some(candidate => candidate.id === base) ? base! : 'en';
+}
+
+// Arka uç ve testler Türkçe başlar; arka uç dili arayüz bildirir.
+let current = typeof window === 'undefined' ? 'tr'
+    : startLanguage(window.localStorage.getItem(LANGUAGE_KEY), window.navigator.language);
 
 export const language = (): string => current;
 

@@ -45,7 +45,7 @@ mac:
   hardenedRuntime: false
   target:
     - dmg
-  artifactName: Patchway-${version}-mac-${arch}.${ext}
+  artifactName: Patchway-mac-${arch}.${ext}
 linux:
   icon: resources/icon.png
   extraFiles:
@@ -59,11 +59,14 @@ linux:
   target:
     - AppImage
     - deb
-  artifactName: Patchway-${version}-linux-${arch}.${ext}
+  artifactName: Patchway-linux-${arch}.${ext}
 nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-  artifactName: Patchway-Kurulum-${version}.${ext}
-  installerLanguages: tr_TR
-  language: '1055'
+  # Sitedeki indirme bağlantıları sürümden sürüme değişmesin diye adlarda sürüm yoktur.
+  artifactName: Patchway-Setup-windows-x64.${ext}
+  # Kurulum sihirbazı Windows'un dilinde açılır.
+  installerLanguages:
+    - en_US
+    - tr_TR

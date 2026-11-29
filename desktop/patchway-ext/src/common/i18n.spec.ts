@@ -2,7 +2,7 @@ import * as assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, it } from 'node:test';
-import { LANGUAGES, language, setLanguage, tr } from './i18n.js';
+import { LANGUAGES, language, setLanguage, startLanguage, tr } from './i18n.js';
 import { TRANSLATIONS } from './i18n/index.js';
 import { COMMANDS, SUBMENUS } from './menu-tr.js';
 
@@ -41,6 +41,14 @@ describe('çeviriler', () => {
     });
     it('Türkçede anahtar aynen, yer tutucular doldurularak döner', () => {
         assert.equal(tr('{0}: {1} dosya değişti.', 'Görev bitti', 3), 'Görev bitti: 3 dosya değişti.');
+    });
+    it('açılışta seçimi, yoksa sistem dilini, o da yoksa İngilizceyi alır', () => {
+        assert.equal(startLanguage('ko', 'de-DE'), 'ko');
+        assert.equal(startLanguage(null, 'tr-TR'), 'tr');
+        assert.equal(startLanguage(null, 'pt-BR'), 'pt');
+        assert.equal(startLanguage('xx', 'ZH-CN'), 'zh');
+        assert.equal(startLanguage(null, 'nl-NL'), 'en');
+        assert.equal(startLanguage(undefined, undefined), 'en');
     });
     it('seçili dilde karşılığı, bilinmeyen dilde Türkçeyi verir', () => {
         setLanguage('en');

@@ -20,7 +20,7 @@ export async function startApp(temp) {
         // `electron` paketi çalıştığı sistemin program yolunu verir.
         executablePath: packaged ?? createRequire(import.meta.url)('electron'),
         // Ekran ölçeği ve pencerenin arkada kalması denemeyi etkilemesin.
-        args: [...process.platform === 'linux' && process.env.CI ? ['--no-sandbox'] : [], `--user-data-dir=${join(temp, 'userdata')}`, '--force-device-scale-factor=1', '--disable-features=CalculateNativeWinOcclusion',
+        args: [...process.platform === 'linux' && process.env.CI ? ['--no-sandbox'] : [], `--user-data-dir=${join(temp, 'userdata')}`, '--force-device-scale-factor=1', '--lang=tr', '--disable-features=CalculateNativeWinOcclusion',
             '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', ...packaged ? [] : [join(root, 'electron-app')]],
         env: { ...cleanEnv(), THEIA_CONFIG_DIR: join(temp, 'config') },
     });

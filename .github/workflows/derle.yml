@@ -3,7 +3,9 @@ name: derle
 
 on:
   push:
-    branches: [main, cok-platform]
+    branches: [main]
+    # `v1.2.3` etiketi sürüm taslağı da hazırlar.
+    tags: ['v*']
     paths: ['desktop/**', '.github/workflows/derle.yml']
   workflow_dispatch:
 
@@ -19,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-22.04, macos-latest]
+        os: [windows-latest, ubuntu-22.04, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:
@@ -91,3 +93,27 @@ jobs:
             desktop/dist-installer/*.AppImage
             desktop/dist-installer/*.deb
           if-no-files-found: error
+
+  # Paketler önce taslak sürüme konur; denetlendikten sonra elle yayımlanır.
+  surum:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: derle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: kurulum-*
+          path: paketler
+          merge-multiple: true
+      - name: Özetler
+        working-directory: paketler
+        run: sha256sum * > SHA256SUMS.txt
+      - name: Taslak sürüm
+        run: |
+          gh release create "$GITHUB_REF_NAME" paketler/* --draft --verify-tag \
+            --title "Patchway ${GITHUB_REF_NAME#v}" --notes-file "docs/surum-notlari/$GITHUB_REF_NAME.md"
