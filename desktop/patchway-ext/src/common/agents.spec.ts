@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { AGENTS, findCommands, installedAgents, matchesAgent } from './agents.js';
 
 const env = 'C:\\bin;"C:\\Program Files\\araç";;C:\\Users\\a\\AppData\\Local\\cursor-agent';
-const found = (...files: string[]) => findCommands(['claude', 'grok', 'agent'], env, file => files.includes(file));
+const found = (...files: string[]) => findCommands(['claude', 'grok', 'agent'], env, file => files.includes(file), 'windows');
 
 describe('findCommands', () => {
     it('PATH klasörlerinde Windows uzantılarıyla arar', () => {

@@ -1081,5 +1081,11 @@ const ko: Record<string, string> = {
     "Ajan sen bakmadan çalışır ve aboneliğini harcar.": "에이전트가 지켜보지 않아도 작동하며 구독 사용량을 소모합니다.",
     "Kapalı: Enter’a her görevde sen basarsın.": "꺼짐: 작업마다 직접 Enter를 누릅니다.",
     "Kural yok": "규칙 없음",
+    "Boş kabuk": "빈 셸",
+    "Giriş için Git Credential Manager gerekli; kurduktan sonra yeniden dene.": "로그인하려면 Git Credential Manager가 필요합니다. 설치한 뒤 다시 시도하세요.",
+    "Ne değişti? (Cmd+Enter)": "무엇을 바꿨나요? (Cmd+Enter)",
+    "Ajan terminali ve alttaki terminal için.": "에이전트 터미널과 아래 터미널에 적용됩니다.",
+    "Sistem temasını izle": "시스템 테마 따르기",
+    "Pencere arkadayken sistem bildirimi": "창이 뒤에 있을 때 시스템 알림",
 };
 export default ko;

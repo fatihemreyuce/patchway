@@ -8,6 +8,7 @@ import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { PatchwayMenus } from './menus.js';
 import { tr } from '../common/i18n.js';
+import { PLATFORM } from '../common/platform.js';
 
 /** Başlık çubuğu: menü, proje adı ve Git dalı, ortada dosya araması. */
 @injectable()
@@ -72,7 +73,7 @@ export class Header extends ReactWidget {
                 </div>
             </div>
             <button className="pw-search" onClick={() => this.commands.executeCommand('file-search.openFile')}>
-                <span className="codicon codicon-search" aria-hidden="true" />{tr('Dosya veya komut ara')}<kbd>{tr('Ctrl P')}</kbd>
+                <span className="codicon codicon-search" aria-hidden="true" />{tr('Dosya veya komut ara')}<kbd>{PLATFORM === 'mac' ? 'Cmd P' : tr('Ctrl P')}</kbd>
             </button>
         </React.Fragment>;
     }

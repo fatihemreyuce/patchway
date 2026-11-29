@@ -18,6 +18,7 @@ import { TestService } from './test-service.js';
 import { DARK_THEME, LIGHT_THEME } from './theme.js';
 import { rememberTheme } from './theme-choice.js';
 import { Language, LANGUAGE_KEY, translate, tr } from '../common/i18n.js';
+import { PLATFORM } from '../common/platform.js';
 import { Saveable } from '@theia/core/lib/browser';
 import { WindowService } from '@theia/core/lib/browser/window/window-service';
 import { EditorManager } from '@theia/editor/lib/browser';
@@ -30,7 +31,7 @@ type Section = 'look' | 'editor' | 'terminal' | 'agents' | 'git' | 'lang' | 'key
 const SECTIONS: { id: Section; title: string; icon: string; note: string }[] = [
     { id: 'look', title: tr('Görünüm'), icon: 'symbol-color', note: tr('Değişiklikler anında uygulanır.') },
     { id: 'editor', title: tr('Editör'), icon: 'edit', note: tr('Aşağıdaki örnek, seçimlerinle birlikte değişir.') },
-    { id: 'terminal', title: tr('Terminal'), icon: 'terminal', note: tr('Ajan terminali ve alttaki PowerShell için.') },
+    { id: 'terminal', title: tr('Terminal'), icon: 'terminal', note: PLATFORM === 'windows' ? tr('Ajan terminali ve alttaki PowerShell için.') : tr('Ajan terminali ve alttaki terminal için.') },
     { id: 'agents', title: tr('Ajanlar'), icon: 'sparkle', note: tr('Bu bilgisayarda bulunan ajanlar ve davranışları.') },
     { id: 'git', title: tr('Git ve test'), icon: 'git-branch', note: tr('Test komutu bu projeye aittir.') },
     { id: 'lang', title: tr('Dil'), icon: 'globe', note: tr('Menüler, paneller ve pencereler bu dilde görünür.') },
@@ -213,8 +214,8 @@ export class SettingsView extends ReactWidget {
         const set = (change: Partial<PatchwaySettings>) => this.store.set(change);
         const family = this.read<string>('editor.fontFamily', '');
         return [
-            { section: 'look', group: 'look', title: tr('Windows temasını izle'), note: tr('Sistem açık veya koyuya geçince Patchway da geçer'), control:
-                this.toggleControl(tr('Windows temasını izle'), settings.followSystem, followSystem => set({ followSystem })) },
+            { section: 'look', group: 'look', title: tr('Sistem temasını izle'), note: tr('Sistem açık veya koyuya geçince Patchway da geçer'), control:
+                this.toggleControl(tr('Sistem temasını izle'), settings.followSystem, followSystem => set({ followSystem })) },
             { section: 'look', group: 'look', title: tr('Arka plan renkleri'), note: tr('Cam panellerin arkasındaki renk geçişi'), control:
                 this.choice(tr('Arka plan renkleri'), [['full', tr('Canlı')], ['soft', tr('Sakin')], ['off', tr('Kapalı')]], settings.sky, sky => set({ sky })) },
 
@@ -232,8 +233,9 @@ export class SettingsView extends ReactWidget {
             { section: 'terminal', group: 'terminal', title: tr('Terminal yazı boyutu'), control: this.stepper(tr('Terminal yazı boyutu'), 'terminal.integrated.fontSize', 13) },
             { section: 'terminal', group: 'terminal', title: tr('İmleç'), control: this.choice(tr('İmleç'), [['block', tr('Blok')], ['line', tr('Çizgi')], ['underline', tr('Alt çizgi')]],
                 this.read('terminal.integrated.cursorStyle', 'block'), style => this.write('terminal.integrated.cursorStyle', style)) },
-            { section: 'terminal', group: 'terminal', title: tr('Kısa istem'), note: tr('Uzun yol yerine yalnızca klasör adı; yeni açılan terminallerde'), control:
-                this.toggleControl(tr('Kısa istem'), settings.shortPrompt, shortPrompt => set({ shortPrompt })) },
+            // Kısa istem yalnızca PowerShell'e uygulanır.
+            ...(PLATFORM !== 'windows' ? [] : [{ section: 'terminal', group: 'terminal', title: tr('Kısa istem'), note: tr('Uzun yol yerine yalnızca klasör adı; yeni açılan terminallerde'), control:
+                    this.toggleControl(tr('Kısa istem'), settings.shortPrompt, shortPrompt => set({ shortPrompt })) } satisfies Row]),
 
             ...this.agentRows(settings, set),
 

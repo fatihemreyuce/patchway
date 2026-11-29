@@ -99,7 +99,7 @@ export class WaitingView extends ReactWidget {
                     <em data-kind={item.kind} aria-hidden="true" />
                 </button>
             </li>)}</ul>
-            {this.toggleRow(tr('Pencere arkadayken Windows bildirimi'), settings.notifyDesktop, notifyDesktop => this.settings.set({ notifyDesktop }))}
+            {this.toggleRow(tr('Pencere arkadayken sistem bildirimi'), settings.notifyDesktop, notifyDesktop => this.settings.set({ notifyDesktop }))}
             {this.toggleRow(tr('Ses'), settings.notifySound, notifySound => this.settings.set({ notifySound }))}
         </React.Fragment>;
     }

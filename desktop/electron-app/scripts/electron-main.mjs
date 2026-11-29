@@ -1,12 +1,22 @@
 // Yerleşik dil eklentilerinin yerini bildirip Theia'nın ana sürecini başlatır.
 import { app } from 'electron';
 import { join } from 'node:path';
+import { applyLoginPath } from './login-path.mjs';
+
+if (process.platform !== 'win32') {
+    applyLoginPath();
+}
 
 // Kurulu uygulamada eklentiler kaynak klasörünün yanında durur.
 const plugins = app.isPackaged ? join(process.resourcesPath, 'plugins') : join(import.meta.dirname, '../../plugins');
 process.env.THEIA_DEFAULT_PLUGINS ??= `local-dir:${plugins}`;
 // Geliştirme sürümünde pencere ve görev çubuğu da Patchway simgesini gösterir.
-app.on('browser-window-created', (_, window) => window.setIcon(join(import.meta.dirname, '../resources/icon.ico')));
+app.on('browser-window-created', (_, window) => {
+    // macOS'ta pencere simgesi yoktur; Linux ico dosyası okumaz.
+    if (process.platform !== 'darwin') {
+        window.setIcon(join(import.meta.dirname, `../resources/icon.${process.platform === 'win32' ? 'ico' : 'png'}`));
+    }
+});
 
 // Canlı önizleme: gömülen sayfa yalnızca bu bilgisayardan gelir ve uygulamaya erişemez.
 const local = address => {

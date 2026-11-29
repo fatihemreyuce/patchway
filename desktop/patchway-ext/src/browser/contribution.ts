@@ -15,7 +15,8 @@ import { ContributedTerminalProfileStore, TerminalProfileService, TerminalProfil
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { MANUAL_SESSION } from '../common/events.js';
 import { AgentPanel } from './agent-panel.js';
-import { powershell } from './powershell.js';
+import { SHELL_NAME, shellOptions } from './shell.js';
+import { PLATFORM } from '../common/platform.js';
 import { SettingsStore } from './settings-store.js';
 import { ExplorerContribution } from './explorer/explorer-contribution.js';
 import { EditorInfo } from './editor-info.js';
@@ -73,6 +74,8 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     async onDidInitializeLayout(app: FrontendApplication): Promise<void> {
         this.app = app;
         document.documentElement.lang = language();
+        // Pencere düğmelerinin yeri sisteme göre değişir.
+        document.body.classList.add(`pw-${PLATFORM}`);
         this.maintenance.language(language()).catch(error => console.error('Arka uç dili ayarlanamadı', error));
         await this.applyTheme();
         this.applyLook();
@@ -245,6 +248,9 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
 
     /** Kullanıcı kendi varsayılanını seçmediyse yeni terminaller PowerShell olur. */
     protected async preferPowerShell(): Promise<void> {
+        if (PLATFORM !== 'windows') {
+            return;
+        }
         await this.preferences.ready;
         const chosen = this.preferences.inspect('terminal.integrated.defaultProfile.windows');
         if (chosen?.globalValue || chosen?.workspaceValue) {
@@ -252,7 +258,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         }
         const id = 'Patchway PowerShell';
         this.profileStore.registerTerminalProfile(id, new ShellTerminalProfile(this.terminals, {
-            ...powershell(), title: tr('PowerShell'),
+            ...shellOptions(), title: SHELL_NAME,
         }));
         this.profiles.setDefaultProfile(id);
     }
@@ -287,7 +293,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         const initial = this.terminals.all.filter(widget => this.app.shell.getAreaFor(widget) === 'bottom');
         const [root] = await this.workspace.roots;
         const terminal = await this.terminals.newTerminal({
-            ...powershell(), title: tr('PowerShell'), cwd: root?.resource.toString(),
+            ...shellOptions(), title: SHELL_NAME, cwd: root?.resource.toString(),
         });
         await terminal.start();
         await this.terminals.open(terminal, { widgetOptions: { area: 'bottom' }, mode: 'reveal' });

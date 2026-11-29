@@ -1,4 +1,4 @@
-# Windows kurulum paketi. Çalıştırma: desktop klasöründe "npm run dist".
+# Kurulum paketleri. "npm run dist" çalıştığı sistemin paketini üretir.
 appId: app.patchway.ide
 productName: Patchway
 directories:
@@ -29,6 +29,24 @@ win:
   target:
     - target: nsis
       arch: x64
+mac:
+  icon: resources/icon.png
+  category: public.app-category.developer-tools
+  # Apple geliştirici hesabı yok: yalnızca yerel (ad-hoc) imza; ilk açılışta kullanıcı onayı gerekir.
+  identity: '-'
+  hardenedRuntime: false
+  target:
+    - dmg
+  artifactName: Patchway-${version}-mac-${arch}.${ext}
+linux:
+  icon: resources/icon.png
+  category: Development
+  executableName: patchway
+  maintainer: Patchway <patchway@users.noreply.github.com>
+  target:
+    - AppImage
+    - deb
+  artifactName: Patchway-${version}-linux-${arch}.${ext}
 nsis:
   oneClick: false
   perMachine: false

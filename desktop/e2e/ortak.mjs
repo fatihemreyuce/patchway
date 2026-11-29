@@ -1,5 +1,6 @@
 // Uçtan uca denemelerin ortak parçaları.
 import { _electron as electron } from 'playwright-core';
+import { createRequire } from 'node:module';
 import { mkdtempSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -16,9 +17,10 @@ export async function startApp(temp) {
     // PATCHWAY_EXE verilirse geliştirme klasörü yerine kurulu (paketlenmiş) uygulama denenir.
     const packaged = process.env.PATCHWAY_EXE;
     const app = await electron.launch({
-        executablePath: packaged ?? join(root, 'node_modules/electron/dist/electron.exe'),
+        // `electron` paketi çalıştığı sistemin program yolunu verir.
+        executablePath: packaged ?? createRequire(import.meta.url)('electron'),
         // Ekran ölçeği ve pencerenin arkada kalması denemeyi etkilemesin.
-        args: [`--user-data-dir=${join(temp, 'userdata')}`, '--force-device-scale-factor=1', '--disable-features=CalculateNativeWinOcclusion',
+        args: [...process.platform === 'linux' && process.env.CI ? ['--no-sandbox'] : [], `--user-data-dir=${join(temp, 'userdata')}`, '--force-device-scale-factor=1', '--disable-features=CalculateNativeWinOcclusion',
             '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', ...packaged ? [] : [join(root, 'electron-app')]],
         env: { ...cleanEnv(), THEIA_CONFIG_DIR: join(temp, 'config') },
     });

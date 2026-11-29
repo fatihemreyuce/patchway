@@ -1081,5 +1081,11 @@ const zh: Record<string, string> = {
     "Ajan sen bakmadan çalışır ve aboneliğini harcar.": "智能体会在无人看管时工作并消耗订阅额度。",
     "Kapalı: Enter’a her görevde sen basarsın.": "关闭：每个任务由你按回车。",
     "Kural yok": "无规则",
+    "Boş kabuk": "空白终端",
+    "Giriş için Git Credential Manager gerekli; kurduktan sonra yeniden dene.": "登录需要 Git Credential Manager，请安装后重试。",
+    "Ne değişti? (Cmd+Enter)": "改了什么？(Cmd+Enter)",
+    "Ajan terminali ve alttaki terminal için.": "用于智能体终端和下方终端。",
+    "Sistem temasını izle": "跟随系统主题",
+    "Pencere arkadayken sistem bildirimi": "窗口在后台时显示系统通知",
 };
 export default zh;

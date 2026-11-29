@@ -363,3 +363,7 @@ body.pw-configuring #theia-app-shell #theia-left-right-split-panel, body.pw-conf
 #explorer-view-container .theia-view-container-part-header:focus-visible { border-radius: 10px; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--pw-accent) 70%, transparent); }
 /* Görünmez sürükleme şeridi sağdan taşarsa odaklanan bir başlık bütün pencereyi yana kaydırır. */
 #theia-drag-panel { max-width: calc(100% - 4px); }
+
+/* macOS'ta başlık çubuğu sistemindir; Patchway'in üst çubuğunda pencere düğmesi için yer ayrılmaz. */
+body.pw-mac #patchway-header { right: 14px; }
+body.pw-mac #patchway-info { right: 14px; }

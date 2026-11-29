@@ -1,3 +1,4 @@
+import { Platform, PLATFORM } from './platform.js';
 /** Ajanlar kendi komutlarıyla ve kendi girişleriyle çalışır; Patchway yalnızca terminal açar. */
 export interface Agent {
     id: string;
@@ -6,7 +7,7 @@ export interface Agent {
     commands: string[];
     /** Genel adlı bir komut ancak yolu bunu içeriyorsa bu ajana aittir. */
     pathHint?: Record<string, string>;
-    /** Windows kurulum komutu. Terminale yalnızca yazılır; çalıştırmak kullanıcıya kalır. */
+    /** Kurulum komutu. Terminale yalnızca yazılır; çalıştırmak kullanıcıya kalır. */
     install?: string;
     /** Logosu yok; adının baş harfi gösterilir. */
     monogram?: boolean;
@@ -49,13 +50,16 @@ export function matchesAgent(agent: Agent, query: string): boolean {
 
 const EXTENSIONS = ['.exe', '.cmd', '.bat', '.ps1'];
 
-/** Verilen komutların Windows PATH içindeki ilk yollarını bulur; komut çalıştırmaz. */
-export function findCommands(names: string[], path: string, exists: (file: string) => boolean): Record<string, string> {
-    const folders = path.split(';').map(folder => folder.trim().replace(/^"|"$/g, '').replace(/\\$/, '')).filter(Boolean);
+/** Verilen komutların PATH içindeki ilk yollarını bulur; komut çalıştırmaz. */
+export function findCommands(names: string[], path: string, exists: (file: string) => boolean,
+    platform: Platform = PLATFORM): Record<string, string> {
+    const windows = platform === 'windows';
+    const folders = path.split(windows ? ';' : ':').map(folder => folder.trim().replace(/^"|"$/g, '').replace(/[\\/]$/, '')).filter(Boolean);
     const result: Record<string, string> = {};
     for (const name of names) {
         for (const folder of folders) {
-            const file = EXTENSIONS.map(extension => `${folder}\\${name}${extension}`).find(exists);
+            const file = windows ? EXTENSIONS.map(extension => `${folder}\\${name}${extension}`).find(exists)
+                : [`${folder}/${name}`].find(exists);
             if (file) {
                 result[name] = file;
                 break;
@@ -64,6 +68,10 @@ export function findCommands(names: string[], path: string, exists: (file: strin
     }
     return result;
 }
+
+/** Terminale yazılacak kurulum komutu. PowerShell betiğiyle kurulanlar yalnızca Windows'ta önerilir. */
+export const installCommand = (agent: Agent, platform: Platform = PLATFORM): string | undefined =>
+    platform === 'windows' || agent.install?.startsWith('npm ') ? agent.install : undefined;
 
 /** Kurulu ajanların kimliğinden çalıştırılacak komuta eşleme. */
 export function installedAgents(found: Record<string, string>): Record<string, string> {

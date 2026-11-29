@@ -10,6 +10,7 @@ import { GitFile, sensitive } from '../common/git.js';
 import { CommitWriter, WriterChoice } from '../common/protocol.js';
 import { GitService } from './git-service.js';
 import { tr } from '../common/i18n.js';
+import { killTree, OWN_GROUP } from './kill-tree.js';
 
 const TIMEOUT = 3 * 60 * 1000;
 
@@ -50,13 +51,8 @@ export class CommitWriterService implements CommitWriter {
         const child = this.running.get(id);
         if (child?.pid) {
             this.cancelled.add(id);
-            this.kill(child.pid);
+            killTree(child);
         }
-    }
-
-    /** Kabuğun altındaki süreçler de durur. */
-    protected kill(pid: number): void {
-        spawn('taskkill', ['/pid', String(pid), '/t', '/f'], { windowsHide: true });
     }
 
     protected async run(folder: string, choice: WriterChoice, prompt: string, id: string): Promise<string> {
@@ -81,7 +77,8 @@ export class CommitWriterService implements CommitWriter {
                 await writeFile(join(folder, writer.requestFile), prompt);
                 input = '';
             }
-            if (file.endsWith('.exe')) {
+            // macOS ve Linux'ta komut doğrudan çalışır; Windows'ta uzantıya göre kabuk gerekir.
+            if (process.platform !== 'win32' || file.endsWith('.exe')) {
                 command = file;
                 args = writer.args;
             } else if (file.endsWith('.ps1')) {
@@ -95,11 +92,11 @@ export class CommitWriterService implements CommitWriter {
         }
         const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(CLAUDE|AI_AGENT)/.test(name)));
         const output = await new Promise<string>((done, fail) => {
-            const child = spawn(command, args, { cwd: folder, env, shell, windowsHide: true });
+            const child = spawn(command, args, { cwd: folder, env, shell, windowsHide: true, detached: OWN_GROUP });
             this.running.set(id, child);
             let out = '';
             let errors = '';
-            const timer = setTimeout(() => child.pid && this.kill(child.pid), TIMEOUT);
+            const timer = setTimeout(() => killTree(child), TIMEOUT);
             child.stdout!.setEncoding('utf8').on('data', chunk => out = (out + chunk).slice(-100000));
             child.stderr!.setEncoding('utf8').on('data', chunk => errors = (errors + chunk).slice(-2000));
             child.on('error', error => fail(error));

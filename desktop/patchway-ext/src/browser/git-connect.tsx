@@ -2,6 +2,7 @@ import * as React from '@theia/core/shared/react';
 import { validRepositoryName } from '../common/github.js';
 import { GitHubRepository } from '../common/protocol.js';
 import { tr } from '../common/i18n.js';
+import { PLATFORM } from '../common/platform.js';
 
 /** GitHub logosu. */
 const MARK = <svg className="pw-github" viewBox="0 0 16 16" aria-hidden="true">
@@ -47,7 +48,8 @@ export function ConnectCard(props: ConnectProps): React.ReactElement {
         {accounts === 'loading' ? <p className="pw-connect-note">{tr('Hesap kontrol ediliyor…')}</p>
             : !signedIn ? <React.Fragment>
                 {accounts === undefined
-                    ? <p className="pw-connect-note">{tr('Giriş için Git Credential Manager gerekli; Git for Windows ile birlikte gelir.')}</p>
+                    ? <p className="pw-connect-note">{PLATFORM === 'windows' ? tr('Giriş için Git Credential Manager gerekli; Git for Windows ile birlikte gelir.')
+                        : tr('Giriş için Git Credential Manager gerekli; kurduktan sonra yeniden dene.')}</p>
                     : <React.Fragment>
                         <button className="pw-connect-main" disabled={busy || signingIn} onClick={props.onLogin}>
                             {signingIn ? tr('Tarayıcıda girişi tamamla…') : tr('GitHub ile giriş yap')}

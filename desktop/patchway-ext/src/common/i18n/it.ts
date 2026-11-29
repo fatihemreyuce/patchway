@@ -1081,5 +1081,11 @@ const it: Record<string, string> = {
     "Ajan sen bakmadan çalışır ve aboneliğini harcar.": "L’agente lavora senza controllo e consuma l’abbonamento.",
     "Kapalı: Enter’a her görevde sen basarsın.": "Disattivo: premi Invio a ogni attività.",
     "Kural yok": "Nessuna regola",
+    "Boş kabuk": "Shell vuota",
+    "Giriş için Git Credential Manager gerekli; kurduktan sonra yeniden dene.": "Per accedere serve Git Credential Manager; installalo e riprova.",
+    "Ne değişti? (Cmd+Enter)": "Cosa è cambiato? (Cmd+Invio)",
+    "Ajan terminali ve alttaki terminal için.": "Per il terminale dell’agente e quello in basso.",
+    "Sistem temasını izle": "Segui il tema di sistema",
+    "Pencere arkadayken sistem bildirimi": "Notifica di sistema se in secondo piano",
 };
 export default it;

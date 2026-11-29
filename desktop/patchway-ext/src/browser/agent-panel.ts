@@ -7,11 +7,12 @@ import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-servi
 import { TerminalWidget } from '@theia/terminal/lib/browser/base/terminal-widget';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
 import { Activity } from '../common/activity.js';
-import { Agent, AGENTS, installedAgents, matchesAgent } from '../common/agents.js';
+import { Agent, AGENTS, installedAgents, matchesAgent, installCommand } from '../common/agents.js';
+import { PLATFORM } from '../common/platform.js';
 import { Maintenance } from '../common/protocol.js';
 import { ManualTask } from './manual-task.js';
 import { CUSTOM_CHANGED, customCommands, saveCustomCommands } from './custom-commands.js';
-import { powershell } from './powershell.js';
+import { SHELL_NAME, shellOptions } from './shell.js';
 import { readSettings, SettingsStore } from './settings-store.js';
 import { TasksService } from './tasks-service.js';
 import { tr } from '../common/i18n.js';
@@ -336,8 +337,9 @@ export class AgentPanel extends BaseWidget {
                 ready.appendChild(this.customRow(command));
             }
         }
-        if (!query || 'terminal powershell'.includes(query.toLowerCase())) {
-            ready.appendChild(this.row(tr('Terminal'), tr('Boş PowerShell'), this.icon('terminal'), 'powershell', () => this.start()));
+        if (!query || `terminal ${SHELL_NAME}`.toLowerCase().includes(query.toLowerCase())) {
+            ready.appendChild(this.row(tr('Terminal'), PLATFORM === 'windows' ? tr('Boş PowerShell') : tr('Boş kabuk'), this.icon('terminal'),
+                PLATFORM === 'windows' ? 'powershell' : 'shell', () => this.start()));
         }
         this.results.replaceChildren(ready);
         // Ajanlar kendiliğinden başlatılmaz; geri açmak kullanıcının tıklamasıyla olur.
@@ -473,17 +475,18 @@ export class AgentPanel extends BaseWidget {
 
     /** Kurulu olmayan ajan: onayla kurulum komutu yeni terminale yazılır, Enter'a kullanıcı basar. */
     protected async install(agent: Agent): Promise<void> {
-        if (!agent.install) {
+        const command = installCommand(agent);
+        if (!command) {
             this.messages.info(tr('{0}: {1} komutu bulunamadı. Kurduktan sonra listede kendiliğinden görünür.', agent.name, agent.commands[0]));
             return;
         }
         const confirmed = await confirm({
             tone: 'info', icon: 'terminal', title: tr('{0} kurulsun mu?', agent.name), lead: tr('Komut yeni bir terminale yazılacak; çalıştırmak için Enter’a sen basacaksın.'),
-            files: [agent.install], ok: tr('Terminale yaz'), okIcon: 'arrow-right',
+            files: [command], ok: tr('Terminale yaz'), okIcon: 'arrow-right',
         });
         if (confirmed) {
             const terminal = await this.start(undefined, tr('{0} kurulumu', agent.name));
-            terminal?.sendText(agent.install);
+            terminal?.sendText(command);
         }
     }
 
@@ -565,9 +568,9 @@ export class AgentPanel extends BaseWidget {
     async start(command?: string, title?: string, logo?: string, options: StartOptions = {}): Promise<TerminalWidget | undefined> {
         try {
             const [root] = await this.workspace.roots;
-            const name = title ?? 'PowerShell';
+            const name = title ?? SHELL_NAME;
             const terminal = await this.terminals.newTerminal({
-                ...powershell(), title: name, cwd: options.cwd ?? root?.resource.toString(),
+                ...shellOptions(), title: name, cwd: options.cwd ?? root?.resource.toString(),
             });
             await terminal.start();
             const button = document.createElement('div');

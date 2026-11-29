@@ -23,6 +23,9 @@
               "webviewTag": true
             }
           }
+        },
+        "preferences": {
+          "window.titleBarStyle": "custom"
         }
       }
     }
@@ -55,7 +58,7 @@
     "rebuild": "theia rebuild:electron --cacheRoot ..",
     "build": "theia build --mode development",
     "start": "theia start",
-    "dist": "theia build --mode production && electron-builder --win --publish never",
+    "dist": "theia build --mode production && electron-builder --publish never",
     "plugins": "theia download:plugins"
   },
   "theiaPluginsDir": "../plugins",
@@ -87,5 +90,10 @@
     "vscode.theme-solarized-light",
     "vscode.theme-tomorrow-night-blue",
     "vscode.vscode-theme-seti"
-  ]
+  ],
+  "homepage": "https://github.com/fatihemreyuce/patchway",
+  "description": "Terminaldeki kodlama ajanlarının işini görünür ve geri alınabilir yapan IDE.",
+  "author": {
+    "name": "Patchway"
+  }
 }

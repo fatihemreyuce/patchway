@@ -1081,5 +1081,11 @@ const ja: Record<string, string> = {
     "Ajan sen bakmadan çalışır ve aboneliğini harcar.": "エージェントは無人で動き、契約の利用枠を消費します。",
     "Kapalı: Enter’a her görevde sen basarsın.": "オフ：タスクごとに自分で Enter を押します。",
     "Kural yok": "ルールなし",
+    "Boş kabuk": "空のシェル",
+    "Giriş için Git Credential Manager gerekli; kurduktan sonra yeniden dene.": "サインインには Git Credential Manager が必要です。インストールして再試行してください。",
+    "Ne değişti? (Cmd+Enter)": "何を変更しましたか？ (Cmd+Enter)",
+    "Ajan terminali ve alttaki terminal için.": "エージェントターミナルと下のターミナル用です。",
+    "Sistem temasını izle": "システムのテーマに合わせる",
+    "Pencere arkadayken sistem bildirimi": "背面にあるときシステム通知",
 };
 export default ja;

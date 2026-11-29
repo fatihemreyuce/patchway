@@ -21,6 +21,7 @@ import { readSettings } from './settings-store.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
 import { tr } from '../common/i18n.js';
+import { PLATFORM } from '../common/platform.js';
 
 const MARK: Record<GitState, { mark: string; label: string }> = {
     added: { mark: 'E', label: tr('Eklendi') }, modified: { mark: 'D', label: tr('Değişti') }, deleted: { mark: 'S', label: tr('Silindi') },
@@ -284,11 +285,11 @@ export class GitWidget extends ReactWidget {
         const disabled = !!this.busy || !selected.length || !this.message.trim();
         return <div className="pw-git-composer">
             <div className="pw-git-box">
-                <textarea aria-label={tr('Commit mesajı')} placeholder={tr('Ne değişti? (Ctrl+Enter)')} value={this.message}
+                <textarea aria-label={tr('Commit mesajı')} placeholder={PLATFORM === 'mac' ? tr('Ne değişti? (Cmd+Enter)') : tr('Ne değişti? (Ctrl+Enter)')} value={this.message}
                     rows={Math.min(6, Math.max(3, this.message.split('\n').length))}
                     onChange={event => { this.message = event.target.value; this.update(); }}
                     onKeyDown={event => {
-                        if (event.ctrlKey && event.key === 'Enter') {
+                        if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
                             this.commit(repository, entries, false);
                         }
                     }} />

@@ -1,0 +1,90 @@
+# Windows, Linux ve macOS'ta derler, dener ve kurulum paketlerini üretir.
+name: derle
+
+on:
+  push:
+    branches: [main, cok-platform]
+    paths: ['desktop/**', '.github/workflows/derle.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: derle-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  derle:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: desktop
+    env:
+      # Eklenti ve araç indirmeleri GitHub istek sınırına takılmasın.
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Linux derleme araçları
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxkbfile-dev libsecret-1-dev libkrb5-dev xvfb rpm
+
+      - name: Bağımlılıklar
+        run: |
+          npm install
+          node node_modules/electron/install.js
+
+      - name: Yerel modüller
+        run: npm run rebuild
+
+      - name: Dil eklentileri
+        run: npm run plugins
+
+      - name: Derle
+        run: npm run build
+
+      - name: Birim testleri
+        run: npm test
+
+      - name: Uygulama denemesi (Linux)
+        if: runner.os == 'Linux'
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" npm run duman -- "$GITHUB_WORKSPACE/goruntuler"
+
+      - name: Uygulama denemesi
+        if: runner.os != 'Linux'
+        run: npm run duman -- "${{ github.workspace }}/goruntuler"
+
+      - name: Kurulum paketi
+        run: npm run dist
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goruntuler-${{ matrix.os }}
+          path: goruntuler/
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kurulum-${{ matrix.os }}
+          path: |
+            desktop/dist-installer/*.exe
+            desktop/dist-installer/*.dmg
+            desktop/dist-installer/*.AppImage
+            desktop/dist-installer/*.deb
+          if-no-files-found: error

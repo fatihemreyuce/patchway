@@ -1,4 +1,5 @@
 import { tr } from './i18n.js';
+import { Platform, PLATFORM } from './platform.js';
 /*
  * Patchway'in klavye kısayolları. Ctrl+Alt kullanılmaz (Türkçe klavyede AltGr'dir). Tek Alt'lı
  * harfler yalnızca editörde geçerlidir; terminaldeki ajanın kendi tuşları ona kalır.
@@ -37,8 +38,9 @@ export const SHORTCUTS = [
 export type ShortcutId = typeof SHORTCUTS[number]['id'];
 
 const NAMES: Record<string, string> = { ctrlcmd: 'Ctrl' };
+const MAC: Record<string, string> = { ctrlcmd: 'Cmd', alt: 'Option' };
 
-export const keyLabel = (key: string): string =>
-    key.split('+').map(part => NAMES[part] ?? part[0].toUpperCase() + part.slice(1)).join('+');
+export const keyLabel = (key: string, platform: Platform = PLATFORM): string =>
+    key.split('+').map(part => (platform === 'mac' ? MAC[part] : undefined) ?? NAMES[part] ?? part[0].toUpperCase() + part.slice(1)).join('+');
 
 export const labelFor = (id: ShortcutId): string => keyLabel(SHORTCUTS.find(shortcut => shortcut.id === id)!.key);

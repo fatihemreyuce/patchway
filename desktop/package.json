@@ -13,6 +13,7 @@
   "scripts": {
     "test": "npm test -w patchway-ext",
     "e2e": "node e2e/asama0.mjs",
+    "duman": "node e2e/duman.mjs",
     "rebuild": "npm run rebuild -w electron-app",
     "build": "npm run build -w patchway-ext && npm run build -w electron-app",
     "start": "npm run start -w electron-app",

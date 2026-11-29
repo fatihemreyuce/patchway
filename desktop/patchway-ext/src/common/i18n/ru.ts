@@ -1081,5 +1081,11 @@ const ru: Record<string, string> = {
     "Ajan sen bakmadan çalışır ve aboneliğini harcar.": "Агент работает без присмотра и расходует подписку.",
     "Kapalı: Enter’a her görevde sen basarsın.": "Выключено: Enter нажимаете вы.",
     "Kural yok": "Нет правил",
+    "Boş kabuk": "Пустая оболочка",
+    "Giriş için Git Credential Manager gerekli; kurduktan sonra yeniden dene.": "Для входа нужен Git Credential Manager; установите его и повторите.",
+    "Ne değişti? (Cmd+Enter)": "Что изменилось? (Cmd+Enter)",
+    "Ajan terminali ve alttaki terminal için.": "Для терминала агента и нижнего терминала.",
+    "Sistem temasını izle": "Следовать теме системы",
+    "Pencere arkadayken sistem bildirimi": "Системное уведомление, если окно в фоне",
 };
 export default ru;
