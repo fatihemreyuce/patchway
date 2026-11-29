@@ -21,18 +21,24 @@ files:
 extraResources:
   - from: ../plugins
     to: plugins
-extraFiles:
-  - from: ../../LICENSE
-    to: LICENSE.txt
-  - from: ../../THIRD-PARTY-NOTICES.md
-    to: THIRD-PARTY-NOTICES.md
 win:
   icon: resources/icon.ico
+  extraFiles:
+    - from: ../../LICENSE
+      to: LICENSE.txt
+    - from: ../../THIRD-PARTY-NOTICES.md
+      to: THIRD-PARTY-NOTICES.md
   target:
     - target: nsis
       arch: x64
 mac:
   icon: resources/icon.png
+  # Lisans dosyaları paketin kökünde dururken imzalama reddedilir.
+  extraResources:
+    - from: ../../LICENSE
+      to: LICENSE.txt
+    - from: ../../THIRD-PARTY-NOTICES.md
+      to: THIRD-PARTY-NOTICES.md
   category: public.app-category.developer-tools
   # Apple geliştirici hesabı yok: yalnızca yerel (ad-hoc) imza; ilk açılışta kullanıcı onayı gerekir.
   identity: '-'
@@ -42,6 +48,11 @@ mac:
   artifactName: Patchway-${version}-mac-${arch}.${ext}
 linux:
   icon: resources/icon.png
+  extraFiles:
+    - from: ../../LICENSE
+      to: LICENSE.txt
+    - from: ../../THIRD-PARTY-NOTICES.md
+      to: THIRD-PARTY-NOTICES.md
   category: Development
   executableName: patchway
   maintainer: Patchway <patchway@users.noreply.github.com>
