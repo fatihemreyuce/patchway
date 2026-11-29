@@ -357,7 +357,7 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir. 
 | İnceleme döngüsü, test karşılaştırması, Git paneli | ✅ Çalışıyor |
 | Çoklu ajan ve ajan denetimi | 🟡 Çalışıyor; gerçek ajanla doğrulama açık |
 | 11 arayüz dili | 🟡 Çalışıyor; çeviriler gözden geçirilmedi |
-| Windows, Linux ve macOS paketleri | 🟡 Yayımlandı (0.1.0); imzasız, temiz bilgisayarda denenmedi |
+| Windows, Linux ve macOS paketleri | 🟡 Yayımlandı (0.1.1); imzasız, temiz bilgisayarda denenmedi |
 | Hata ayıklama, WSL / SSH | ⚪ Planlanmadı |
 
 Güncel tasarım [`TDD.md`](TDD.md) dosyasındadır.

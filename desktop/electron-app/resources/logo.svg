@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="1024" height="1024">
+  <title>Patchway</title>
+  <defs>
+    <linearGradient id="ground" x1="20" y1="236" x2="236" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1530b8"/>
+      <stop offset="0.48" stop-color="#1668dc"/>
+      <stop offset="1" stop-color="#0fb7a4"/>
+    </linearGradient>
+    <linearGradient id="left" x1="52" y1="40" x2="140" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4f9bff"/>
+      <stop offset="1" stop-color="#8ff0ff"/>
+    </linearGradient>
+    <linearGradient id="right" x1="204" y1="40" x2="116" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5df2cf"/>
+      <stop offset="1" stop-color="#a6fbf0"/>
+    </linearGradient>
+    <linearGradient id="stem" x1="128" y1="140" x2="128" y2="222" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9ef6f6"/>
+      <stop offset="1" stop-color="#4ee9c8"/>
+    </linearGradient>
+    <radialGradient id="shine" cx="0.25" cy="0.12" r="0.9">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.24"/>
+      <stop offset="0.6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="58" fill="url(#ground)"/>
+  <rect width="256" height="256" rx="58" fill="url(#shine)"/>
+  <!-- İki kol yukarıdan gelir, tek gövdede birleşir: Y. -->
+  <g fill="none" stroke-width="40" stroke-linecap="round">
+    <path d="M60 52C62 104 128 98 128 150" stroke="url(#left)"/>
+    <path d="M196 52C194 104 128 98 128 150" stroke="url(#right)" stroke-opacity="0.9"/>
+  </g>
+  <path d="M108 148C108 146 148 146 148 148V190Q148 194 145 197L132 214Q128 219 124 214L111 197Q108 194 108 190Z" fill="url(#stem)"/>
+  <g fill="none" stroke="#fff" stroke-opacity="0.55" stroke-width="3" stroke-linecap="round">
+    <path d="M47 54C49 88 78 103 96 116"/>
+  </g>
+</svg>

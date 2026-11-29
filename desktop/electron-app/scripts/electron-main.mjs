@@ -1,10 +1,17 @@
 // Yerleşik dil eklentilerinin yerini bildirip Theia'nın ana sürecini başlatır.
 import { app } from 'electron';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { applyLoginPath } from './login-path.mjs';
 
 if (process.platform !== 'win32') {
     applyLoginPath();
+}
+
+// Kurulu uygulama kendi ayar klasörünü kullanır: başka Theia araçlarının ve geliştirme
+// sürümünün ayarları ile son açılan projesi ona geçmez.
+if (app.isPackaged) {
+    process.env.THEIA_CONFIG_DIR ??= join(homedir(), '.patchway-ide');
 }
 
 // Kurulu uygulamada eklentiler kaynak klasörünün yanında durur.

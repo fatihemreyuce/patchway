@@ -3,7 +3,7 @@
 | Alan | Karar |
 |---|---|
 | Ürün adı | **Patchway** |
-| Durum | Windows uygulaması; Linux ve macOS derlemeleri otomatik denenir; 0.1.0 sürümü yayımlandı (29 Kasım 2026) |
+| Durum | Windows uygulaması; Linux ve macOS derlemeleri otomatik denenir; 0.1.1 sürümü yayımlandı (29 Kasım 2026) |
 | Dağıtım hedefi | GitHub Releases: Windows (NSIS), Linux (AppImage, deb), macOS Apple Silicon ve Intel (dmg); hepsi imzasız |
 | Temel | Eclipse Theia 1.77, TypeScript, Electron |
 | Lisans | Apache-2.0, açık kaynak |
