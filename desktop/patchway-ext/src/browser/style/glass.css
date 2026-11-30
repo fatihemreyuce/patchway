@@ -90,7 +90,9 @@ body.pw-welcoming #patchway-header .pw-brand div, body.pw-welcoming #patchway-he
 #patchway-run .pw-theme button { height: 34px; min-width: 0; gap: 6px; padding: 0 10px; border-radius: 13px; font-size: 12px; }
 .pw-theme svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 /* Dar pencerede dock yazıları gizlenir; adlar düğmenin üstüne gelince görünür. */
-@media (max-width: 1180px) { #patchway-run .pw-label { display: none; } }
+/* Üç araç düğmesi yer kapladığı için yazılar dar pencerede erken gizlenir. */
+@media (max-width: 1340px) { #patchway-run .pw-label { display: none; } }
+@media (max-width: 1640px) { #patchway-run .pw-extra .pw-label { display: none; } }
 body.pw-welcoming #patchway-run > :not(.pw-theme) { display: none; }
 body.pw-welcoming #patchway-run { padding: 3px; }
 @media (prefers-reduced-motion: reduce) { #patchway-run button > .codicon { transition: none; } #patchway-run button:hover > .codicon { transform: none; } }

@@ -1,0 +1,76 @@
+/* Malzeme temaları: renkler common/themes.ts'ten üretilir; burada yalnızca yerleşim ve doku katmanı vardır. */
+
+/* Dokulu zemin ayrı katmandadır; yoğunluğu "Doku" seçimi belirler. */
+body[data-pw-textured]::before { background: var(--pw-base); }
+body[data-pw-textured]::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--pw-tex); opacity: var(--pw-tex-op, 1); }
+body[data-pw-sky='soft'] { --pw-tex-op: .5; }
+body[data-pw-sky='off'] { --pw-tex-op: 0; }
+
+/* Köşe, çizgi ve başlık yazısı temayla değişir. */
+body[data-pw-textured] :is(#theia-left-content-panel > .lm-BoxPanel:not(.theia-app-sidebar-container), #theia-right-content-panel > .lm-BoxPanel:not(.theia-app-sidebar-container),
+    #theia-main-content-panel, #theia-bottom-content-panel, #patchway-run, .pw-sheet-card, .pw-settings-sheet) { border-style: var(--pw-border); border-radius: var(--pw-radius); }
+body[data-pw-textured] :is(.pw-brand b, .pw-sheet-card h1, .pw-settings-body h1, .pw-welcome h1, #patchway-themes h1) { font-family: var(--pw-head); }
+body[data-pw-textured] .monaco-editor .view-lines { text-shadow: var(--pw-glow); }
+/* Başlıktaki proje adı desenin üstünde de okunur. */
+body[data-pw-textured] #patchway-header .pw-brand > div { padding: 3px 11px; border: 1px var(--pw-border) var(--pw-line); border-radius: 11px; background: var(--pw-pop); }
+
+/* Seçilen vurgu rengi. */
+body[data-pw-accent][data-pw-accent] { --pw-go-a: var(--pw-chosen); --pw-go-b: var(--pw-chosen); --pw-on-go: #fff; --pw-accent: color-mix(in srgb, var(--pw-chosen) 55%, var(--theia-foreground)); }
+
+/* Sağdaki tema paneli. */
+#patchway-themes { position: fixed; top: 54px; right: 14px; bottom: 74px; z-index: 560; display: flex; flex-direction: column; box-sizing: border-box; width: min(560px, calc(100vw - 28px)); overflow: hidden; border: 1px var(--pw-border, solid) var(--pw-line); border-radius: var(--pw-radius, 22px); background: var(--pw-glass-strong); box-shadow: var(--pw-shadow); backdrop-filter: blur(30px) saturate(160%); font-size: 13px; }
+#patchway-themes, #patchway-themes * { box-sizing: border-box; }
+#patchway-themes > header { display: flex; flex: none; align-items: center; gap: 8px; padding: 12px 14px 8px; }
+#patchway-themes h1 { flex: 1; margin: 0; font-size: 18px; font-weight: 600; }
+#patchway-themes button { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+#patchway-themes button:disabled { opacity: .45; cursor: default; }
+#patchway-themes .pw-themes-reset { height: 30px; padding: 0 12px; border-radius: 10px; color: var(--pw-dim); }
+#patchway-themes .pw-themes-reset:hover:not(:disabled) { background: var(--pw-hover); }
+#patchway-themes .pw-icon-button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 10px; }
+#patchway-themes .pw-icon-button:hover { background: var(--pw-hover); }
+#patchway-themes > .pw-gallery { flex: 1; min-height: 0; }
+#patchway-themes .pw-gallery-cards { flex: 1; min-height: 0; overflow: auto; }
+
+/* Kartlar: hem panelde hem ayar ekranında. */
+.pw-gallery { display: flex; flex-direction: column; }
+.pw-gallery-groups { display: flex; flex: none; flex-wrap: wrap; gap: 6px; padding: 4px 14px 10px; }
+:is(#patchway-themes, #patchway-settings) :is(.pw-gallery-groups button, .pw-gallery-options .pw-chip) { height: 28px; padding: 0 12px; border: 1px solid var(--pw-line); border-radius: 99px; background: var(--pw-hover); }
+:is(#patchway-themes, #patchway-settings) :is(.pw-gallery-groups button[aria-pressed='true'], .pw-gallery-options .pw-chip[aria-checked='true']) { border-color: transparent; background: var(--pw-fill); color: var(--pw-on-fill); font-weight: 600; }
+.pw-gallery-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); grid-auto-rows: max-content; align-content: start; gap: 10px; padding: 3px 14px 12px; }
+:is(#patchway-themes, #patchway-settings) .pw-theme-card { position: relative; display: block; overflow: hidden; padding: 0; border: 1px solid #8888; border-radius: 14px; background: var(--pw-base); text-align: left; }
+:is(#patchway-themes, #patchway-settings) .pw-theme-card[aria-checked='true'] { outline: 3px solid var(--theia-focusBorder); outline-offset: 1px; }
+.pw-theme-mini { position: relative; z-index: 0; display: grid; grid-template-columns: 30px 1fr; gap: 6px; height: 82px; padding: 9px; }
+.pw-theme-mini::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--pw-tex); opacity: var(--pw-tex-op, 1); }
+/* Klasik temaların geçişleri pencereye göredir; kartta küçültülür. */
+:is([data-theme-card='dark'], [data-theme-card='light']) .pw-theme-mini::before { background: radial-gradient(at 0 0, var(--pw-card-a), transparent 65%), radial-gradient(at 100% 100%, var(--pw-card-b), transparent 65%); }
+[data-theme-card='dark'] { --pw-card-a: #2563eb99; --pw-card-b: #3b2fb8aa; }
+[data-theme-card='light'] { --pw-card-a: #8fb4ff; --pw-card-b: #c3c6ff; }
+.pw-theme-mini > span { display: flex; flex-direction: column; gap: 5px; padding: 6px; border: 1px var(--pw-border) var(--pw-line); border-radius: calc(var(--pw-radius) / 2.2); background: var(--pw-glass); }
+.pw-theme-mini i { width: 80%; height: 5px; border-radius: 3px; background: var(--pw-dim); }
+.pw-theme-mini > span:last-child i:nth-child(1) { width: 55%; background: var(--pw-red); }
+.pw-theme-mini > span:last-child i:nth-child(3) { width: 66%; background: var(--pw-green); }
+.pw-theme-mini > span:last-child i:nth-child(4) { align-self: flex-end; width: 38%; height: 11px; margin-top: auto; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); }
+.pw-theme-name { display: block; padding: 6px 10px 7px; border-top: 1px solid var(--pw-line); background: var(--pw-pop); color: var(--pw-text); font-family: var(--pw-head); font-size: 12.5px; font-weight: 700; }
+.pw-gallery-options { display: flex; flex: none; flex-direction: column; gap: 9px; padding: 11px 14px 14px; border-top: 1px solid var(--pw-line); }
+.pw-gallery-options p { margin: 0; color: var(--pw-dim); }
+.pw-gallery-options p b { display: block; color: var(--theia-foreground); font-size: 15px; }
+.pw-gallery-options > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pw-gallery-options > div > span { width: 96px; font-weight: 600; }
+.pw-gallery-options [role='radiogroup'] { display: flex; flex-wrap: wrap; gap: 8px; }
+.pw-gallery-options small { color: var(--pw-dim); }
+:is(#patchway-themes, #patchway-settings) .pw-accent { width: 24px; height: 24px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: conic-gradient(var(--pw-go-a), var(--pw-accent), var(--pw-go-b), var(--pw-go-a)); }
+:is(#patchway-themes, #patchway-settings) .pw-accent[aria-checked='true'] { border-color: var(--theia-foreground); box-shadow: inset 0 0 0 3px var(--pw-pop); }
+:is(#patchway-themes, #patchway-settings) .pw-toggle { position: relative; width: 40px; height: 23px; padding: 0; border: 1px solid var(--pw-line); border-radius: 99px; background: var(--pw-pick); }
+.pw-toggle i { position: absolute; top: 2px; left: 2px; width: 17px; height: 17px; border-radius: 50%; background: var(--pw-dim); transition: transform .16s; }
+:is(#patchway-themes, #patchway-settings) .pw-toggle[aria-checked='true'] { background: var(--pw-accent); }
+.pw-toggle[aria-checked='true'] i { background: #fff; transform: translateX(17px); }
+@media (prefers-reduced-motion: reduce) { .pw-toggle i { transition: none; } }
+
+#patchway-settings .pw-gallery { margin: 14px -3px 0; }
+#patchway-settings .pw-gallery-groups, #patchway-settings .pw-gallery-cards { padding-left: 3px; padding-right: 3px; }
+#patchway-settings .pw-gallery-options { padding-left: 3px; padding-right: 3px; border-top: 0; }
+#patchway-settings .pw-try-themes { height: 32px; margin-top: 4px; padding: 0 14px; border-radius: 10px; background: var(--pw-pick); }
+
+/* Panel açıkken ilk görev kartı geri çekilir; sağ üstteki bilgiler ve pencere düğmeleri desenden ayrılır. */
+body:has(> #patchway-themes) #patchway-tour { visibility: hidden; }
+body[data-pw-textured] :is(#patchway-info, #theia-top-panel #window-controls) { border-radius: 10px; background: var(--pw-pop); }

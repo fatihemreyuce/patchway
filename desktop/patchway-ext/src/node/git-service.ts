@@ -6,6 +6,7 @@ import { GitCommit, GitFile, parseLog, parseNumstat, parseStatus } from '../comm
 import { validRemote } from '../common/commit-writer.js';
 import { Git, GitRepository } from '../common/protocol.js';
 import { tr } from '../common/i18n.js';
+import { AddedLine, addedLines, scanLines, SecretFinding } from '../common/secrets.js';
 
 /** Satırları sayılacak en büyük yeni dosya. */
 const COUNTED = 1024 * 1024;
@@ -60,6 +61,23 @@ export class GitService implements Git {
             text += `\nyeni dosya: ${file.path}\n${content === undefined ? tr('(ikili veya büyük dosya)') : content.replace(/^/gm, '+')}\n`;
         }
         return text;
+    }
+
+    async secrets(root: string, files: GitFile[]): Promise<SecretFinding[]> {
+        const lines: AddedLine[] = [];
+        const tracked = files.filter(file => file.state !== 'untracked').flatMap(file => file.from ? [file.from, file.path] : [file.path]);
+        if (tracked.length) {
+            const options = ['-c', 'core.quotepath=false', 'diff', '--no-color', '--no-ext-diff', '--no-textconv', '--src-prefix=a/', '--dst-prefix=b/', '-U0', '-M'];
+            const diff = await this.run(root, [...options, 'HEAD', '--', ...tracked])
+                // Henüz commit yoksa hazırlanmış dosyalar taranır.
+                .catch(() => this.run(root, [...options, '--cached', '--', ...tracked]));
+            lines.push(...addedLines(diff));
+        }
+        for (const file of files.filter(candidate => candidate.state === 'untracked')) {
+            const content = await this.text(join(root, file.path));
+            content?.split('\n').forEach((text, i) => lines.push({ path: file.path, line: i + 1, text: text.replace(/\r$/, '') }));
+        }
+        return scanLines(lines);
     }
 
     /** Okunabilir ve küçük metin dosyasının içeriği. */

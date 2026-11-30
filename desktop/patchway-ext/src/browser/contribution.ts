@@ -25,7 +25,10 @@ import { Header } from './header.js';
 import { RunBar, TOGGLE_THEME } from './run-bar.js';
 import { TasksService } from './tasks-service.js';
 import { TasksWidget } from './tasks-widget.js';
-import { DARK_THEME, LIGHT_THEME } from './theme.js';
+import { ALL_THEMES } from './theme.js';
+import { themeById, themeCss } from '../common/themes.js';
+import { ThemeSelection } from './theme-selection.js';
+import { ThemesPanel } from './themes-panel.js';
 import { WelcomeWidget } from './welcome-widget.js';
 import { chosenTheme, rememberTheme } from './theme-choice.js';
 import { language, tr } from '../common/i18n.js';
@@ -33,6 +36,7 @@ import { Maintenance } from '../common/protocol.js';
 
 /** Varsayılan yerleşim değiştiğinde artırılır; kayıtlı eski yerleşim bir kez yenilenir. */
 const LAYOUT = 3;
+const OPEN_THEMES: Command = { id: 'patchway.themes.open', category: 'Patchway', label: tr('Temalar') };
 const SHOW_CHANGES: Command = { id: 'patchway.changes.show', category: 'Patchway', label: tr('Değişiklikleri göster') };
 
 @injectable()
@@ -55,18 +59,26 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     @inject(MessageService) protected readonly messages: MessageService;
     @inject(TasksService) protected readonly tasks: TasksService;
     @inject(ExplorerContribution) protected readonly explorer: ExplorerContribution;
+    @inject(ThemeSelection) protected readonly selection: ThemeSelection;
+    @inject(ThemesPanel) protected readonly themesPanel: ThemesPanel;
 
     protected app: FrontendApplication;
     /** Bitişi bildirilmiş görevler; açılışta var olanlar bildirilmez. */
     protected known: Set<string> | undefined;
 
     initialize(): void {
-        this.theming.registerParsedTheme(DARK_THEME);
-        this.theming.registerParsedTheme(LIGHT_THEME);
+        for (const theme of ALL_THEMES) {
+            this.theming.registerParsedTheme(theme);
+        }
+        const style = document.createElement('style');
+        style.id = 'patchway-theme-colors';
+        style.textContent = themeCss();
+        document.head.appendChild(style);
     }
 
     registerCommands(commands: CommandRegistry): void {
         commands.registerCommand(TOGGLE_THEME, { execute: () => this.toggleTheme() });
+        commands.registerCommand(OPEN_THEMES, { execute: () => this.themesPanel.reveal() });
         commands.registerCommand(SHOW_CHANGES, { execute: () => this.app.shell.revealWidget(TasksWidget.ID) });
     }
 
@@ -186,15 +198,12 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     }
 
     protected async toggleTheme(): Promise<void> {
-        // Elle seçim, sistemi izlemeyi kapatır.
-        this.settings.set({ followSystem: false });
-        const next = this.themes.getCurrentTheme().type === 'light' ? DARK_THEME.id : LIGHT_THEME.id;
-        await this.useTheme(next);
+        await this.selection.choose(this.selection.preferred(this.themes.getCurrentTheme().type === 'light'));
     }
 
     /**
-     * Patchway'in görünümü yalnızca açık ve koyudur: tema ve simge teması seçicileri kaldırılır,
-     * başka bir tema seçilirse aynı parlaklıktaki Patchway temasına dönülür. Eklentiler yüklenirken
+     * Yalnızca Patchway temaları kullanılır: Theia'nın tema ve simge teması seçicileri kaldırılır,
+     * başka bir tema seçilirse son Patchway temasına dönülür. Eklentiler yüklenirken
      * varsayılan tema değişebildiği için seçim ayara yazılır.
      */
     protected async applyTheme(): Promise<void> {
@@ -205,13 +214,14 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         await this.preferences.ready;
         const chosen = this.preferences.inspect<string>('workbench.colorTheme');
         const own = chosen?.workspaceValue ?? chosen?.globalValue;
-        if (own !== DARK_THEME.id && own !== LIGHT_THEME.id) {
+        if (!own || !themeById(own)) {
             await this.useTheme(chosenTheme());
         } else {
             rememberTheme(own);
         }
         this.themes.onDidColorThemeChange(({ newTheme }) => {
-            if (newTheme.id !== DARK_THEME.id && newTheme.id !== LIGHT_THEME.id) {
+            this.selection.mark();
+            if (!themeById(newTheme.id)) {
                 // Açılışta Theia kendi açık temasına düşebilir; bu kullanıcının seçimi sayılmaz.
                 this.useTheme(chosenTheme());
             }
@@ -224,13 +234,13 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
         // Theia her tema değişiminde pencereyi o moda sabitler; izlerken sistem moduna geri alınır.
         const core = (window as unknown as { electronTheiaCore?: { setTheme(mode: string): void } }).electronTheiaCore;
         const apply = () => {
-            const { sky, followSystem } = this.settings.value;
-            document.body.dataset.pwSky = sky;
+            const { followSystem } = this.settings.value;
+            this.selection.mark();
             if (followSystem) {
                 core?.setTheme('system');
                 // Sistem modu geçerli olduktan sonra okunur.
                 window.setTimeout(() => {
-                    const id = dark.matches ? DARK_THEME.id : LIGHT_THEME.id;
+                    const id = this.selection.preferred(dark.matches);
                     if (this.settings.value.followSystem && this.themes.getCurrentTheme().id !== id) {
                         this.useTheme(id).then(() => window.setTimeout(() => core?.setTheme('system'), 100));
                     }
@@ -245,9 +255,7 @@ export class PatchwayContribution implements FrontendApplicationContribution, Co
     }
 
     protected async useTheme(id: string): Promise<void> {
-        rememberTheme(id);
-        this.themes.setCurrentTheme(id, false);
-        await this.preferences.set('workbench.colorTheme', id, PreferenceScope.User);
+        await this.selection.use(id);
     }
 
     /** Kullanıcı kendi varsayılanını seçmediyse yeni terminaller PowerShell olur. */

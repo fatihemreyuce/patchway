@@ -11,6 +11,8 @@ if (process.platform !== 'win32') {
 // Kurulu uygulama kendi ayar klasörünü kullanır: başka Theia araçlarının ve geliştirme
 // sürümünün ayarları ile son açılan projesi ona geçmez.
 if (app.isPackaged) {
+    // Uygulama içi güncelleme yalnızca kurulu pakette yapılır.
+    process.env.PATCHWAY_PACKAGED = '1';
     process.env.THEIA_CONFIG_DIR ??= join(homedir(), '.patchway-ide');
 }
 

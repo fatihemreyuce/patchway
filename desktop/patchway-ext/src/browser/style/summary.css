@@ -50,7 +50,7 @@
 .pw-sum [data-group='code'] { --pw-group: #4f8cff; }
 .pw-sum [data-group='test'] { --pw-group: #12bfae; }
 .pw-sum [data-group='config'] { --pw-group: #e0a13c; }
-.pw-sum-next { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 38px; margin-top: 10px; padding: 0 12px; border: 0; border-radius: 13px; background: linear-gradient(90deg, #2864dc, #0a877c); box-shadow: 0 10px 22px -14px #2f6fe8; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.pw-sum-next { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 38px; margin-top: 10px; padding: 0 12px; border: 0; border-radius: 13px; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); box-shadow: 0 10px 22px -14px #2f6fe8; color: var(--pw-on-go); font: inherit; font-weight: 600; cursor: pointer; }
 .pw-sum-next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pw-sum-next:hover:not(:disabled) { filter: brightness(1.08); }
 .pw-sum-next:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 2px; }
@@ -64,10 +64,10 @@
 .dialogOverlay.pw-rewind .dialogContent { min-height: 0; max-height: none; margin: 0; padding: 0; overflow: hidden; }
 .dialogOverlay.pw-rewind .dialogControl { margin: 0; padding: 12px 20px 16px; }
 .dialogOverlay.pw-rewind .dialogControl .theia-button { height: 36px; padding: 0 16px; border-radius: 12px; }
-.dialogOverlay.pw-rewind .dialogControl .theia-button.main:not(:disabled) { background: linear-gradient(90deg, #2864dc, #0a877c); color: #fff; font-weight: 600; }
+.dialogOverlay.pw-rewind .dialogControl .theia-button.main:not(:disabled) { background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); color: var(--pw-on-go); font-weight: 600; }
 .pw-rewind-body { display: flex; flex-direction: column; width: 100%; max-height: calc(90vh - 70px); font-size: 13px; }
 .pw-rewind-body header { display: flex; flex: none; align-items: center; gap: 14px; padding: 18px 22px; border-bottom: 1px solid var(--pw-line); background: linear-gradient(110deg, color-mix(in srgb, #4f8cff 24%, transparent), transparent 70%); }
-.pw-rewind-body header > i.codicon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg, #2864dc, #0a877c); color: #fff; font-size: 21px; }
+.pw-rewind-body header > i.codicon { display: grid; flex: none; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: linear-gradient(135deg, var(--pw-go-a), var(--pw-go-b)); color: var(--pw-on-go); font-size: 21px; }
 .pw-rewind-body h2 { margin: 0; font-size: 18px; }
 .pw-rewind-body header p { margin: 2px 0 0; color: var(--pw-dim); }
 .pw-rewind-time { margin-left: auto; text-align: right; }

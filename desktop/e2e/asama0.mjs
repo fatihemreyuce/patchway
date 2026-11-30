@@ -1572,7 +1572,11 @@ try {
         await page.screenshot({ path: join(shots, 'desktop-ayar.png') });
         await view.getByRole('radio', { name: 'Kapalı' }).click();
         await page.locator('body[data-pw-sky="off"]').waitFor();
-        await view.getByRole('radio', { name: 'Canlı' }).click();
+        await view.getByRole('radio', { name: 'Tam' }).click();
+        // Malzeme teması gövdeyi, editörü ve dokuyu birlikte değiştirir.
+        await view.locator('[data-theme-card="paper"]').click();
+        await page.waitForFunction(() => document.body.dataset.pwTheme === 'paper' && document.body.hasAttribute('data-pw-textured')
+            && getComputedStyle(document.documentElement).getPropertyValue('--theia-foreground').trim().toLowerCase() === '#2c2418');
         await view.locator('[data-theme-card="light"]').click();
         await page.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue('--theia-foreground').trim().toLowerCase() === '#131a33');
         await view.locator('[data-theme-card="dark"]').click();
@@ -1915,7 +1919,7 @@ try {
         }
         await openLanguages();
         await choose('tr');
-        await page.locator('#patchway-run').getByText('Dosyalar').waitFor();
+        await page.locator('#patchway-run').getByRole('button', { name: /Dosyalar/ }).waitFor();
         return `denenen diller: ${others.join(', ')}`;
     });
 

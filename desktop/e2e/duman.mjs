@@ -108,7 +108,7 @@ try {
         await page.locator('.dialogBlock .theia-button.main').click();
         await page.waitForFunction(() => document.documentElement.lang === 'en', undefined, { timeout: 60000 });
         await ready(page);
-        await page.locator('#patchway-run').getByText('Files').waitFor({ timeout: 30000 });
+        await page.locator('#patchway-run').getByRole('button', { name: /Files/ }).waitFor({ timeout: 30000 });
         await page.screenshot({ path: join(shots, `${process.platform}-ingilizce.png`) });
     });
 } finally {

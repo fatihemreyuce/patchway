@@ -15,8 +15,9 @@ import { customCommands, saveCustomCommands } from './custom-commands.js';
 import { MessageWriter } from './message-writer.js';
 import { SettingsStore } from './settings-store.js';
 import { TestService } from './test-service.js';
-import { DARK_THEME, LIGHT_THEME } from './theme.js';
-import { rememberTheme } from './theme-choice.js';
+import { themeById, ThemeGroup, THEMES, themeId } from '../common/themes.js';
+import { ThemeGallery } from './theme-gallery.js';
+import { ThemeSelection } from './theme-selection.js';
 import { Language, LANGUAGE_KEY, translate, tr } from '../common/i18n.js';
 import { PLATFORM } from '../common/platform.js';
 import { Saveable } from '@theia/core/lib/browser';
@@ -69,6 +70,7 @@ export class SettingsView extends ReactWidget {
 
     @inject(PreferenceService) protected readonly preferences: PreferenceService;
     @inject(SettingsStore) protected readonly store: SettingsStore;
+    @inject(ThemeSelection) protected readonly selection: ThemeSelection;
     @inject(ThemeService) protected readonly themes: ThemeService;
     @inject(CommandService) protected readonly commands: CommandService;
     @inject(MessageService) protected readonly messages: MessageService;
@@ -214,11 +216,6 @@ export class SettingsView extends ReactWidget {
         const set = (change: Partial<PatchwaySettings>) => this.store.set(change);
         const family = this.read<string>('editor.fontFamily', '');
         return [
-            { section: 'look', group: 'look', title: tr('Sistem temasını izle'), note: tr('Sistem açık veya koyuya geçince Patchway da geçer'), control:
-                this.toggleControl(tr('Sistem temasını izle'), settings.followSystem, followSystem => set({ followSystem })) },
-            { section: 'look', group: 'look', title: tr('Arka plan renkleri'), note: tr('Cam panellerin arkasındaki renk geçişi'), control:
-                this.choice(tr('Arka plan renkleri'), [['full', tr('Canlı')], ['soft', tr('Sakin')], ['off', tr('Kapalı')]], settings.sky, sky => set({ sky })) },
-
             { section: 'editor', group: 'editor', title: tr('Editör yazı boyutu'), control: this.stepper(tr('Editör yazı boyutu'), 'editor.fontSize', 14) },
             { section: 'editor', group: 'editor', title: tr('Yazı tipi'), control: this.choice(tr('Yazı tipi'),
                 this.fonts.map(font => [font, font.replace(/ (Code|Mono)$/, '')]), this.fonts.find(font => family.replace(/['"]/g, '').startsWith(font)),
@@ -412,22 +409,19 @@ export class SettingsView extends ReactWidget {
         return undefined;
     }
 
+    protected themeGroup: ThemeGroup | 'all' = 'all';
+
     protected renderThemes(): React.ReactNode {
-        const light = this.themes.getCurrentTheme().type === 'light';
-        return <div className="pw-themes" role="radiogroup" aria-label={tr('Tema')}>
-            {([[DARK_THEME.id, tr('Koyu'), !light], [LIGHT_THEME.id, tr('Açık'), light]] as const).map(([id, name, active]) =>
-                <button key={id} role="radio" aria-checked={active} data-theme-card={id === DARK_THEME.id ? 'dark' : 'light'}
-                    onClick={() => {
-                        // Elle seçim, sistemi izlemeyi kapatır.
-                        this.store.set({ followSystem: false });
-                        rememberTheme(id);
-                        this.themes.setCurrentTheme(id, false);
-                        this.write('workbench.colorTheme', id);
-                    }}>
-                    <figure aria-hidden="true"><i /><i /><i /><i /></figure>
-                    <span><span className={`codicon codicon-${active ? 'pass-filled' : 'circle-large-outline'}`} aria-hidden="true" />{name}</span>
-                </button>)}
-        </div>;
+        const current = themeById(this.themes.getCurrentTheme().id) ?? THEMES[0];
+        return <React.Fragment>
+            <ThemeGallery current={current} group={this.themeGroup} settings={this.store.value}
+                pick={def => this.selection.choose(themeId(def))}
+                filter={group => { this.themeGroup = group; this.update(); }}
+                set={change => this.store.set(change)} />
+            <button className="pw-try-themes" onClick={() => { this.close(); this.commands.executeCommand('patchway.themes.open'); }}>
+                {tr('Editörün yanında dene')}
+            </button>
+        </React.Fragment>;
     }
 
     protected renderCode(): React.ReactNode {

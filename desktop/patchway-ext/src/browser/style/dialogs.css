@@ -44,7 +44,7 @@
 .dialogOverlay.pw-dialog .dialogControl .theia-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; margin: 0; padding: 0 17px; border: 0; border-radius: 12px; white-space: nowrap; }
 .dialogOverlay.pw-dialog .dialogControl .theia-button.secondary { background: none; color: var(--pw-dim); }
 .dialogOverlay.pw-dialog .dialogControl .theia-button.secondary:hover { background: var(--pw-hover); color: var(--theia-foreground); }
-.dialogOverlay.pw-dialog .dialogControl .theia-button.main { background: linear-gradient(90deg, #2864dc, #0a877c); box-shadow: 0 12px 26px -14px #2f6fe8; color: #fff; font-weight: 600; }
+.dialogOverlay.pw-dialog .dialogControl .theia-button.main { background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); box-shadow: 0 12px 26px -14px #2f6fe8; color: var(--pw-on-go); font-weight: 600; }
 .dialogOverlay.pw-dialog[data-tone='danger'] .dialogControl .theia-button.main { background: linear-gradient(90deg, #c92a4b, #b0213f); box-shadow: 0 12px 26px -14px #c92a4b; }
 .dialogOverlay.pw-dialog .dialogControl .theia-button.main:hover:not(:disabled) { filter: brightness(1.1); }
 .dialogOverlay.pw-dialog .dialogControl .theia-button:disabled { opacity: .45; }
@@ -64,5 +64,5 @@
 .theia-notification-list-item .theia-notification-source { display: none; }
 .theia-notification-list-item .theia-notification-buttons { gap: 6px; }
 .theia-notification-list-item .theia-notification-buttons > .theia-button { height: 24px; margin: 0 2px 2px 0; padding: 0 11px; border: 1px solid var(--pw-line); border-radius: 8px; background: none; color: var(--theia-foreground); font-size: 11.5px; }
-.theia-notification-list-item .theia-notification-buttons > .theia-button:last-child { border-color: transparent; background: linear-gradient(90deg, #2864dc, #0a877c); color: #fff; font-weight: 600; }
+.theia-notification-list-item .theia-notification-buttons > .theia-button:last-child { border-color: transparent; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); color: var(--pw-on-go); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .dialogOverlay.pw-dialog .dialogBlock { animation: none; } }

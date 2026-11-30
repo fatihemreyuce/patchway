@@ -28,6 +28,25 @@ describe('GitService', () => {
         assert.equal(await new GitService().status(temp()), undefined);
     });
 
+    it('sır taraması seçilen dosyaların yalnızca yeni satırlarına bakar', async () => {
+        const { root, write, service } = repository();
+        const key = ['sk', 'live', 'Ab3'.repeat(8)].join('_');
+        write('a.txt', `eski ${key}
+`);
+        git(root, 'commit', '-qam', 'eski anahtar');
+        write('a.txt', `eski ${key}
+sıradan satır
+`);
+        write('yeni dosya.ts', `
+const k = "${key}";
+`);
+        write('kalan.ts', `const k = "${key}";
+`);
+        const status = (await service.status(root))!;
+        const found = await service.secrets(status.root, status.files.filter(file => file.path !== 'kalan.ts'));
+        assert.deepEqual(found.map(finding => [finding.path, finding.line]), [['yeni dosya.ts', 2]]);
+    });
+
     it('yalnızca seçilen dosyaları commit eder', async () => {
         const { root, write, service } = repository();
         write('a.txt', 'iki\n');

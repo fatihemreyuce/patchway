@@ -14,6 +14,11 @@ import '../../src/browser/style/preferences.css';
 import '../../src/browser/style/language.css';
 import '../../src/browser/style/sheet.css';
 import '../../src/browser/style/waiting.css';
+import '../../src/browser/style/themes.css';
+import '../../src/browser/style/prompts.css';
+import '../../src/browser/style/servers.css';
+import '../../src/browser/style/layouts.css';
+import '../../src/browser/style/news.css';
 import { KeybindingContribution, LabelProviderContribution } from '@theia/core/lib/browser';
 import { TabBarToolbarContribution } from '@theia/core/lib/browser/shell/tab-bar-toolbar';
 import { CommandContribution, MenuContribution } from '@theia/core/lib/common';
@@ -75,6 +80,19 @@ import { ShotService } from './shot-service.js';
 import { ShotsView } from './shots-view.js';
 import { QueueService } from './queue-service.js';
 import { QueueView } from './queue-view.js';
+import { ThemeSelection } from './theme-selection.js';
+import { ThemesPanel } from './themes-panel.js';
+import { PromptStore } from './prompt-store.js';
+import { PromptsView } from './prompts-view.js';
+import { SecretsView } from './secrets-view.js';
+import { Servers, SERVERS_PATH } from '../common/protocol.js';
+import { ServerModel } from './server-model.js';
+import { ServersView } from './servers-view.js';
+import { LayoutMenu } from './layout-menu.js';
+import { Updater, UPDATER_PATH } from '../common/protocol.js';
+import { UpdateModel } from './update-model.js';
+import { UpdateView } from './update-view.js';
+import { News, NewsView } from './news-view.js';
 
 export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
     bind(Maintenance).toDynamicValue(context =>
@@ -93,6 +111,27 @@ export default new ContainerModule((bind, _unbind, _isBound, rebind) => {
         bind(service).toSelf().inSingletonScope();
     }
     bind(CommandContribution).toService(TeamCommands);
+    bind(ThemeSelection).toSelf().inSingletonScope();
+    bind(ThemesPanel).toSelf().inSingletonScope();
+    bind(PromptStore).toSelf().inSingletonScope();
+    bind(PromptsView).toSelf().inSingletonScope();
+    bind(SecretsView).toSelf().inSingletonScope();
+    bind(Servers).toDynamicValue(context =>
+        ServiceConnectionProvider.createProxy<Servers>(context.container, SERVERS_PATH)).inSingletonScope();
+    bind(ServerModel).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(ServerModel);
+    bind(ServersView).toSelf().inSingletonScope();
+    bind(LayoutMenu).toSelf().inSingletonScope();
+    bind(Updater).toDynamicValue(context =>
+        ServiceConnectionProvider.createProxy<Updater>(context.container, UPDATER_PATH)).inSingletonScope();
+    bind(UpdateModel).toSelf().inSingletonScope();
+    bind(FrontendApplicationContribution).toService(UpdateModel);
+    bind(UpdateView).toSelf().inSingletonScope();
+    bind(NewsView).toSelf().inSingletonScope();
+    bind(News).toSelf().inSingletonScope();
+    for (const service of [FrontendApplicationContribution, CommandContribution, MenuContribution]) {
+        bind(service).toService(News);
+    }
     bind(RulesView).toSelf().inSingletonScope();
     bind(WaitingService).toSelf().inSingletonScope();
     bind(GuardService).toSelf().inSingletonScope();

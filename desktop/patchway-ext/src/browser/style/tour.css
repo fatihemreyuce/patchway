@@ -20,7 +20,7 @@
 .pw-tour-welcome li b { margin-top: 10px; }
 .pw-tour-welcome li small { color: var(--pw-dim); font-size: 12px; }
 .pw-tour-welcome > div { display: flex; gap: 8px; }
-#patchway-tour .pw-tour-main { height: 40px; padding: 0 22px; border-radius: 13px; background: linear-gradient(90deg, #2864dc, #0a877c); box-shadow: 0 12px 26px -14px #2f6fe8; color: #fff; font-weight: 600; }
+#patchway-tour .pw-tour-main { height: 40px; padding: 0 22px; border-radius: 13px; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); box-shadow: 0 12px 26px -14px #2f6fe8; color: var(--pw-on-go); font-weight: 600; }
 #patchway-tour .pw-tour-main:hover { filter: brightness(1.1); }
 #patchway-tour .pw-tour-quiet { height: 40px; padding: 0 12px; border-radius: 11px; color: var(--pw-dim); }
 #patchway-tour .pw-tour-quiet:hover { background: var(--pw-hover); color: var(--theia-foreground); }

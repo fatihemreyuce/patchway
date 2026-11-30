@@ -1,3 +1,6 @@
+import type { SecretFinding } from './secrets.js';
+import type { LogLine, ServerState } from './servers.js';
+import type { Release, UpdateMethod } from './update.js';
 import type { GitCommit, GitFile, GitStatus } from './git.js';
 import type { ProcessResult } from './test-runs.js';
 
@@ -10,6 +13,8 @@ export interface Git {
     status(folder: string): Promise<GitRepository | undefined>;
     /** Dosyanın son commit'teki içeriği; yoksa boş. */
     original(root: string, path: string): Promise<string>;
+    /** Commit'e girecek satırlardaki olası sırlar; değerler gizlenmiş döner. */
+    secrets(root: string, files: GitFile[]): Promise<SecretFinding[]>;
     /** Yalnızca verilen dosyaları commit eder. */
     commit(root: string, files: GitFile[], message: string): Promise<void>;
     push(root: string): Promise<void>;
@@ -75,6 +80,38 @@ export interface TestRunner {
     /** Komutu proje klasöründe kabukta çalıştırır. @param id iptal için çağıranın verdiği kimlik */
     run(root: string, command: string, id: string): Promise<ProcessResult>;
     cancel(id: string): Promise<void>;
+}
+
+export const SERVERS_PATH = '/services/patchway-servers';
+export const Servers = Symbol('PatchwayServers');
+export interface Servers {
+    /** Komutu proje klasöründe kabukta başlatır ve çalışır bırakır; zaten çalışıyorsa bir şey yapmaz. */
+    start(root: string, id: string, command: string): Promise<void>;
+    stop(id: string): Promise<void>;
+    states(): Promise<ServerState[]>;
+    log(id: string): Promise<LogLine[]>;
+}
+
+export interface UpdateDownload {
+    state: 'idle' | 'loading' | 'ready' | 'failed';
+    received: number;
+    total: number;
+    error?: string;
+}
+
+export const UPDATER_PATH = '/services/patchway-updater';
+export const Updater = Symbol('PatchwayUpdater');
+export interface Updater {
+    method(): Promise<UpdateMethod>;
+    /** Kurulu paketten çalışılıyor. */
+    packaged(): Promise<boolean>;
+    /** GitHub'daki son sürüm; yoksa tanımsız. */
+    check(): Promise<Release | undefined>;
+    /** Son denetlenen sürümün paketini indirmeye başlar. */
+    start(): Promise<void>;
+    progress(): Promise<UpdateDownload>;
+    /** İndirilen paketin kurulumunu başlatır; çağıran uygulamayı kapatır. */
+    install(): Promise<void>;
 }
 
 export const MAINTENANCE_PATH = '/services/patchway-maintenance';

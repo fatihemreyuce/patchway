@@ -10,6 +10,8 @@ import { inject, injectable, postConstruct } from '@theia/core/shared/inversify'
 import * as React from '@theia/core/shared/react';
 import { FileService } from '@theia/filesystem/lib/browser/file-service';
 import { displayRemote, validRemote } from '../common/commit-writer.js';
+import type { SecretFinding } from '../common/secrets.js';
+import { SecretsView } from './secrets-view.js';
 import { iconFor } from '../common/file-icons.js';
 import { AgentOrigin, agentOrigin, GitCommit, GitFile, GitState, sensitive, suggestMessage } from '../common/git.js';
 import { Git, GitHub, GitRepository } from '../common/protocol.js';
@@ -64,6 +66,7 @@ export class GitWidget extends ReactWidget {
     @inject(ApplicationShell) protected readonly shell: ApplicationShell;
     @inject(MessageWriter) protected readonly writer: MessageWriter;
     @inject(GitHub) protected readonly github: GitHub;
+    @inject(SecretsView) protected readonly secrets: SecretsView;
 
     protected message = '';
     protected busy: Work | undefined;
@@ -490,6 +493,14 @@ export class GitWidget extends ReactWidget {
         const message = this.message.trim();
         const selected = entries.filter(entry => this.included(entry.file)).map(entry => entry.file);
         if (this.busy || !message || !selected.length) {
+            return;
+        }
+        // Bulgu varsa karar kullanıcınındır; tarama yapılamazsa commit de yapılmaz.
+        let findings: SecretFinding[] | undefined;
+        await this.work('commit', async () => {
+            findings = await this.git.secrets(repository.root, selected);
+        });
+        if (!findings || !await this.secrets.review(repository.root, findings)) {
             return;
         }
         let committed = false;

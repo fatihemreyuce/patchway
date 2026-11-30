@@ -23,12 +23,12 @@
 .pw-time-story blockquote { display: -webkit-box; flex: none; margin: 0; padding: 8px 11px; overflow: hidden; border-left: 3px solid var(--who); border-radius: 0 10px 10px 0; background: var(--pw-hover); -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .pw-time-story p, .pw-time-story > div { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
 .pw-time-story .theia-button { display: inline-flex; align-items: center; gap: 6px; height: 30px; margin: 0; padding: 0 11px; border-radius: 10px; }
-.pw-time-story .theia-button:not(.secondary) { border: 0; background: linear-gradient(90deg, #2864dc, #0a877c); color: #fff; }
+.pw-time-story .theia-button:not(.secondary) { border: 0; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); color: var(--pw-on-go); }
 .pw-time-rail { flex: none; margin: 0 10px 10px; padding: 12px 14px 10px; border: 1px solid var(--pw-line); border-radius: 18px; background: var(--pw-hover); }
 .pw-time-rail > div { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .pw-time-rail > div button { display: grid; flex: none; place-items: center; width: 30px; height: 30px; border: 1px solid var(--pw-line); border-radius: 99px; background: var(--pw-hover); color: var(--theia-foreground); cursor: pointer; }
 .pw-time-rail > div button:disabled { opacity: .4; cursor: default; }
-.pw-time-rail > div button.pw-time-play { border-color: transparent; background: linear-gradient(135deg, #2864dc, #0a877c); color: #fff; }
+.pw-time-rail > div button.pw-time-play { border-color: transparent; background: linear-gradient(135deg, var(--pw-go-a), var(--pw-go-b)); color: var(--pw-on-go); }
 .pw-time-rail button:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 2px; }
 .pw-time-rail h3 { margin: 0; overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .pw-time-rail h3 small { margin-left: 8px; color: var(--pw-dim); font-weight: 400; }

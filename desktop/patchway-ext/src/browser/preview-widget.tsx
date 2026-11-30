@@ -67,7 +67,16 @@ export class PreviewWidget extends ReactWidget {
         this.toDispose.push({ dispose: () => this.observer.disconnect() });
         const timer = window.setInterval(() => this.checkRequests(), 1500);
         this.toDispose.push({ dispose: () => window.clearInterval(timer) });
-        this.load();
+        this.loading = this.load();
+    }
+
+    protected loading: Promise<void>;
+
+    /** Verilen adresi açar; kayıtlı adresin yüklenmesi bitmeden yazılmaz. */
+    async go(url: string): Promise<void> {
+        await this.loading;
+        this.address = url;
+        this.open(url);
     }
 
     protected async checkRequests(): Promise<void> {
@@ -365,12 +374,16 @@ export class PreviewCommands implements CommandContribution, MenuContribution {
 
     registerCommands(commands: CommandRegistry): void {
         commands.registerCommand(OPEN_PREVIEW, {
-            execute: async () => {
-                const widget = await this.widgets.getOrCreateWidget(PreviewWidget.ID);
+            execute: async (url?: unknown) => {
+                const widget = await this.widgets.getOrCreateWidget<PreviewWidget>(PreviewWidget.ID);
                 if (!widget.isAttached) {
                     await this.shell.addWidget(widget, { area: 'main' });
                 }
                 await this.shell.activateWidget(widget.id);
+                // Menüden çağrıldığında bağımsız değer adres değildir.
+                if (typeof url === 'string') {
+                    await widget.go(url);
+                }
             },
             isEnabled: () => !!this.workspace.workspace,
         });

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patchway taslak v27: yedi yenilik</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+:root { --page: #05070f; }
+body { background: var(--page); color: #e8edfb; font: 13px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--pw-line); background: var(--pw-hover); border-radius: 11px; padding: 6px 13px; white-space: nowrap; }
+button:hover { background: var(--pw-pick); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 2px; }
+button.main { border: 0; color: #fff; font-weight: 600; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); }
+button.bare { border-color: transparent; background: none; color: var(--pw-dim); }
+button:disabled { opacity: .45; cursor: default; }
+
+/* Taslak gezinmesi (uygulamanın parçası değil) */
+.nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 12px 18px; --pw-line: #232c49; --pw-hover: #0e1325; --pw-pick: #1b2440; --pw-accent: #7db3ff; }
+.nav b { margin-right: 10px; }
+.nav button[aria-pressed=true] { background: #e8edfb; color: #0b1226; border-color: #e8edfb; }
+.about { padding: 0 18px 10px; color: #98a3c4; max-width: 1280px; }
+
+/* Uygulama penceresi: renkler tokens.css'ten */
+.app {
+  --pw-base: #080d1c; --pw-sky-a: #2563eb; --pw-sky-b: #0fb5a6; --pw-sky-c: #f2704f; --pw-sky-d: #3b2fb8; --pw-sky: 62%;
+  --pw-glass: rgba(24, 33, 62, .48); --pw-pop: #161e3a; --pw-line: rgba(255,255,255,.11); --pw-dim: #a3aecd; --pw-accent: #7db3ff; --pw-text: #e8edfb;
+  --pw-hover: rgba(255,255,255,.07); --pw-pick: rgba(255,255,255,.12); --pw-add: rgba(38,196,140,.17); --pw-del: rgba(244,96,116,.17);
+  --pw-green: #4fe0a8; --pw-red: #ff8d9d; --pw-warn: #ffc861; --pw-go-a: #2864dc; --pw-go-b: #0a877c; --kw: #ff9d7a; --str: #8fe3b0; --fn: #8cc4ff;
+  position: relative; overflow: hidden; margin: 0 18px 18px; height: 720px; border-radius: 18px; border: 1px solid #232c49; color: var(--pw-text);
+  display: flex; flex-direction: column; gap: 10px; padding: 12px;
+  background:
+    radial-gradient(60% 70% at 2% -8%, color-mix(in srgb, var(--pw-sky-a) var(--pw-sky), transparent), transparent 70%),
+    radial-gradient(46% 50% at 45% 112%, color-mix(in srgb, var(--pw-sky-b) calc(var(--pw-sky) * .7), transparent), transparent 70%),
+    radial-gradient(38% 46% at 102% -6%, color-mix(in srgb, var(--pw-sky-c) calc(var(--pw-sky) * .6), transparent), transparent 70%),
+    radial-gradient(52% 58% at 104% 106%, color-mix(in srgb, var(--pw-sky-d) var(--pw-sky), transparent), transparent 70%), var(--pw-base);
+}
+.app[data-theme=light] { --pw-base: #e6ecfa; --pw-sky-a: #8fb4ff; --pw-sky-b: #8ae6da; --pw-sky-c: #ffc2ae; --pw-sky-d: #c3c6ff; --pw-sky: 85%;
+  --pw-glass: rgba(255,255,255,.55); --pw-pop: #fff; --pw-line: rgba(42,60,120,.14); --pw-dim: #4d5a84; --pw-accent: #1d4fd0; --pw-text: #16213f;
+  --pw-hover: rgba(25,45,100,.06); --pw-pick: rgba(37,99,235,.13); --pw-add: rgba(16,160,105,.15); --pw-del: rgba(220,50,80,.13);
+  --pw-green: #08764f; --pw-red: #b8233e; --pw-warn: #8a5600; --kw: #b0401c; --str: #0b6e3f; --fn: #1d4fd0; }
+.app[data-theme=midnight] { --pw-base: #000; --pw-sky: 0%; --pw-glass: #0a0c10; --pw-pop: #101319; --pw-line: #222833; --pw-dim: #98a1b2; --pw-accent: #6ea8ff; --pw-text: #e6e9f0; --pw-hover: #141922; --pw-pick: #1a2332; }
+.app[data-theme=paper] { --pw-base: #f1eadc; --pw-sky: 0%; --pw-glass: #fbf6ea; --pw-pop: #fffaf0; --pw-line: #ddd0b8; --pw-dim: #6a5e49; --pw-accent: #8a4b14; --pw-text: #2c2418;
+  --pw-hover: #efe5d1; --pw-pick: #eadabb; --pw-add: #dcebcb; --pw-del: #f4d8cf; --pw-green: #3d6a17; --pw-red: #a3301f; --pw-warn: #85560a; --kw: #9c3d17; --str: #3d6a17; --fn: #1f5578; --pw-go-a: #8a4b14; --pw-go-b: #6d5a10; }
+.app[data-theme=contrast] { --pw-base: #000; --pw-sky: 0%; --pw-glass: #000; --pw-pop: #000; --pw-line: #fff; --pw-dim: #e0e0e0; --pw-accent: #ffe14d; --pw-text: #fff;
+  --pw-hover: #1f1f1f; --pw-pick: #333; --pw-add: #003a75; --pw-del: #6b3300; --pw-green: #6cc0ff; --pw-red: #ffa24d; --pw-warn: #ffe14d; --kw: #ffb86b; --str: #8fd4ff; --fn: #ffe14d; --pw-go-a: #0050b3; --pw-go-b: #0050b3; }
+
+.glass { background: var(--pw-glass); border: 1px solid var(--pw-line); border-radius: 18px; backdrop-filter: blur(18px); min-width: 0; min-height: 0; }
+.head { display: flex; align-items: center; gap: 12px; height: 38px; flex: none; }
+.ham { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #4f9bff, #14b8a6); display: grid; place-items: center; color: #fff; }
+.head .proj { line-height: 1.25; } .head .proj small { display: block; color: var(--pw-dim); }
+.search { margin: 0 auto; width: 380px; max-width: 40%; padding: 7px 16px; color: var(--pw-dim); border-radius: 99px; }
+.pill { border-radius: 99px; padding: 5px 13px; display: inline-flex; gap: 7px; align-items: center; }
+.pill.new { border-color: var(--pw-accent); color: var(--pw-accent); font-weight: 600; }
+.body { flex: 1; display: flex; gap: 10px; min-height: 0; }
+.side { width: 220px; flex: none; padding: 12px; overflow: auto; }
+.side h4, .panel h4 { font-size: 12px; margin-bottom: 8px; }
+.file { padding: 3px 8px; border-radius: 8px; color: var(--pw-dim); } .file.on { background: var(--pw-pick); color: var(--pw-text); }
+.center { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.tabs { display: flex; gap: 6px; padding: 8px 10px; align-items: center; border-bottom: 1px solid var(--pw-line); }
+.tab { padding: 4px 11px; border-radius: 9px; color: var(--pw-dim); } .tab.on { background: var(--pw-pick); color: var(--pw-text); }
+.grow { flex: 1; }
+pre { font: 12.5px/1.75 "Cascadia Code", Consolas, monospace; padding: 10px 14px; overflow: auto; white-space: pre; }
+pre i { font-style: normal; color: var(--kw); } pre u { text-decoration: none; color: var(--str); } pre s { text-decoration: none; color: var(--fn); }
+pre .a, pre .d { display: block; margin: 0 -14px; padding: 0 14px; } pre .a { background: var(--pw-add); } pre .d { background: var(--pw-del); }
+.dock { align-self: center; flex: none; display: flex; gap: 6px; padding: 7px; border-radius: 18px; align-items: center; }
+.dock button[aria-pressed=true] { background: var(--pw-pick); }
+.badge { display: inline-block; min-width: 17px; padding: 0 5px; border-radius: 9px; background: var(--pw-warn); color: #1a1200; font-size: 11px; font-weight: 700; text-align: center; }
+
+.veil { position: absolute; inset: 60px 12px 70px; display: grid; place-items: center; z-index: 5; }
+.sheet { width: min(760px, 100%); max-height: 100%; overflow: auto; background: var(--pw-pop); border: 1px solid var(--pw-line); border-radius: 20px; box-shadow: 0 30px 70px -20px #000a; padding: 20px 22px; }
+.sheet > header { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.sheet h3 { font-size: 18px; line-height: 1.3; }
+.dim { color: var(--pw-dim); }
+.row { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--pw-line); border-radius: 13px; margin-bottom: 8px; }
+.row .grow small { display: block; color: var(--pw-dim); }
+.foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 14px; }
+.bar { height: 8px; border-radius: 9px; background: var(--pw-pick); overflow: hidden; margin: 12px 0 6px; } .bar div { height: 100%; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); }
+.switch { width: 36px; height: 20px; border-radius: 99px; padding: 0; position: relative; background: var(--pw-pick); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--pw-text); }
+.switch[aria-checked=true] { background: var(--pw-go-a); border-color: transparent; } .switch[aria-checked=true]::after { left: 18px; background: #fff; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.card { padding: 8px; text-align: left; border-radius: 14px; } .card[aria-pressed=true] { border: 2px solid var(--pw-accent); }
+.card .mini { height: 66px; border-radius: 9px; padding: 9px; margin-bottom: 7px; border: 1px solid #8884; }
+.card .mini i { display: block; height: 7px; border-radius: 4px; margin-bottom: 6px; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; padding: 0; border: 2px solid transparent; } .swatch[aria-pressed=true] { border-color: var(--pw-text); box-shadow: inset 0 0 0 3px var(--pw-pop); }
+.tag { font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--pw-line); color: var(--pw-dim); }
+.tag.red { color: var(--pw-red); border-color: var(--pw-red); } .tag.green { color: var(--pw-green); border-color: var(--pw-green); } .tag.warn { color: var(--pw-warn); border-color: var(--pw-warn); }
+code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; background: var(--pw-hover); padding: 1px 6px; border-radius: 6px; }
+input[type=text], textarea { width: 100%; background: var(--pw-hover); border: 1px solid var(--pw-line); border-radius: 11px; padding: 8px 12px; }
+.panel { width: 330px; flex: none; padding: 12px; overflow: auto; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pw-dim); flex: none; } .dot.on { background: var(--pw-green); } .dot.err { background: var(--pw-red); }
+.split { flex: 1; display: grid; gap: 1px; background: var(--pw-line); min-height: 0; }
+.split > div { background: var(--pw-pop); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.two { grid-template-columns: 1fr 1fr; } .under { grid-template-rows: 1fr 1fr; }
+</style>
+</head>
+<body>
+<div class="nav" id="nav"><b>Taslak v27</b></div>
+<p class="about" id="about"></p>
+<div class="app" id="app" data-theme="dark"></div>
+
+<script>
+const S = { page: 0, theme: 'dark', accent: null, update: 'bar', os: 'win', auto: true, secret: 'list', ignored: [], servers: { dev: 'on', api: 'off', test: 'err' }, prompt: 0, split: 'editor' };
+const $ = (id) => document.getElementById(id);
+const btn = (label, act, cls = '', extra = '') => `<button class="${cls}" data-act="${act}" ${extra}>${label}</button>`;
+
+const code = `<pre><i>import</i> type { Urun } <i>from</i> <u>'./urun'</u>;
+
+<span class="d"><i>export function</i> <s>toplam</s>(urunler: Urun[]) {</span><span class="a"><i>export function</i> <s>toplam</s>(urunler: Urun[], kupon = 0) {</span>    <i>const</i> ara = urunler.<s>reduce</s>((t, u) => t + u.fiyat * u.adet, 0);
+<span class="a">    <i>return</i> ara - ara * kupon;</span>}
+
+<i>export function</i> <s>kargo</s>(tutar: number) {
+    <i>return</i> tutar >= 500 ? 0 : 49.9;
+}</pre>`;
+const term = (name, lines) => `<div class="tabs"><span class="tab on">${name}</span><span class="grow"></span>${btn('✕', 'noop', 'bare', 'aria-label="Kapat"')}</div><pre>${lines}</pre>`;
+const editor = (file) => `<div class="tabs"><span class="tab on">${file}</span></div>${code}`;
+
+function frame({ side, center, panel, veil, head = '' }) {
+  const files = ['▾ src', 'sepet.ts', 'kupon.ts', 'odeme.ts', 'urun.ts', 'package.json'];
+  return `<div class="head"><span class="ham">☰</span><span class="proj"><b>manav</b><small>⑂ main</small></span>
+    <span class="search glass">Dosya veya komut ara</span>${head}<span class="dim">TypeScript</span></div>
+  <div class="body">
+    ${side ?? `<div class="side glass"><h4>manav</h4>${files.map(f => `<div class="file ${f === 'sepet.ts' ? 'on' : ''}">${f}</div>`).join('')}</div>`}
+    <div class="center glass">${center ?? editor('sepet.ts')}</div>
+    ${panel ?? ''}
+  </div>
+  <div class="dock glass">${btn('Dosyalar', 'noop')}${btn('Değişiklikler <span class="badge">2</span>', 'noop')}${btn('Git', 'page:3')}${btn('Ajan', 'noop')}${btn('Terminal', 'noop')}${btn('Sunucular <span class="badge">1</span>', 'page:4', '', `aria-pressed="${S.page === 4}"`)}${btn('İstemler', 'page:5', '', `aria-pressed="${S.page === 5}"`)}${btn('Önizleme', 'noop')}</div>
+  ${veil ? `<div class="veil">${veil}</div>` : ''}`;
+}
+const sheet = (title, sub, body, close = true) => `<div class="sheet" role="dialog" aria-label="${title}"><header><div class="grow" style="flex:1"><h3>${title}</h3><p class="dim">${sub}</p></div>${close ? btn('✕', 'close', 'bare', 'aria-label="Kapat"') : ''}</header>${body}</div>`;
+
+/* 1. Güncelleme */
+function update() {
+  const manual = S.os !== 'win';
+  const notes = `<div class="row"><div class="grow">Tema paketi ve vurgu rengi<small>Gece Yarısı, Kâğıt, Yüksek karşıtlık</small></div></div>
+    <div class="row"><div class="grow">Sır taraması<small>Commit öncesi anahtar ve parola uyarısı</small></div></div>`;
+  const osPick = `<div class="row"><div class="grow dim">Taslakta sistemi değiştir:</div>${[['win', 'Windows / AppImage'], ['mac', 'macOS'], ['deb', 'Linux .deb']].map(([id, n]) => btn(n, 'os:' + id, S.os === id ? 'main' : '')).join('')}</div>`;
+  let veil = '';
+  if (S.update === 'open') veil = sheet('Patchway 0.2.0 hazır', 'Sende 0.1.1 var · 170 MB', `${notes}
+    ${manual ? `<p class="dim">${S.os === 'mac' ? 'macOS paketi imzasız olduğu için' : '.deb paketi için'} uygulama içinden kurulamaz. İndirme tarayıcıda açılır; sen kurarsın.</p>` : ''}${osPick}
+    <div class="row"><div class="grow">Açılışta güncellemeleri denetle<small>Yalnızca GitHub'a sürüm sorulur; proje bilgisi gönderilmez.</small></div>${btn('', 'auto', 'switch', `role="switch" aria-checked="${S.auto}" aria-label="Açılışta denetle"`)}</div>
+    <div class="foot">${btn('Bu sürümü atla', 'upd:none', 'bare')}${btn('Sonra', 'upd:bar')}${manual ? btn('İndirme sayfasını aç', 'upd:bar', 'main') : btn('İndir ve kur', 'upd:load', 'main')}</div>`);
+  if (S.update === 'load') veil = sheet('0.2.0 indiriliyor', 'Çalışmaya devam edebilirsin.', `<div class="bar"><div style="width:62%"></div></div><p class="dim">105 / 170 MB</p><div class="foot">${btn('Vazgeç', 'upd:bar')}${btn('Taslak: indirme bitti', 'upd:ready', 'main')}</div>`);
+  if (S.update === 'ready') veil = sheet('Kurulmaya hazır', 'Yeniden başlatınca kurulur. Çalışan 1 ajan ve 1 sunucu var; kapanırlar.', `<div class="foot">${btn('Kapatırken kur', 'upd:none')}${btn('Şimdi yeniden başlat', 'page:1', 'main')}</div>`);
+  const head = S.update === 'none' ? btn('Taslak: yeniden denetle', 'upd:bar', 'pill bare') : btn(S.update === 'load' ? '↓ %62' : '↓ Yeni sürüm 0.2.0', 'upd:open', 'pill new');
+  return frame({ head, veil });
+}
+/* 2. Yenilikler */
+function news() {
+  if (S.newsClosed) return frame({ head: btn('Yenilikler', 'news', 'pill') });
+  const items = [['Tema paketi', 'Üç yeni tema ve vurgu rengi.', 'Temaları aç', 'page:2'], ['Sır taraması', 'Anahtarlar commit olmadan yakalanır.', 'Nasıl çalışır?', 'page:3'], ['Sunucular paneli', 'Tek tıkla başlat, önizlemede aç.', 'Paneli aç', 'page:4'], ['İstem kütüphanesi', 'Sık verdiğin görevler elinin altında.', 'Aç', 'page:5'], ['Yan yana görünüm', 'İki dosya ya da iki ajan.', 'Dene', 'page:6']];
+  return frame({ veil: sheet('Patchway 0.2.0’da yeni', 'Güncellemeden sonra bir kez açılır; menüden tekrar bakabilirsin.', items.map(([t, d, a, act]) => `<div class="row"><div class="grow" style="flex:1"><b>${t}</b><small>${d}</small></div>${btn(a, act)}</div>`).join('') + `<div class="foot">${btn('Tamam', 'news', 'main')}</div>`) });
+}
+/* 3. Temalar */
+const THEMES = [['dark', 'Koyu', '#080d1c', '#2563eb', '#a3aecd'], ['light', 'Açık', '#e6ecfa', '#1d4fd0', '#52608a'], ['midnight', 'Gece Yarısı', '#000', '#6ea8ff', '#59606e'], ['paper', 'Kâğıt', '#f1eadc', '#8a4b14', '#a89877'], ['contrast', 'Yüksek karşıtlık', '#000', '#ffe14d', '#fff']];
+const ACCENTS = [[null, 'Temanın rengi'], ['#2864dc', 'Mavi'], ['#0a7f74', 'Turkuaz'], ['#7347d6', 'Mor'], ['#c0356f', 'Pembe'], ['#a85408', 'Turuncu']];
+function themes() {
+  const cards = THEMES.map(([id, name, bg, a, d]) => `<button class="card" data-act="theme:${id}" aria-pressed="${S.theme === id}"><div class="mini" style="background:${bg}"><i style="width:55%;background:${a}"></i><i style="width:85%;background:${d}"></i><i style="width:40%;background:${d}"></i></div>${name}</button>`).join('');
+  const dots = ACCENTS.map(([c, n]) => `<button class="swatch" data-act="accent:${c}" aria-pressed="${S.accent === c}" aria-label="${n}" title="${n}" style="background:${c ?? 'conic-gradient(#2864dc,#0a877c,#2864dc)'}"></button>`).join('');
+  const veil = sheet('Görünüm', 'Tema editörü ve terminali de değiştirir. Seçince hemen uygulanır.', `<div class="cards">${cards}</div>
+    <div class="row" style="margin-top:14px"><div class="grow" style="flex:1">Vurgu rengi<small>Ana düğmeler, seçim ve odak</small></div>${dots}</div>
+    <pre style="border:1px solid var(--pw-line);border-radius:13px;padding:8px 14px"><span class="d">-  <i>return</i> ara;</span><span class="a">+  <i>return</i> ara - ara * <u>kupon</u>;</span><span style="color:var(--pw-green)">✓ 12 test geçti</span>   <span style="color:var(--pw-red)">✕ 1 test başarısız</span></pre>
+    <p class="dim">${S.theme === 'contrast' ? 'Eklenen mavi, silinen turuncu: kırmızı–yeşil ayrımı gerekmez. Satır başında + ve − işareti de durur.' : 'Her temada metin okunabilirliği ölçülerek denetlenecek.'}</p>
+    <div class="foot">${btn('Tamam', 'close', 'main')}</div>`);
+  return frame({ veil: S.closed ? '' : veil, head: btn('Görünüm', 'reopen', 'pill') });
+}
+/* 4. Sır taraması */
+const SECRETS = [['src/odeme.ts', 4, 'Ödeme servisi gizli anahtarı', 'sk_live_••••••••3f9a', 'red', 'Kesin'], ['.env.yedek', 2, 'Veritabanı bağlantı adresi (parolalı)', 'postgres://admin:••••@…', 'red', 'Kesin'], ['src/ayar.ts', 11, 'Rastgele görünen uzun değer', 'token = "9fQ2••••••Lk"', 'warn', 'Olası']];
+function secrets() {
+  const left = SECRETS.filter((_, i) => !S.ignored.includes(i));
+  let veil;
+  if (S.secret === 'list') veil = left.length ? sheet(`Commit’ten önce: ${left.length} olası sır`, 'Tarama bu bilgisayarda yapılır; değerler hiçbir yere gönderilmez ve gizlenerek gösterilir.',
+    SECRETS.map(([f, l, t, v, c, level], i) => S.ignored.includes(i) ? '' : `<div class="row"><span class="tag ${c}">${level}</span><div class="grow" style="flex:1"><b>${t}</b><small>${f}:${l} · <code>${v}</code></small></div>${btn('Satıra git', 'noop')}${btn('Sır değil', 'ignore:' + i, 'bare')}</div>`).join('') +
+    `<div class="foot">${btn('Yine de commit et', 'sec:sure', 'bare')}<span style="flex:1"></span>${btn('Vazgeç', 'sec:idle')}${btn('Ajana düzelttir', 'sec:sent', 'main')}</div>`)
+    : sheet('Uyarı kalmadı', '“Sır değil” dediklerin bu projede hatırlanır.', `<div class="foot">${btn('Taslak: baştan', 'sec:reset')}${btn('Commit et', 'sec:idle', 'main')}</div>`);
+  if (S.secret === 'sure') veil = sheet('Sırla birlikte commit edilsin mi?', 'Bir kez gönderilen anahtar, sonradan silinse de geçmişte kalır. Anahtarı yenilemen gerekir.', `<div class="foot">${btn('Geri dön', 'sec:list', 'main')}${btn('Yine de commit et', 'sec:idle')}</div>`);
+  if (S.secret === 'sent') veil = sheet('Ajan terminaline yazıldı', 'Yalnızca dosya ve satır gider, değer gitmez. Göndermek için Enter’a sen basarsın.', `<pre>Şu satırlardaki sırları koddan çıkar, ortam değişkeninden oku
+ve .env dosyalarını .gitignore'a ekle:
+- src/odeme.ts:4
+- .env.yedek:2</pre><div class="foot">${btn('Taslak: baştan', 'sec:reset', 'main')}</div>`);
+  const side = `<div class="side glass"><h4>Git · 5 değişiklik</h4><input type="text" value="Ödeme adımı eklendi" aria-label="Commit mesajı"><div style="margin:8px 0">${btn('Commit', 'sec:list', 'main', 'style="width:100%"')}</div>${['odeme.ts', '.env.yedek', 'ayar.ts', 'sepet.ts', 'kupon.ts'].map((f, i) => `<div class="file">${f} ${i < 3 && !S.ignored.includes(i === 0 ? 0 : i) ? '<span class="tag warn">sır?</span>' : ''}</div>`).join('')}</div>`;
+  return frame({ side, veil: S.secret === 'idle' ? '' : veil });
+}
+/* 5. Sunucular */
+function servers() {
+  const list = [['dev', 'Web arayüzü', 'npm run dev', '5173'], ['api', 'API', 'npm run api', '3000'], ['test', 'Test izleyici', 'npm run test:watch', '']];
+  const rows = list.map(([id, name, cmd, port]) => { const s = S.servers[id]; return `<div class="row" style="flex-wrap:wrap"><span class="dot ${s === 'on' ? 'on' : s === 'err' ? 'err' : ''}"></span><div class="grow" style="flex:1;min-width:150px"><b>${name}</b><small><code>${cmd}</code></small><small>${s === 'on' ? `Çalışıyor${port ? ' · localhost:' + port : ''}` : s === 'err' ? 'Hata ile durdu (kod 1)' : 'Kapalı'}</small></div>
+    ${s === 'on' ? `${port ? btn('Önizle', 'noop') : ''}${btn('Durdur', `srv:${id}:off`)}` : btn(s === 'err' ? 'Yeniden' : 'Başlat', `srv:${id}:on`, 'main')}${s === 'err' ? btn('Hatayı ajana gönder', 'noop') : ''}</div>`; }).join('');
+  const panel = `<div class="panel glass" style="width:390px"><h4>Sunucular</h4>${rows}<div class="row">${btn('+ Komut ekle', 'noop', 'bare')}</div><p class="dim">package.json içindeki betiklerden önerilir. Hiçbiri kendiliğinden başlamaz; proje kapanınca hepsi durur.</p></div>`;
+  const log = S.servers.test === 'err' ? '\n\n<span style="color:var(--pw-red)">[test] sepet.test.ts: beklenen 180, gelen 200</span>' : '';
+  return frame({ panel, center: `${editor('sepet.ts')}<div style="border-top:1px solid var(--pw-line)"><div class="tabs"><span class="tab on">Çıktı</span></div><pre>[web] hazır: http://localhost:5173/${log}</pre></div>` });
+}
+/* 6. İstemler */
+const PROMPTS = [['Testi düzelt', 'Proje', 'Başarısız olan {test} testini incele. Testi değiştirmeden kodu düzelt.', ['test']], ['Kod incelemesi', 'Benim', 'Son değişiklikleri hata ve güvenlik açısından incele. Dosyaları değiştirme.', []], ['Test yaz', 'Proje', '{dosya} için birim testleri yaz. Sınır durumlarını da kapsa.', ['dosya']], ['Sadeleştir', 'Benim', '{dosya} dosyasını davranışı değiştirmeden sadeleştir.', ['dosya']]];
+function prompts() {
+  const [name, , text, vars] = PROMPTS[S.prompt];
+  const veil = S.closed ? '' : sheet('İstem kütüphanesi', 'Proje istemleri .patchway/prompts.json içinde ekiple paylaşılır; “Benim” olanlar yalnızca sende kalır.', `<div style="display:grid;grid-template-columns:230px 1fr;gap:14px">
+    <div><input type="text" placeholder="İstem ara" aria-label="İstem ara" style="margin-bottom:8px">${PROMPTS.map(([n, scope], i) => `<button data-act="prompt:${i}" aria-pressed="${i === S.prompt}" style="display:flex;width:100%;justify-content:space-between;margin-bottom:6px;${i === S.prompt ? 'border-color:var(--pw-accent)' : ''}">${n}<span class="tag">${scope}</span></button>`).join('')}${btn('+ Yeni istem', 'noop', 'bare')}</div>
+    <div><h4 style="margin-bottom:6px">${name}</h4><textarea rows="4" aria-label="İstem metni">${text}</textarea>
+    ${vars.map(v => `<p class="dim" style="margin:10px 0 4px">${v}</p><input type="text" aria-label="${v}" value="${v === 'dosya' ? 'src/sepet.ts' : ''}" placeholder="${v === 'test' ? 'ör. kupon toplamı' : ''}">`).join('')}
+    <div class="foot">${btn('Kuyruğa ekle', 'noop')}${btn('Ajan terminaline yaz', 'close', 'main')}</div><p class="dim" style="text-align:right;margin-top:6px">Enter’a sen basarsın.</p></div></div>`);
+  return frame({ veil, head: btn('İstemler', 'reopen', 'pill') });
+}
+/* 7. Yan yana */
+function split() {
+  const a = term('Claude Code', '> kupon alanı ekle\n\n● src/sepet.ts düzenlendi\n● src/kupon.ts oluşturuldu\n\n<span style="color:var(--pw-green)">✓ Görev bitti</span>');
+  const b = term('Codex', '> kupon testlerini yaz\n\n● tests/kupon.test.ts yazılıyor…\n\n<span style="color:var(--pw-warn)">● İzin bekliyor</span>');
+  const view = {
+    editor: `<div class="split two"><div>${editor('sepet.ts')}</div><div><div class="tabs"><span class="tab on">kupon.ts</span></div><pre><i>export const</i> KUPONLAR = {\n    <u>HOSGELDIN</u>: 0.1,\n    <u>BAHAR</u>: 0.15,\n};</pre></div></div>`,
+    agents: `<div class="split under"><div>${editor('sepet.ts')}</div><div><div class="split two"><div>${a}</div><div>${b}</div></div></div></div>`,
+    beside: `<div class="split two"><div>${editor('sepet.ts')}</div><div>${a}</div></div>`,
+    one: editor('sepet.ts'),
+  }[S.split];
+  const bar = `<div class="tabs"><span class="dim">Düzen:</span>${[['one', 'Tek'], ['editor', 'İki dosya'], ['beside', 'Kod + ajan'], ['agents', 'İki ajan']].map(([id, n]) => btn(n, 'split:' + id, S.split === id ? 'main' : '')).join('')}<span class="grow"></span><span class="dim">Sekmeyi kenara sürükleyerek de bölünür</span></div>`;
+  return frame({ side: S.split === 'agents' ? '' : undefined, center: bar + view });
+}
+
+const PAGES = [
+  ['1 · Güncelleme', update, 'Yeni sürüm başlıkta küçük bir düğme olarak görünür; kendiliğinden hiçbir şey kurulmaz. Windows ve AppImage uygulama içinden güncellenir, macOS ve .deb indirme sayfasına gider.'],
+  ['2 · Yenilikler', news, 'Güncellemeden sonraki ilk açılışta bir kez görünür. Yeni kurulumda gösterilmez.'],
+  ['3 · Temalar', themes, 'Bir tema kartına ve vurgu rengine bas: bütün pencere değişir.'],
+  ['4 · Sır taraması', secrets, 'Commit düğmesine basınca bulgu varsa bu pencere açılır; yoksa commit hemen yapılır. Bütün sırları bulacağı garanti edilemez.'],
+  ['5 · Sunucular', servers, 'Dock’a “Sunucular” gelir. Başlat ve durdur düğmeleri taslakta çalışır.'],
+  ['6 · İstemler', prompts, 'Dock’a “İstemler” gelir. {süslü} alanlar göndermeden önce doldurulur.'],
+  ['7 · Yan yana', split, 'Editör ve terminaller aynı alanda bölünür.'],
+];
+function draw() {
+  const app = $('app');
+  app.dataset.theme = S.theme;
+  if (S.accent) { app.style.setProperty('--pw-go-a', S.accent); app.style.setProperty('--pw-go-b', S.accent); app.style.setProperty('--pw-accent', `color-mix(in srgb, ${S.accent} 55%, var(--pw-text))`); }
+  else app.removeAttribute('style');
+  app.innerHTML = PAGES[S.page][1]();
+  $('about').textContent = PAGES[S.page][2];
+  $('nav').innerHTML = '<b>Taslak v27</b>' + PAGES.map(([n], i) => btn(n, 'page:' + i, '', `aria-pressed="${i === S.page}"`)).join('');
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const [act, a, b] = t.dataset.act.split(':');
+  if (act === 'page') { S.page = +a; S.closed = false; S.newsClosed = false; if (S.page === 3) S.secret = 'list'; }
+  if (act === 'upd') S.update = a;
+  if (act === 'os') S.os = a;
+  if (act === 'auto') S.auto = !S.auto;
+  if (act === 'news') S.newsClosed = !S.newsClosed;
+  if (act === 'theme') S.theme = a;
+  if (act === 'accent') S.accent = a === 'null' ? null : a;
+  if (act === 'close') { if (S.page === 0) S.update = 'bar'; else if (S.page === 1) S.newsClosed = true; else if (S.page === 3) S.secret = 'idle'; else S.closed = true; }
+  if (act === 'reopen') S.closed = false;
+  if (act === 'ignore') S.ignored.push(+a);
+  if (act === 'sec') { if (a === 'reset') { S.ignored = []; S.secret = 'list'; } else S.secret = a; }
+  if (act === 'srv') S.servers[a] = b;
+  if (act === 'prompt') S.prompt = +a;
+  if (act === 'split') S.split = a;
+  draw();
+});
+draw();
+</script>
+</body>
+</html>

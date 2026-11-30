@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patchway taslak v29: yedi yenilik</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+:root { --page: #05070f; }
+body { background: var(--page); color: #e8edfb; font: 13px/1.5 "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--pw-line); background: var(--pw-hover); border-radius: 11px; padding: 6px 13px; white-space: nowrap; }
+button:hover { background: var(--pw-pick); }
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--pw-accent); outline-offset: 2px; }
+button.main { border: 0; color: #fff; font-weight: 600; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); }
+button.bare { border-color: transparent; background: none; color: var(--pw-dim); }
+button:disabled { opacity: .45; cursor: default; }
+
+/* Taslak gezinmesi (uygulamanın parçası değil) */
+.nav { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 12px 18px; --pw-line: #232c49; --pw-hover: #0e1325; --pw-pick: #1b2440; --pw-accent: #7db3ff; }
+.nav b { margin-right: 10px; }
+.nav button[aria-pressed=true] { background: #e8edfb; color: #0b1226; border-color: #e8edfb; }
+.about { padding: 0 18px 10px; color: #98a3c4; max-width: 1280px; }
+
+/* Uygulama penceresi */
+.app { position: relative; overflow: hidden; margin: 0 18px 18px; height: 720px; border-radius: 18px; border: 1px solid #232c49; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.app, .tc { color: var(--pw-text); background: var(--pw-base); isolation: isolate; }
+.app::before, .tc .mini::before { content: ""; position: absolute; inset: 0; background: var(--pw-tex); opacity: var(--tex, 1); pointer-events: none; z-index: -1; }
+[data-theme="dark"] {--pw-green: #4fe0a8; --pw-red: #ff8d9d; --pw-warn: #ffc861; --pw-add: #103a35; --pw-del: #43202e; --kw: #ff9d7a; --str: #8fe3b0; --fn: #8cc4ff; --pw-on-go: #ffffff; --pw-radius: 18px; --pw-border: solid; --pw-head: inherit; --pw-glow: none; --pw-base: #080d1c; --pw-pop: #161e3a; --pw-glass: #111830cc; --pw-line: #ffffff1c; --pw-text: #e8edfb; --pw-dim: #a3aecd; --pw-accent: #7db3ff; --pw-go-a: #2864dc; --pw-go-b: #0a7f74; --pw-hover: #ffffff12; --pw-pick: #ffffff1f; --pw-tex: radial-gradient(60% 70% at 2% -8%, color-mix(in srgb, #2563eb 62%, transparent), transparent 70%), radial-gradient(46% 50% at 45% 112%, color-mix(in srgb, #0fb5a6 43%, transparent), transparent 70%), radial-gradient(38% 46% at 102% -6%, color-mix(in srgb, #f2704f 37%, transparent), transparent 70%), radial-gradient(52% 58% at 104% 106%, color-mix(in srgb, #3b2fb8 62%, transparent), transparent 70%); }
+[data-theme="light"] {--pw-green: #08764f; --pw-red: #b8233e; --pw-warn: #8a5600; --pw-add: #d3f0e4; --pw-del: #f8dbe1; --kw: #a53a18; --str: #0b6b3c; --fn: #1d4fd0; --pw-on-go: #ffffff; --pw-radius: 18px; --pw-border: solid; --pw-head: inherit; --pw-glow: none; --pw-base: #e6ecfa; --pw-pop: #ffffff; --pw-glass: #ffffffb8; --pw-line: #2a3c7824; --pw-text: #16213f; --pw-dim: #4d5a84; --pw-accent: #1d4fd0; --pw-go-a: #1d4fd0; --pw-go-b: #08716a; --pw-hover: #192d640f; --pw-pick: #2563eb21; --pw-tex: radial-gradient(60% 70% at 2% -8%, color-mix(in srgb, #8fb4ff 85%, transparent), transparent 70%), radial-gradient(46% 50% at 45% 112%, color-mix(in srgb, #8ae6da 59%, transparent), transparent 70%), radial-gradient(38% 46% at 102% -6%, color-mix(in srgb, #ffc2ae 51%, transparent), transparent 70%), radial-gradient(52% 58% at 104% 106%, color-mix(in srgb, #c3c6ff 85%, transparent), transparent 70%); }
+[data-theme="paper"] {--pw-green: #33600f; --pw-red: #9c2c1b; --pw-warn: #7d4f06; --pw-add: #dfeac8; --pw-del: #f3d5c8; --kw: #963812; --str: #33600f; --fn: #1c4f73; --pw-on-go: #ffffff; --pw-radius: 8px; --pw-border: solid; --pw-head: Georgia, "Times New Roman", serif; --pw-glow: none; --pw-base: #efe6d3; --pw-pop: #fbf5e8; --pw-glass: #fbf5e8e6; --pw-line: #cbb994; --pw-text: #2c2418; --pw-dim: #665a45; --pw-accent: #8a4b14; --pw-go-a: #8a4b14; --pw-go-b: #6b5410; --pw-hover: #8a4b1412; --pw-pick: #d9c49a80; --pw-tex: linear-gradient(90deg, transparent 5px, #b5533a59 5px 6px, transparent 6px), url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'220'%20height%3D'220'%20viewBox%3D'0%200%20220%20220'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.85'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%20.36%200%200%200%200%20.27%200%200%200%200%20.13%200%200%200%20.5%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'220'%20height%3D'220'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E"); }
+[data-theme="ebru"] {--pw-green: #7fe0bc; --pw-red: #ffa08c; --pw-warn: #f0bd57; --pw-add: #11403f; --pw-del: #4a1f2e; --kw: #ffa08c; --str: #9fe0c4; --fn: #9cc6ff; --pw-on-go: #ffffff; --pw-radius: 22px; --pw-border: solid; --pw-head: Georgia, serif; --pw-glow: none; --pw-base: #0b1233; --pw-pop: #10173a; --pw-glass: #0d1436d9; --pw-line: #f1e3c433; --pw-text: #f4eee0; --pw-dim: #bfc3de; --pw-accent: #f0bd57; --pw-go-a: #a83b27; --pw-go-b: #8a5a08; --pw-hover: #f4eee014; --pw-pick: #f0bd5733; --pw-tex: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'1200'%20height%3D'800'%20viewBox%3D'0%200%201200%20800'%3E%3Cfilter%20id%3D'w'%20x%3D'-10%25'%20y%3D'-10%25'%20width%3D'120%25'%20height%3D'120%25'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'.006%20.011'%20numOctaves%3D'3'%20seed%3D'8'%2F%3E%3CfeDisplacementMap%20in%3D'SourceGraphic'%20scale%3D'170'%20xChannelSelector%3D'R'%20yChannelSelector%3D'G'%2F%3E%3C%2Ffilter%3E%3Cg%20filter%3D'url(%23w)'%3E%3Cpath%20d%3D'M-100%20-40%20C%20200%20-130%2C%20420%2090%2C%20700%20-20%20S%201100%20-90%2C%201400%2020'%20stroke%3D'%231f4f8f'%20stroke-width%3D'10'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20-4%20C%20200%20-94%2C%20420%20126%2C%20700%2016%20S%201100%20-54%2C%201400%2056'%20stroke%3D'%23d9a441'%20stroke-width%3D'17'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%2032%20C%20200%20-58%2C%20420%20162%2C%20700%2052%20S%201100%20-18%2C%201400%2092'%20stroke%3D'%237a2740'%20stroke-width%3D'24'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%2068%20C%20200%20-22%2C%20420%20198%2C%20700%2088%20S%201100%2018%2C%201400%20128'%20stroke%3D'%23b8452f'%20stroke-width%3D'31'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20104%20C%20200%2014%2C%20420%20234%2C%20700%20124%20S%201100%2054%2C%201400%20164'%20stroke%3D'%232a8f9c'%20stroke-width%3D'14'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20140%20C%20200%2050%2C%20420%20270%2C%20700%20160%20S%201100%2090%2C%201400%20200'%20stroke%3D'%230e7c74'%20stroke-width%3D'21'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20176%20C%20200%2086%2C%20420%20306%2C%20700%20196%20S%201100%20126%2C%201400%20236'%20stroke%3D'%2316285c'%20stroke-width%3D'28'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20212%20C%20200%20122%2C%20420%20342%2C%20700%20232%20S%201100%20162%2C%201400%20272'%20stroke%3D'%231f4f8f'%20stroke-width%3D'11'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20248%20C%20200%20158%2C%20420%20378%2C%20700%20268%20S%201100%20198%2C%201400%20308'%20stroke%3D'%23d9a441'%20stroke-width%3D'18'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20284%20C%20200%20194%2C%20420%20414%2C%20700%20304%20S%201100%20234%2C%201400%20344'%20stroke%3D'%237a2740'%20stroke-width%3D'25'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20320%20C%20200%20230%2C%20420%20450%2C%20700%20340%20S%201100%20270%2C%201400%20380'%20stroke%3D'%23b8452f'%20stroke-width%3D'32'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20356%20C%20200%20266%2C%20420%20486%2C%20700%20376%20S%201100%20306%2C%201400%20416'%20stroke%3D'%232a8f9c'%20stroke-width%3D'15'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20392%20C%20200%20302%2C%20420%20522%2C%20700%20412%20S%201100%20342%2C%201400%20452'%20stroke%3D'%230e7c74'%20stroke-width%3D'22'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20428%20C%20200%20338%2C%20420%20558%2C%20700%20448%20S%201100%20378%2C%201400%20488'%20stroke%3D'%2316285c'%20stroke-width%3D'29'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20464%20C%20200%20374%2C%20420%20594%2C%20700%20484%20S%201100%20414%2C%201400%20524'%20stroke%3D'%231f4f8f'%20stroke-width%3D'12'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20500%20C%20200%20410%2C%20420%20630%2C%20700%20520%20S%201100%20450%2C%201400%20560'%20stroke%3D'%23d9a441'%20stroke-width%3D'19'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20536%20C%20200%20446%2C%20420%20666%2C%20700%20556%20S%201100%20486%2C%201400%20596'%20stroke%3D'%237a2740'%20stroke-width%3D'26'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20572%20C%20200%20482%2C%20420%20702%2C%20700%20592%20S%201100%20522%2C%201400%20632'%20stroke%3D'%23b8452f'%20stroke-width%3D'33'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20608%20C%20200%20518%2C%20420%20738%2C%20700%20628%20S%201100%20558%2C%201400%20668'%20stroke%3D'%232a8f9c'%20stroke-width%3D'16'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20644%20C%20200%20554%2C%20420%20774%2C%20700%20664%20S%201100%20594%2C%201400%20704'%20stroke%3D'%230e7c74'%20stroke-width%3D'23'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20680%20C%20200%20590%2C%20420%20810%2C%20700%20700%20S%201100%20630%2C%201400%20740'%20stroke%3D'%2316285c'%20stroke-width%3D'30'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20716%20C%20200%20626%2C%20420%20846%2C%20700%20736%20S%201100%20666%2C%201400%20776'%20stroke%3D'%231f4f8f'%20stroke-width%3D'13'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20752%20C%20200%20662%2C%20420%20882%2C%20700%20772%20S%201100%20702%2C%201400%20812'%20stroke%3D'%23d9a441'%20stroke-width%3D'20'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20788%20C%20200%20698%2C%20420%20918%2C%20700%20808%20S%201100%20738%2C%201400%20848'%20stroke%3D'%237a2740'%20stroke-width%3D'27'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20824%20C%20200%20734%2C%20420%20954%2C%20700%20844%20S%201100%20774%2C%201400%20884'%20stroke%3D'%23b8452f'%20stroke-width%3D'10'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3Cpath%20d%3D'M-100%20860%20C%20200%20770%2C%20420%20990%2C%20700%20880%20S%201100%20810%2C%201400%20920'%20stroke%3D'%232a8f9c'%20stroke-width%3D'17'%20fill%3D'none'%20opacity%3D'.85'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center / cover no-repeat; }
+[data-theme="cini"] {--pw-green: #07695f; --pw-red: #ad2c1b; --pw-warn: #885000; --pw-add: #d5eeea; --pw-del: #f9ddd7; --kw: #ad2c1b; --str: #07695f; --fn: #1450a3; --pw-on-go: #ffffff; --pw-radius: 12px; --pw-border: solid; --pw-head: Georgia, serif; --pw-glow: none; --pw-base: #e9f0f4; --pw-pop: #fdfefe; --pw-glass: #fdfefef2; --pw-line: #1450a340; --pw-text: #0c2146; --pw-dim: #44587c; --pw-accent: #1450a3; --pw-go-a: #1450a3; --pw-go-b: #0a6f6b; --pw-hover: #1450a30f; --pw-pick: #0d8f8a2e; --pw-tex: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'96'%20height%3D'96'%20viewBox%3D'0%200%2096%2096'%3E%3Cg%20opacity%3D'.55'%3E%3Cg%20transform%3D'rotate(0%2048%2048)'%3E%3Cpath%20d%3D'M48%2036C40%2026%2042%2015%2048%208C54%2015%2056%2026%2048%2036Z'%20fill%3D'%231450a3'%2F%3E%3Cpath%20d%3D'M48%2030C45%2025%2045%2020%2048%2016C51%2020%2051%2025%2048%2030Z'%20fill%3D'%23d2432f'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'rotate(90%2048%2048)'%3E%3Cpath%20d%3D'M48%2036C40%2026%2042%2015%2048%208C54%2015%2056%2026%2048%2036Z'%20fill%3D'%231450a3'%2F%3E%3Cpath%20d%3D'M48%2030C45%2025%2045%2020%2048%2016C51%2020%2051%2025%2048%2030Z'%20fill%3D'%23d2432f'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'rotate(180%2048%2048)'%3E%3Cpath%20d%3D'M48%2036C40%2026%2042%2015%2048%208C54%2015%2056%2026%2048%2036Z'%20fill%3D'%231450a3'%2F%3E%3Cpath%20d%3D'M48%2030C45%2025%2045%2020%2048%2016C51%2020%2051%2025%2048%2030Z'%20fill%3D'%23d2432f'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'rotate(270%2048%2048)'%3E%3Cpath%20d%3D'M48%2036C40%2026%2042%2015%2048%208C54%2015%2056%2026%2048%2036Z'%20fill%3D'%231450a3'%2F%3E%3Cpath%20d%3D'M48%2030C45%2025%2045%2020%2048%2016C51%2020%2051%2025%2048%2030Z'%20fill%3D'%23d2432f'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'rotate(0%2048%2048)'%3E%3Cpath%20d%3D'M60%2036C64%2024%2074%2020%2082%2014C80%2024%2074%2034%2060%2036Z'%20fill%3D'%230d8f8a'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'rotate(90%2048%2048)'%3E%3Cpath%20d%3D'M60%2036C64%2024%2074%2020%2082%2014C80%2024%2074%2034%2060%2036Z'%20fill%3D'%230d8f8a'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'rotate(180%2048%2048)'%3E%3Cpath%20d%3D'M60%2036C64%2024%2074%2020%2082%2014C80%2024%2074%2034%2060%2036Z'%20fill%3D'%230d8f8a'%2F%3E%3C%2Fg%3E%3Cg%20transform%3D'rotate(270%2048%2048)'%3E%3Cpath%20d%3D'M60%2036C64%2024%2074%2020%2082%2014C80%2024%2074%2034%2060%2036Z'%20fill%3D'%230d8f8a'%2F%3E%3C%2Fg%3E%3Cpath%20d%3D'M48%2036L51.500%2044.500%2060%2048%2051.500%2051.500%2048%2060%2044.500%2051.500%2036%2048%2044.500%2044.500Z'%20fill%3D'%23d2432f'%2F%3E%3Ccircle%20cx%3D'0'%20cy%3D'0'%20r%3D'11'%20fill%3D'none'%20stroke%3D'%231450a3'%20stroke-width%3D'2.5'%2F%3E%3Ccircle%20cx%3D'0'%20cy%3D'0'%20r%3D'4'%20fill%3D'%230d8f8a'%2F%3E%3Ccircle%20cx%3D'96'%20cy%3D'0'%20r%3D'11'%20fill%3D'none'%20stroke%3D'%231450a3'%20stroke-width%3D'2.5'%2F%3E%3Ccircle%20cx%3D'96'%20cy%3D'0'%20r%3D'4'%20fill%3D'%230d8f8a'%2F%3E%3Ccircle%20cx%3D'0'%20cy%3D'96'%20r%3D'11'%20fill%3D'none'%20stroke%3D'%231450a3'%20stroke-width%3D'2.5'%2F%3E%3Ccircle%20cx%3D'0'%20cy%3D'96'%20r%3D'4'%20fill%3D'%230d8f8a'%2F%3E%3Ccircle%20cx%3D'96'%20cy%3D'96'%20r%3D'11'%20fill%3D'none'%20stroke%3D'%231450a3'%20stroke-width%3D'2.5'%2F%3E%3Ccircle%20cx%3D'96'%20cy%3D'96'%20r%3D'4'%20fill%3D'%230d8f8a'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); }
+[data-theme="blueprint"] {--pw-green: #9ff5c8; --pw-red: #ffc0c6; --pw-warn: #ffe08a; --pw-add: #14605f; --pw-del: #5c3360; --kw: #ffd9a0; --str: #b4f5d4; --fn: #ffffff; --pw-on-go: #0b3266; --pw-radius: 3px; --pw-border: dashed; --pw-head: Bahnschrift, "DIN Alternate", sans-serif; --pw-glow: none; --pw-base: #0d3a75; --pw-pop: #0f3f7e; --pw-glass: #0f3f7ee0; --pw-line: #bcd8ff80; --pw-text: #f0f7ff; --pw-dim: #bdd4f5; --pw-accent: #ffffff; --pw-go-a: #e8f2ff; --pw-go-b: #e8f2ff; --pw-hover: #ffffff17; --pw-pick: #ffffff2b; --pw-tex: linear-gradient(#ffffff24 1px, transparent 1px) 0 0 / 120px 120px, linear-gradient(90deg, #ffffff24 1px, transparent 1px) 0 0 / 120px 120px, linear-gradient(#ffffff12 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, #ffffff12 1px, transparent 1px) 0 0 / 24px 24px; }
+[data-theme="chalk"] {--pw-green: #b6f0a8; --pw-red: #ffb3a6; --pw-warn: #ffe58a; --pw-add: #315f3f; --pw-del: #5d3d38; --kw: #ffc2a0; --str: #c8f2b0; --fn: #aedcff; --pw-on-go: #1d3329; --pw-radius: 14px 6px 16px 5px; --pw-border: solid; --pw-head: "Segoe Print", "Chalkboard SE", "Comic Neue", cursive; --pw-glow: none; --pw-base: #1f3a30; --pw-pop: #223f34; --pw-glass: #223f34e6; --pw-line: #eef3e24d; --pw-text: #f1f4e8; --pw-dim: #bfd0c0; --pw-accent: #ffe58a; --pw-go-a: #ffe58a; --pw-go-b: #ffe58a; --pw-hover: #ffffff14; --pw-pick: #ffffff24; --pw-tex: radial-gradient(38% 22% at 22% 30%, #ffffff17, transparent 70%), radial-gradient(30% 16% at 76% 78%, #ffffff14, transparent 70%), url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'220'%20height%3D'220'%20viewBox%3D'0%200%20220%20220'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.7'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%20.95%200%200%200%200%20.97%200%200%200%200%20.9%200%200%200%20.22%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'220'%20height%3D'220'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E"); }
+[data-theme="amber"] {--pw-green: #d6e86a; --pw-red: #ff8a66; --pw-warn: #ffe08a; --pw-add: #2c3104; --pw-del: #44160a; --kw: #fff0c9; --str: #d6e86a; --fn: #ffd98f; --pw-on-go: #190d00; --pw-radius: 6px; --pw-border: solid; --pw-head: "Cascadia Code", Consolas, monospace; --pw-glow: 0 0 6px #ff9d0073; --pw-base: #0e0800; --pw-pop: #170e01; --pw-glass: #170e01eb; --pw-line: #ffb33847; --pw-text: #ffc15e; --pw-dim: #c8923f; --pw-accent: #ffd98f; --pw-go-a: #ffb338; --pw-go-b: #ffb338; --pw-hover: #ffb33817; --pw-pick: #ffb3382e; --pw-tex: repeating-linear-gradient(0deg, #ffb3381c 0 1px, transparent 1px 4px), radial-gradient(75% 80% at 50% 50%, #ff9d001f, transparent 75%); }
+[data-theme="riso"] {--pw-green: #07675a; --pw-red: #b80f55; --pw-warn: #8a4a00; --pw-add: #d3ecdf; --pw-del: #ffd6e6; --kw: #b80f55; --str: #07675a; --fn: #2336a8; --pw-on-go: #ffffff; --pw-radius: 4px; --pw-border: solid; --pw-head: Bahnschrift, "Arial Narrow", sans-serif; --pw-glow: none; --pw-base: #f3ede0; --pw-pop: #fbf7ec; --pw-glass: #fbf7ecf0; --pw-line: #2336a8; --pw-text: #17247a; --pw-dim: #4a549a; --pw-accent: #c4125f; --pw-go-a: #c4125f; --pw-go-b: #c4125f; --pw-hover: #2336a812; --pw-pick: #ff4f9a33; --pw-tex: radial-gradient(34% 44% at 4% 0, #ff4f9a8c, transparent 70%), radial-gradient(40% 48% at 100% 100%, #2f55d48c, transparent 70%), radial-gradient(#2336a838 1.100px, transparent 1.500px) 0 0 / 7px 7px, url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'220'%20height%3D'220'%20viewBox%3D'0%200%20220%20220'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.85'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%20.1%200%200%200%200%20.14%200%200%200%200%20.4%200%200%200%20.3%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'220'%20height%3D'220'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E"); }
+[data-theme="copper"] {--pw-green: #7fe3c2; --pw-red: #ff9c8f; --pw-warn: #f2c46a; --pw-add: #12463c; --pw-del: #47261f; --kw: #f0a874; --str: #8fe3c8; --fn: #a8d4f0; --pw-on-go: #ffffff; --pw-radius: 14px; --pw-border: solid; --pw-head: inherit; --pw-glow: none; --pw-base: #10211f; --pw-pop: #16302c; --pw-glass: #142b28db; --pw-line: #e39a6a40; --pw-text: #f3e9e0; --pw-dim: #b3c4bd; --pw-accent: #f0a874; --pw-go-a: #9a4c22; --pw-go-b: #7d5a1c; --pw-hover: #f0a87417; --pw-pick: #f0a87430; --pw-tex: radial-gradient(40% 46% at 6% 4%, #c8743f8f, transparent 70%), radial-gradient(36% 40% at 96% 96%, #b8652f80, transparent 70%), radial-gradient(44% 50% at 76% 8%, #2f9c8670, transparent 70%), url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'220'%20height%3D'220'%20viewBox%3D'0%200%20220%20220'%3E%3Cfilter%20id%3D'n'%3E%3CfeTurbulence%20type%3D'fractalNoise'%20baseFrequency%3D'0.55'%20numOctaves%3D'3'%20stitchTiles%3D'stitch'%2F%3E%3CfeColorMatrix%20values%3D'0%200%200%200%20.45%200%200%200%200%20.85%200%200%200%200%20.74%200%200%200%20.34%200'%2F%3E%3C%2Ffilter%3E%3Crect%20width%3D'220'%20height%3D'220'%20filter%3D'url(%23n)'%2F%3E%3C%2Fsvg%3E"); }
+[data-theme="midnight"] {--pw-green: #4fe0a8; --pw-red: #ff8d9d; --pw-warn: #ffc861; --pw-add: #103a35; --pw-del: #43202e; --kw: #ff9d7a; --str: #8fe3b0; --fn: #8cc4ff; --pw-on-go: #ffffff; --pw-radius: 18px; --pw-border: solid; --pw-head: inherit; --pw-glow: none; --pw-base: #000000; --pw-pop: #101319; --pw-glass: #0a0c10; --pw-line: #222833; --pw-text: #e6e9f0; --pw-dim: #98a1b2; --pw-accent: #6ea8ff; --pw-go-a: #2864dc; --pw-go-b: #0a7f74; --pw-hover: #141922; --pw-pick: #1a2332; --pw-tex: none; }
+[data-theme="contrast"] {--pw-green: #6cc0ff; --pw-red: #ffa24d; --pw-warn: #ffe14d; --pw-add: #003a75; --pw-del: #6b3300; --kw: #ffb86b; --str: #8fd4ff; --fn: #ffe14d; --pw-on-go: #ffffff; --pw-radius: 18px; --pw-border: solid; --pw-head: inherit; --pw-glow: none; --pw-base: #000000; --pw-pop: #000000; --pw-glass: #000000; --pw-line: #ffffff; --pw-text: #ffffff; --pw-dim: #e0e0e0; --pw-accent: #ffe14d; --pw-go-a: #0050b3; --pw-go-b: #0050b3; --pw-hover: #1f1f1f; --pw-pick: #333333; --pw-tex: none; }
+.glass { background: var(--pw-glass); border: 1px solid var(--pw-line); border-radius: 18px; backdrop-filter: blur(18px); min-width: 0; min-height: 0; }
+.head { display: flex; align-items: center; gap: 12px; height: 38px; flex: none; }
+.ham { width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(135deg, #4f9bff, #14b8a6); display: grid; place-items: center; color: #fff; }
+.head .proj { line-height: 1.25; } .head .proj small { display: block; color: var(--pw-dim); }
+.search { margin: 0 auto; width: 380px; max-width: 40%; padding: 7px 16px; color: var(--pw-dim); border-radius: 99px; }
+.pill { border-radius: 99px; padding: 5px 13px; display: inline-flex; gap: 7px; align-items: center; }
+.pill.new { border-color: var(--pw-accent); color: var(--pw-accent); font-weight: 600; }
+.body { flex: 1; display: flex; gap: 10px; min-height: 0; }
+.side { width: 220px; flex: none; padding: 12px; overflow: auto; }
+.side h4, .panel h4 { font-size: 12px; margin-bottom: 8px; }
+.file { padding: 3px 8px; border-radius: 8px; color: var(--pw-dim); } .file.on { background: var(--pw-pick); color: var(--pw-text); }
+.center { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.tabs { display: flex; gap: 6px; padding: 8px 10px; align-items: center; border-bottom: 1px solid var(--pw-line); }
+.tab { padding: 4px 11px; border-radius: 9px; color: var(--pw-dim); } .tab.on { background: var(--pw-pick); color: var(--pw-text); }
+.grow { flex: 1; }
+pre { font: 12.5px/1.75 "Cascadia Code", Consolas, monospace; padding: 10px 14px; overflow: auto; white-space: pre; }
+pre i { font-style: normal; color: var(--kw); } pre u { text-decoration: none; color: var(--str); } pre s { text-decoration: none; color: var(--fn); }
+pre .a, pre .d { display: block; margin: 0 -14px; padding: 0 14px; } pre .a { background: var(--pw-add); } pre .d { background: var(--pw-del); }
+.dock { align-self: center; flex: none; display: flex; gap: 6px; padding: 7px; border-radius: 18px; align-items: center; }
+.dock button[aria-pressed=true] { background: var(--pw-pick); }
+.badge { display: inline-block; min-width: 17px; padding: 0 5px; border-radius: 9px; background: var(--pw-warn); color: #1a1200; font-size: 11px; font-weight: 700; text-align: center; }
+
+.veil { position: absolute; inset: 60px 12px 70px; display: grid; place-items: center; z-index: 5; }
+.sheet { width: min(760px, 100%); max-height: 100%; overflow: auto; background: var(--pw-pop); border: 1px solid var(--pw-line); border-radius: 20px; box-shadow: 0 30px 70px -20px #000a; padding: 20px 22px; }
+.sheet > header { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+.sheet h3 { font-size: 18px; line-height: 1.3; }
+.dim { color: var(--pw-dim); }
+.row { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--pw-line); border-radius: 13px; margin-bottom: 8px; }
+.row .grow small { display: block; color: var(--pw-dim); }
+.foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; margin-top: 14px; }
+.bar { height: 8px; border-radius: 9px; background: var(--pw-pick); overflow: hidden; margin: 12px 0 6px; } .bar div { height: 100%; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); }
+.switch { width: 36px; height: 20px; border-radius: 99px; padding: 0; position: relative; background: var(--pw-pick); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--pw-text); }
+.switch[aria-checked=true] { background: var(--pw-go-a); border-color: transparent; } .switch[aria-checked=true]::after { left: 18px; background: #fff; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.card { padding: 8px; text-align: left; border-radius: 14px; } .card[aria-pressed=true] { border: 2px solid var(--pw-accent); }
+.card .mini { height: 66px; border-radius: 9px; padding: 9px; margin-bottom: 7px; border: 1px solid #8884; }
+.card .mini i { display: block; height: 7px; border-radius: 4px; margin-bottom: 6px; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; padding: 0; border: 2px solid transparent; } .swatch[aria-pressed=true] { border-color: var(--pw-text); box-shadow: inset 0 0 0 3px var(--pw-pop); }
+.tag { font-size: 11px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--pw-line); color: var(--pw-dim); }
+.tag.red { color: var(--pw-red); border-color: var(--pw-red); } .tag.green { color: var(--pw-green); border-color: var(--pw-green); } .tag.warn { color: var(--pw-warn); border-color: var(--pw-warn); }
+code { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; background: var(--pw-hover); padding: 1px 6px; border-radius: 6px; }
+input[type=text], textarea { width: 100%; background: var(--pw-hover); border: 1px solid var(--pw-line); border-radius: 11px; padding: 8px 12px; }
+.panel { width: 330px; flex: none; padding: 12px; overflow: auto; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pw-dim); flex: none; } .dot.on { background: var(--pw-green); } .dot.err { background: var(--pw-red); }
+.split { flex: 1; display: grid; gap: 1px; background: var(--pw-line); min-height: 0; }
+.split > div { background: var(--pw-pop); display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.two { grid-template-columns: 1fr 1fr; } .under { grid-template-rows: 1fr 1fr; }
+/* v28: yenilikler, sunucular, istemler, yan yana */
+svg.i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -3px; }
+button.icon { padding: 5px 7px; border-color: transparent; background: none; color: var(--pw-dim); } button.icon:hover { background: var(--pw-pick); color: var(--pw-text); }
+.av { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #fff; flex: none; }
+.av.c { background: #b4532f; } .av.x { background: #3550c8; } .av.g { background: #0a7f74; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 4px 11px; font-size: 12px; border: 1px solid var(--pw-line); background: var(--pw-hover); }
+button.chip[aria-pressed=true] { background: var(--pw-text); color: var(--pw-base); border-color: var(--pw-text); }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--pw-dim); }
+.status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.status.on { color: var(--pw-green); } .status.err { color: var(--pw-red); } .status.wait { color: var(--pw-warn); } .status.load { color: var(--pw-accent); }
+.status.on::before, .status.load::before { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 22%, transparent); }
+@media (prefers-reduced-motion: no-preference) {
+  .status.load::before, .status.wait::before { animation: beat 1.4s ease-in-out infinite; }
+  .rise { animation: rise .35s cubic-bezier(.2,.7,.2,1) both; }
+}
+@keyframes beat { 50% { opacity: .3; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+
+/* Yenilikler */
+.news { width: min(980px, 100%); height: 100%; max-height: 560px; display: grid; grid-template-columns: 330px 1fr; padding: 0; overflow: hidden; }
+.news nav { padding: 22px 14px 14px; border-right: 1px solid var(--pw-line); display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.news .brand { display: flex; gap: 12px; align-items: center; padding: 0 8px 14px; } .news .brand svg { width: 44px; height: 44px; }
+.news nav button.item { display: flex; gap: 12px; align-items: center; text-align: left; padding: 9px 10px; border-color: transparent; background: none; white-space: normal; }
+.news nav button.item[aria-current=true] { background: var(--pw-pick); border-color: var(--pw-line); }
+.news .item .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--pw-hover); border: 1px solid var(--pw-line); flex: none; }
+.news .item[aria-current=true] .ico { border: 0; color: #fff; background: linear-gradient(135deg, var(--pw-go-a), var(--pw-go-b)); }
+.news .item small { display: block; color: var(--pw-dim); font-size: 12px; line-height: 1.35; }
+.news section { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.stage { flex: 1; margin: 14px 14px 0; border-radius: 14px; position: relative; overflow: hidden; display: grid; place-items: center; padding: 26px; border: 1px solid var(--pw-line);
+  background: radial-gradient(70% 80% at 0 0, color-mix(in srgb, var(--pw-go-a) 55%, transparent), transparent 70%), radial-gradient(70% 80% at 100% 100%, color-mix(in srgb, var(--pw-go-b) 55%, transparent), transparent 70%), var(--pw-base); }
+.demo { width: min(430px, 100%); background: var(--pw-pop); border: 1px solid var(--pw-line); border-radius: 14px; padding: 14px; box-shadow: 0 30px 60px -24px #000b; }
+.news .story { padding: 14px 22px 4px; } .news .story h3 { font-size: 20px; margin-bottom: 4px; } .news .story p { color: var(--pw-dim); max-width: 60ch; min-height: 40px; }
+.news footer { display: flex; gap: 8px; align-items: center; padding: 12px 18px 16px; }
+.steps { display: flex; gap: 6px; flex: 1; padding-left: 4px; } .steps button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 9px; background: var(--pw-pick); } .steps button[aria-current=true] { width: 26px; background: var(--pw-accent); }
+.stack { position: relative; width: 100%; height: 170px; } .stack div { position: absolute; width: 190px; height: 128px; border-radius: 13px; padding: 14px; border: 1px solid #8886; box-shadow: 0 18px 36px -16px #000c; }
+.stack i { display: block; height: 8px; border-radius: 5px; margin-bottom: 9px; }
+
+/* Sunucular */
+.hub { flex: 1; display: grid; grid-template-columns: 340px 1fr; gap: 10px; min-height: 0; min-width: 0; }
+.hub > aside { display: flex; flex-direction: column; gap: 8px; padding: 14px; overflow: auto; }
+.hub .title { display: flex; align-items: center; gap: 8px; } .hub .title h3 { flex: 1; font-size: 16px; }
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 4px; }
+.summary div { border: 1px solid var(--pw-line); border-radius: 12px; padding: 7px 10px; font-size: 11px; color: var(--pw-dim); } .summary b { display: block; font-size: 19px; color: var(--pw-text); line-height: 1.2; }
+.srv { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; text-align: left; padding: 11px; border-radius: 14px; white-space: normal; }
+.srv[aria-current=true] { border-color: var(--pw-accent); background: var(--pw-pick); }
+.srv .ico { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--pw-hover); border: 1px solid var(--pw-line); }
+.srv .ico.on { color: var(--pw-green); border-color: color-mix(in srgb, var(--pw-green) 55%, transparent); } .srv .ico.err { color: var(--pw-red); border-color: color-mix(in srgb, var(--pw-red) 55%, transparent); }
+.srv small { display: block; font: 11.5px "Cascadia Code", Consolas, monospace; color: var(--pw-dim); }
+.power { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; padding: 0; }
+.power.go { border: 0; color: #fff; background: linear-gradient(135deg, var(--pw-go-a), var(--pw-go-b)); }
+.hub main { display: flex; flex-direction: column; overflow: hidden; }
+.hub .bar2 { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--pw-line); flex-wrap: wrap; }
+.hub .bar2 h3 { font-size: 16px; }
+.split2 { flex: 1; display: grid; grid-template-columns: 1fr 270px; min-height: 0; }
+.split2.solo { grid-template-columns: 1fr; }
+.log { overflow: auto; padding: 10px 0; font: 12.5px/1.9 "Cascadia Code", Consolas, monospace; }
+.log p { display: grid; grid-template-columns: 74px 1fr; padding: 0 14px; } .log time { color: var(--pw-dim); }
+.log p.err { background: var(--pw-del); color: var(--pw-red); } .log p.ok { color: var(--pw-green); }
+.thumb { border-left: 1px solid var(--pw-line); padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.web { background: #faf9f6; color: #18202f; border-radius: 12px; overflow: hidden; border: 1px solid var(--pw-line); }
+.web header { background: #fff; padding: 7px 10px; font-weight: 700; font-size: 11px; border-bottom: 1px solid #e7e4dc; }
+.web .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; } .web .grid i { display: block; height: 52px; border-radius: 7px; }
+.web footer { margin: 0 10px 10px; padding: 7px 9px; background: #eeebe3; border-radius: 7px; font-size: 11px; }
+.callout { display: flex; gap: 12px; align-items: center; margin: 0 12px 12px; padding: 11px 13px; border-radius: 13px; border: 1px solid color-mix(in srgb, var(--pw-red) 55%, transparent); background: var(--pw-del); }
+
+/* İstemler */
+.lib { width: min(1040px, 100%); height: 100%; max-height: 580px; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.lib .top { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-bottom: 1px solid var(--pw-line); }
+.lib .find { flex: 1; display: flex; gap: 10px; align-items: center; color: var(--pw-dim); } .lib .find input { border: 0; background: none; font-size: 17px; padding: 4px 0; color: var(--pw-text); outline: 0; }
+.lib .top:focus-within { border-bottom-color: var(--pw-accent); }
+.lib .filters { display: flex; gap: 6px; padding: 10px 16px; border-bottom: 1px solid var(--pw-line); align-items: center; }
+.lib .cols { flex: 1; display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+.lib .list { padding: 10px; overflow: auto; border-right: 1px solid var(--pw-line); }
+.pr { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; width: 100%; text-align: left; border-color: transparent; background: none; padding: 9px 10px; margin-bottom: 3px; white-space: normal; }
+.pr[aria-current=true] { background: var(--pw-pick); border-color: var(--pw-line); }
+.pr .ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; border: 1px solid var(--pw-line); color: var(--pw-accent); }
+.pr small { display: block; color: var(--pw-dim); font-size: 12px; }
+.pr .uses { font-size: 11px; color: var(--pw-dim); }
+.lib .detail { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; overflow: auto; }
+.paperbox { border: 1px solid var(--pw-line); background: var(--pw-hover); border-radius: 14px; padding: 16px 18px; font: 14px/1.85 "Cascadia Code", Consolas, monospace; white-space: pre-wrap; }
+.slot { border-radius: 7px; padding: 1px 7px; background: color-mix(in srgb, var(--pw-warn) 22%, transparent); border: 1px dashed var(--pw-warn); }
+.slot.full { background: color-mix(in srgb, var(--pw-accent) 22%, transparent); border: 1px solid var(--pw-accent); }
+.field label { display: block; font-size: 12px; color: var(--pw-dim); margin-bottom: 5px; }
+.lib .send { margin-top: auto; display: flex; gap: 10px; align-items: center; padding-top: 12px; border-top: 1px solid var(--pw-line); flex-wrap: wrap; }
+.kbd { font: 11px "Cascadia Code", Consolas, monospace; border: 1px solid var(--pw-line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; color: var(--pw-dim); }
+
+/* Yan yana */
+.work { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+.layouts { align-self: center; display: flex; gap: 4px; padding: 5px; border-radius: 15px; align-items: center; }
+.layouts button { display: flex; gap: 8px; align-items: center; border-color: transparent; background: none; }
+.layouts button[aria-pressed=true] { background: var(--pw-pick); border-color: var(--pw-line); }
+.glyph { display: grid; width: 22px; height: 16px; gap: 2px; } .glyph i { background: currentColor; opacity: .45; border-radius: 2px; } .layouts [aria-pressed=true] .glyph i { opacity: 1; background: var(--pw-accent); }
+.panes { flex: 1; display: grid; min-height: 0; position: relative; }
+.pane { display: flex; flex-direction: column; overflow: hidden; background: var(--pw-pop); border: 1px solid var(--pw-line); border-radius: 15px; min-width: 0; min-height: 0; }
+.pane.focus { border-color: var(--pw-accent); box-shadow: 0 0 0 1px var(--pw-accent); }
+.pane.wait { border-color: var(--pw-warn); }
+.pane > header { display: flex; gap: 9px; align-items: center; padding: 6px 8px 6px 10px; border-bottom: 1px solid var(--pw-line); cursor: grab; }
+.pane > header .grow { flex: 1; min-width: 0; line-height: 1.3; } .pane > header .av { width: 24px; height: 24px; border-radius: 8px; font-size: 11px; }
+.pane > header small { display: block; font-size: 11px; color: var(--pw-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pane pre { flex: 1; min-height: 0; }
+.pane .ask { display: flex; gap: 10px; align-items: center; margin: 8px; padding: 8px 11px; border-radius: 11px; border: 1px solid var(--pw-warn); background: color-mix(in srgb, var(--pw-warn) 12%, transparent); }
+.gutter { cursor: col-resize; display: grid; place-items: center; } .gutter::after { content: ""; width: 4px; height: 38px; border-radius: 9px; background: var(--pw-pick); } .gutter:hover::after, .gutter:focus-visible::after { background: var(--pw-accent); }
+.gutter.h { cursor: row-resize; } .gutter.h::after { width: 38px; height: 4px; }
+.drop { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; border: 2px dashed var(--pw-accent); background: color-mix(in srgb, var(--pw-accent) 18%, transparent); border-radius: 15px; display: grid; place-items: center; font-weight: 600; font-size: 15px; z-index: 3; backdrop-filter: blur(3px); }
+.drop span { background: var(--pw-pop); padding: 9px 15px; border-radius: 11px; border: 1px solid var(--pw-accent); }
+
+/* v29: malzeme temaları */
+.glass { border-radius: var(--pw-radius); border-style: var(--pw-border); }
+.app .proj b, .app h3, .app h4 { font-family: var(--pw-head); }
+.app pre, .app .file { text-shadow: var(--pw-glow); }
+.app button.main { color: var(--pw-on-go); }
+.head .proj, .head > .dim:last-child { background: var(--pw-pop); border: 1px var(--pw-border) var(--pw-line); border-radius: calc(var(--pw-radius) / 1.800); padding: 2px 11px; }
+.badge { background: var(--pw-warn); color: var(--pw-base); }
+.themes { width: 560px; flex: none; display: flex; flex-direction: column; overflow: hidden; }
+.themes > header { padding: 14px 16px 10px; display: flex; gap: 10px; align-items: center; } .themes > header h3 { font-size: 17px; flex: 1; }
+.themes .groups { display: flex; gap: 6px; padding: 0 16px 10px; flex-wrap: wrap; }
+.gallery { flex: 1; overflow: auto; padding: 2px 16px 12px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; align-content: start; grid-auto-rows: max-content; min-height: 0; }
+.tc { position: relative; padding: 0; border-radius: 14px; overflow: hidden; border: 1px solid #8886; text-align: left; white-space: normal; background: var(--pw-base); }
+.tc:hover { background: var(--pw-base); transform: translateY(-2px); }
+.tc[aria-pressed=true] { outline: 3px solid var(--pick-ring); outline-offset: 1px; }
+.tc .mini { position: relative; isolation: isolate; height: 86px; padding: 9px; display: grid; grid-template-columns: 30px 1fr; gap: 6px; }
+.tc .mini span { background: var(--pw-glass); border: 1px var(--pw-border) var(--pw-line); border-radius: calc(var(--pw-radius) / 2.200); padding: 6px; display: flex; flex-direction: column; gap: 5px; }
+.tc .mini i { height: 5px; border-radius: 3px; background: var(--pw-dim); opacity: .65; } .tc .mini i:nth-child(1) { background: var(--kw); opacity: 1; width: 55%; } .tc .mini i:nth-child(2) { width: 85%; } .tc .mini i:nth-child(3) { background: var(--str); opacity: 1; width: 68%; } .tc .mini i.go { margin-top: auto; align-self: flex-end; width: 38%; height: 11px; background: linear-gradient(90deg, var(--pw-go-a), var(--pw-go-b)); opacity: 1; }
+.tc .name { display: block; padding: 6px 10px 7px; background: var(--pw-pop); border-top: 1px solid var(--pw-line); font-family: var(--pw-head); font-weight: 700; font-size: 12.500px; color: var(--pw-text); }
+.themes .opts { padding: 12px 16px 14px; border-top: 1px var(--pw-border) var(--pw-line); display: flex; flex-direction: column; gap: 9px; }
+.themes .line { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .themes .line > b { width: 96px; font-weight: 600; }
+.themes .swatch { width: 24px; height: 24px; }
+.preview { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+.preview .center { min-height: 0; }
+.preview .term { flex: none; }
+</style>
+</head>
+<body>
+<div class="nav" id="nav"><b>Taslak v29</b></div>
+<p class="about" id="about"></p>
+<div class="app" id="app" data-theme="dark"></div>
+
+<script>
+const S = { page: 0, theme: 'dark', accent: null, update: 'bar', os: 'win', auto: true, secret: 'list', ignored: [], servers: { dev: 'on', api: 'off', test: 'err' }, prompt: 0, split: 'agents', group: 'Tümü', tex: '1', follow: false, item: 0, pick: 'dev', scope: 'Tümü', agent: 'Claude Code', values: { dosya: 'src/sepet.ts' }, focus: 'claude', zoom: null, drag: false, size: { editor: 50, beside: 62, agents: 52 } };
+const $ = (id) => document.getElementById(id);
+const btn = (label, act, cls = '', extra = '') => `<button class="${cls}" data-act="${act}" ${extra}>${label}</button>`;
+
+const code = `<pre><i>import</i> type { Urun } <i>from</i> <u>'./urun'</u>;
+
+<span class="d"><i>export function</i> <s>toplam</s>(urunler: Urun[]) {</span><span class="a"><i>export function</i> <s>toplam</s>(urunler: Urun[], kupon = 0) {</span>    <i>const</i> ara = urunler.<s>reduce</s>((t, u) => t + u.fiyat * u.adet, 0);
+<span class="a">    <i>return</i> ara - ara * kupon;</span>}
+
+<i>export function</i> <s>kargo</s>(tutar: number) {
+    <i>return</i> tutar >= 500 ? 0 : 49.9;
+}</pre>`;
+const term = (name, lines) => `<div class="tabs"><span class="tab on">${name}</span><span class="grow"></span>${btn('✕', 'noop', 'bare', 'aria-label="Kapat"')}</div><pre>${lines}</pre>`;
+const editor = (file) => `<div class="tabs"><span class="tab on">${file}</span></div>${code}`;
+
+function frame({ side, center, panel, veil, head = '' }) {
+  const files = ['▾ src', 'sepet.ts', 'kupon.ts', 'odeme.ts', 'urun.ts', 'package.json'];
+  return `<div class="head"><span class="ham">☰</span><span class="proj"><b>manav</b><small>⑂ main</small></span>
+    <span class="search glass">Dosya veya komut ara</span>${head}<span class="dim">TypeScript</span></div>
+  <div class="body">
+    ${side ?? `<div class="side glass"><h4>manav</h4>${files.map(f => `<div class="file ${f === 'sepet.ts' ? 'on' : ''}">${f}</div>`).join('')}</div>`}
+    <div class="center glass">${center ?? editor('sepet.ts')}</div>
+    ${panel ?? ''}
+  </div>
+  <div class="dock glass">${btn('Dosyalar', 'noop')}${btn('Değişiklikler <span class="badge">2</span>', 'noop')}${btn('Git', 'page:3')}${btn('Ajan', 'noop')}${btn('Terminal', 'noop')}${btn('Sunucular <span class="badge">1</span>', 'page:4', '', `aria-pressed="${S.page === 4}"`)}${btn('İstemler', 'page:5', '', `aria-pressed="${S.page === 5}"`)}${btn('Önizleme', 'noop')}</div>
+  ${veil ? `<div class="veil">${veil}</div>` : ''}`;
+}
+const sheet = (title, sub, body, close = true) => `<div class="sheet" role="dialog" aria-label="${title}"><header><div class="grow" style="flex:1"><h3>${title}</h3><p class="dim">${sub}</p></div>${close ? btn('✕', 'close', 'bare', 'aria-label="Kapat"') : ''}</header>${body}</div>`;
+
+/* 1. Güncelleme */
+function update() {
+  const manual = S.os !== 'win';
+  const notes = `<div class="row"><div class="grow">Tema paketi ve vurgu rengi<small>Gece Yarısı, Kâğıt, Yüksek karşıtlık</small></div></div>
+    <div class="row"><div class="grow">Sır taraması<small>Commit öncesi anahtar ve parola uyarısı</small></div></div>`;
+  const osPick = `<div class="row"><div class="grow dim">Taslakta sistemi değiştir:</div>${[['win', 'Windows / AppImage'], ['mac', 'macOS'], ['deb', 'Linux .deb']].map(([id, n]) => btn(n, 'os:' + id, S.os === id ? 'main' : '')).join('')}</div>`;
+  let veil = '';
+  if (S.update === 'open') veil = sheet('Patchway 0.2.0 hazır', 'Sende 0.1.1 var · 170 MB', `${notes}
+    ${manual ? `<p class="dim">${S.os === 'mac' ? 'macOS paketi imzasız olduğu için' : '.deb paketi için'} uygulama içinden kurulamaz. İndirme tarayıcıda açılır; sen kurarsın.</p>` : ''}${osPick}
+    <div class="row"><div class="grow">Açılışta güncellemeleri denetle<small>Yalnızca GitHub'a sürüm sorulur; proje bilgisi gönderilmez.</small></div>${btn('', 'auto', 'switch', `role="switch" aria-checked="${S.auto}" aria-label="Açılışta denetle"`)}</div>
+    <div class="foot">${btn('Bu sürümü atla', 'upd:none', 'bare')}${btn('Sonra', 'upd:bar')}${manual ? btn('İndirme sayfasını aç', 'upd:bar', 'main') : btn('İndir ve kur', 'upd:load', 'main')}</div>`);
+  if (S.update === 'load') veil = sheet('0.2.0 indiriliyor', 'Çalışmaya devam edebilirsin.', `<div class="bar"><div style="width:62%"></div></div><p class="dim">105 / 170 MB</p><div class="foot">${btn('Vazgeç', 'upd:bar')}${btn('Taslak: indirme bitti', 'upd:ready', 'main')}</div>`);
+  if (S.update === 'ready') veil = sheet('Kurulmaya hazır', 'Yeniden başlatınca kurulur. Çalışan 1 ajan ve 1 sunucu var; kapanırlar.', `<div class="foot">${btn('Kapatırken kur', 'upd:none')}${btn('Şimdi yeniden başlat', 'page:1', 'main')}</div>`);
+  const head = S.update === 'none' ? btn('Taslak: yeniden denetle', 'upd:bar', 'pill bare') : btn(S.update === 'load' ? '↓ %62' : '↓ Yeni sürüm 0.2.0', 'upd:open', 'pill new');
+  return frame({ head, veil });
+}
+/* 2. Yenilikler */
+const I = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICON = {
+  palette: I('<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.8 2-1.7 0-1.3-1.2-1.6-1.2-2.6 0-.8.7-1.3 1.5-1.3H17a4 4 0 0 0 4-4c0-4.600-4-8.400-9-8.400z"/><circle cx="7.5" cy="11" r="1"/><circle cx="11" cy="7.5" r="1"/><circle cx="15.5" cy="8.500" r="1"/>'),
+  shield: I('<path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6z"/><path d="m9 12 2 2 4-4"/>'),
+  server: I('<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.500h.01M7 16.500h.01"/>'),
+  book: I('<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>'),
+  split: I('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>'),
+  play: I('<path d="M8 5.500v13l11-6.500z"/>'), stop: I('<rect x="7" y="7" width="10" height="10" rx="1.500"/>'), redo: I('<path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500"/><path d="M4 4v4.500h4.500"/>'),
+  globe: I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.500 3 14.500 0 18M12 3c-3 3.500-3 14.500 0 18"/>'),
+  code: I('<path d="m9 8-5 4 5 4M15 8l5 4-5 4"/>'), flask: I('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/><path d="M7.500 15h9"/>'),
+  search: I('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>'), wrench: I('<path d="M14.500 6.500a4 4 0 0 0 5 5L11 20a2.100 2.100 0 0 1-3-3l8.500-8.500"/><path d="M14.500 6.500a4 4 0 0 1 5-3l-3 3 .5 2.500 2.500.5 3-3"/>'),
+  eye: I('<path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>'), feather: I('<path d="M20 4c-8 0-13 5-13 12v4M7 16h7c4-1.500 6-6 6-12M4 20l8-8"/>'),
+  plus: I('<path d="M12 5v14M5 12h14"/>'), x: I('<path d="M6 6l12 12M18 6 6 18"/>'), max: I('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), send: I('<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>'),
+};
+const LOGO = `<svg viewBox="0 0 256 256" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#1530b8"/><stop offset=".48" stop-color="#1668dc"/><stop offset="1" stop-color="#0fb7a4"/></linearGradient></defs><rect width="256" height="256" rx="58" fill="url(#lg)"/><g fill="none" stroke-width="40" stroke-linecap="round"><path d="M60 52C62 104 128 98 128 150" stroke="#78bcff"/><path d="M196 52C194 104 128 98 128 150" stroke="#79efd8" stroke-opacity=".92"/></g><path d="M108 146h40v44q0 4-3 7l-13 17q-4 5-8 0l-13-17q-3-3-3-7z" fill="#79efd8"/></svg>`;
+const NEWS = [
+  ['palette', 'Üç yeni tema', 'Kendi rengini seç', 'Gece Yarısı, Kâğıt ve Yüksek karşıtlık. Vurgu rengiyle düğmeleri ve seçimi kendine göre ayarla; editör ve terminal de uyar.', 'Temaları dene', 2,
+    () => `<div class="stack">${[['#000', '#6ea8ff', '#333b49', 0, 28, -7], ['#f1eadc', '#8a4b14', '#c9b99a', 105, 8, 0], ['#000', '#ffe14d', '#fff', 218, 30, 7]].map(([bg, a, d, x, y, r]) => `<div style="background:${bg};left:calc(${x}px + (100% - 408px) / 2);top:${y}px;transform:rotate(${r}deg)"><i style="width:55%;background:${a}"></i><i style="width:90%;background:${d}"></i><i style="width:72%;background:${d}"></i><i style="width:38%;background:${a}"></i></div>`).join('')}</div>`],
+  ['shield', 'Sır taraması', 'Anahtar commit’e girmesin', 'Commit’ten önce değişiklikler bu bilgisayarda taranır. Anahtar ve parolalar gizlenerek gösterilir; istersen ajana düzelttirirsin.', 'Örneğe bak', 3,
+    () => `<div class="demo"><div class="row"><span class="tag red">Kesin</span><div style="flex:1"><b>Ödeme servisi gizli anahtarı</b><small style="display:block" class="dim">src/odeme.ts:4 · <code>sk_live_••••3f9a</code></small></div></div><div class="foot" style="margin-top:4px"><button disabled>Yine de commit et</button><button class="main" tabindex="-1">Ajana düzelttir</button></div></div>`],
+  ['server', 'Sunucular paneli', 'Tek tıkla başlat', 'Projendeki betikleri bulur, durumunu ve çıktısını gösterir. Çalışan siteyi önizlemede açar, hatayı ajana gönderir.', 'Paneli aç', 4,
+    () => `<div class="demo">${[['on', 'Web arayüzü', 'localhost:5173'], ['on', 'API', 'localhost:3000'], ['err', 'Test izleyici', 'hata ile durdu']].map(([s, n, d]) => `<div class="row"><b style="flex:1">${n}</b><span class="status ${s}">${d}</span></div>`).join('')}</div>`],
+  ['book', 'İstem kütüphanesi', 'Bir kez yaz, hep kullan', 'Sık verdiğin görevleri boşluklarıyla kaydet. Doldur, ajan terminaline yaz ya da kuyruğa ekle.', 'Kütüphaneyi aç', 5,
+    () => `<div class="demo"><div class="paperbox"><span class="slot full">src/sepet.ts</span> için birim testleri yaz. <span class="slot">sınır durumu</span> da kapsansın.</div></div>`],
+  ['split', 'Yan yana görünüm', 'İki ajanı birlikte izle', 'Dosyaları ve terminalleri yan yana koy, ayırıcıyı sürükle, bekleyen ajanı sarı çerçeveden tanı.', 'Düzenleri dene', 6,
+    () => `<div class="demo" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;height:170px">${[['c', 'C', 'Claude Code', 'on', 'Bitti'], ['x', 'X', 'Codex', 'wait', 'İzin bekliyor']].map(([c, l, n, s, d]) => `<div class="pane ${s === 'wait' ? 'wait' : ''}" style="padding:12px;gap:10px"><span class="av ${c}">${l}</span><b>${n}</b><span class="status ${s}">${d}</span></div>`).join('')}</div>`],
+];
+function news() {
+  if (S.newsClosed) return frame({ head: btn('Yenilikler', 'news', 'pill') });
+  const [, title, , text, action, target, demo] = NEWS[S.item];
+  const veil = `<div class="sheet news" role="dialog" aria-label="Patchway 0.2.0 yenilikleri"><nav><div class="brand">${LOGO}<div><h3>Yenilikler</h3><span class="chip">Patchway 0.2.0</span></div></div>
+    ${NEWS.map(([ic, t, short], i) => `<button class="item" data-act="item:${i}" aria-current="${i === S.item}"><span class="ico">${ICON[ic]}</span><span><b>${t}</b><small>${short}</small></span></button>`).join('')}</nav>
+    <section><div class="stage"><div class="rise" style="width:100%;display:grid;place-items:center">${demo()}</div></div>
+    <div class="story"><h3>${title}</h3><p>${text}</p></div>
+    <footer><div class="steps">${NEWS.map((n, i) => `<button data-act="item:${i}" aria-current="${i === S.item}" aria-label="${n[1]}"></button>`).join('')}</div>
+    ${btn(action, 'page:' + target)}${S.item < NEWS.length - 1 ? btn('Sonraki', 'item:' + (S.item + 1), 'main') : btn('Başla', 'news', 'main')}${btn(ICON.x, 'news', 'icon', 'aria-label="Kapat"')}</footer></section></div>`;
+  return frame({ veil });
+}
+/* 3. Temalar */
+const THEMES = [["dark","Koyu","Klasik","Cam ve derinlik; bugünkü görünüm."],["light","Açık","Klasik","Aynı derinlik, gündüz ışığında."],["paper","Kâğıt","Malzeme","Gren dokulu kâğıt, koyu mürekkep, defter kenarı."],["ebru","Ebru","Gelenek","Suyun üstünde dalgalanan boya; paneller buzlu cam."],["cini","Çini","Gelenek","Beyaz sır üstüne kobalt, firuze ve mercan."],["blueprint","Mavi Kopya","Atölye","Mimar çizimi: kareli zemin, ince beyaz çizgi, kesik kenar."],["chalk","Karatahta","Atölye","Yeşil tahta, tebeşir tozu, el çizimi çerçeve."],["amber","Kehribar","Nostalji","Eski ekran fosforu: tarama çizgileri ve hafif ışıma."],["riso","Riso Baskı","Nostalji","İki mürekkepli baskı: krem kâğıt, mavi ve floresan pembe."],["copper","Bakır","Malzeme","Oksitlenmiş bakır: yeşil pas ve sıcak metal parıltısı."],["midnight","Gece Yarısı","Sade","Tam siyah; OLED ekran ve gece çalışması."],["contrast","Yüksek karşıtlık","Sade","Net çizgiler; eklenen mavi, silinen turuncu."]];
+const ACCENTS = [[null, 'Temanın rengi'], ['#2864dc', 'Mavi'], ['#0a7f74', 'Turkuaz'], ['#7347d6', 'Mor'], ['#c0356f', 'Pembe'], ['#a85408', 'Turuncu']];
+const TEXTURES = [['0', 'Kapalı'], ['0.5', 'Hafif'], ['1', 'Tam']];
+function themes() {
+  const [, name, group, text] = THEMES.find(t => t[0] === S.theme);
+  const groups = ['Tümü', ...new Set(THEMES.map(t => t[2]))];
+  const cards = THEMES.filter(t => S.group === 'Tümü' || t[2] === S.group).map(([id, n]) => `<button class="tc" data-theme="${id}" data-act="theme:${id}" aria-pressed="${S.theme === id}"><span class="mini"><span><i></i><i></i><i></i></span><span><i></i><i></i><i></i><i class="go"></i></span></span><span class="name">${n}</span></button>`).join('');
+  const dots = ACCENTS.map(([c, n]) => `<button class="swatch" data-act="accent:${c}" aria-pressed="${S.accent === c}" aria-label="${n}" title="${n}" style="background:${c ?? 'conic-gradient(var(--pw-go-a), var(--pw-accent), var(--pw-go-b), var(--pw-go-a))'}"></button>`).join('');
+  const center = `<div class="preview"><div class="center glass"><div class="tabs"><span class="tab on">sepet.ts</span><span class="tab">kupon.ts</span></div>${code}</div>
+    <div class="term glass"><div class="tabs"><span class="tab on">Terminal</span><span class="grow"></span>${btn('Geri al', 'noop')}${btn('Tut', 'noop', 'main')}</div><pre>$ npm test
+<span style="color:var(--pw-green)">✓ kupon.test.ts (4)</span>
+<span style="color:var(--pw-red)">✕ sepet.test.ts › kupon toplamı</span>
+<span style="color:var(--pw-warn)">● Claude Code izin bekliyor</span></pre></div></div>`;
+  const panel = `<div class="themes glass"><header><h3>Temalar</h3>${btn('Koyu’ya dön', 'theme:dark', 'bare')}</header>
+    <div class="groups">${groups.map(g => btn(g, 'group:' + g, 'chip', `aria-pressed="${S.group === g}"`)).join('')}</div>
+    <div class="gallery" style="--pick-ring:var(--pw-accent)">${cards}</div>
+    <div class="opts"><div><b style="font-family:var(--pw-head);font-size:15px">${name}</b> <span class="tag">${group}</span><div class="dim">${text}</div></div>
+      <div class="line"><b>Vurgu rengi</b>${dots}</div>
+      <div class="line"><b>Doku</b>${TEXTURES.map(([v, n]) => btn(n, 'tex:' + v, 'chip', `aria-pressed="${S.tex === v}"`)).join('')}<span class="dim" style="font-size:12px">Dikkat dağıtırsa kapat.</span></div>
+      <div class="line"><b>Sisteme uy</b>${btn('', 'follow', 'switch', `role="switch" aria-checked="${!!S.follow}" aria-label="Sisteme uy"`)}<span class="dim" style="font-size:12px">${S.follow ? 'Gündüz: Kâğıt · Gece: ' + (['paper', 'light', 'cini', 'riso'].includes(S.theme) ? 'Koyu' : name) : 'Gündüz ve gece için ayrı tema seçilir.'}</span></div></div></div>`;
+  return frame({ center: '', panel }).replace('<div class="center glass"></div>', center);
+}
+/* 4. Sır taraması */
+const SECRETS = [['src/odeme.ts', 4, 'Ödeme servisi gizli anahtarı', 'sk_live_••••••••3f9a', 'red', 'Kesin'], ['.env.yedek', 2, 'Veritabanı bağlantı adresi (parolalı)', 'postgres://admin:••••@…', 'red', 'Kesin'], ['src/ayar.ts', 11, 'Rastgele görünen uzun değer', 'token = "9fQ2••••••Lk"', 'warn', 'Olası']];
+function secrets() {
+  const left = SECRETS.filter((_, i) => !S.ignored.includes(i));
+  let veil;
+  if (S.secret === 'list') veil = left.length ? sheet(`Commit’ten önce: ${left.length} olası sır`, 'Tarama bu bilgisayarda yapılır; değerler hiçbir yere gönderilmez ve gizlenerek gösterilir.',
+    SECRETS.map(([f, l, t, v, c, level], i) => S.ignored.includes(i) ? '' : `<div class="row"><span class="tag ${c}">${level}</span><div class="grow" style="flex:1"><b>${t}</b><small>${f}:${l} · <code>${v}</code></small></div>${btn('Satıra git', 'noop')}${btn('Sır değil', 'ignore:' + i, 'bare')}</div>`).join('') +
+    `<div class="foot">${btn('Yine de commit et', 'sec:sure', 'bare')}<span style="flex:1"></span>${btn('Vazgeç', 'sec:idle')}${btn('Ajana düzelttir', 'sec:sent', 'main')}</div>`)
+    : sheet('Uyarı kalmadı', '“Sır değil” dediklerin bu projede hatırlanır.', `<div class="foot">${btn('Taslak: baştan', 'sec:reset')}${btn('Commit et', 'sec:idle', 'main')}</div>`);
+  if (S.secret === 'sure') veil = sheet('Sırla birlikte commit edilsin mi?', 'Bir kez gönderilen anahtar, sonradan silinse de geçmişte kalır. Anahtarı yenilemen gerekir.', `<div class="foot">${btn('Geri dön', 'sec:list', 'main')}${btn('Yine de commit et', 'sec:idle')}</div>`);
+  if (S.secret === 'sent') veil = sheet('Ajan terminaline yazıldı', 'Yalnızca dosya ve satır gider, değer gitmez. Göndermek için Enter’a sen basarsın.', `<pre>Şu satırlardaki sırları koddan çıkar, ortam değişkeninden oku
+ve .env dosyalarını .gitignore'a ekle:
+- src/odeme.ts:4
+- .env.yedek:2</pre><div class="foot">${btn('Taslak: baştan', 'sec:reset', 'main')}</div>`);
+  const side = `<div class="side glass"><h4>Git · 5 değişiklik</h4><input type="text" value="Ödeme adımı eklendi" aria-label="Commit mesajı"><div style="margin:8px 0">${btn('Commit', 'sec:list', 'main', 'style="width:100%"')}</div>${['odeme.ts', '.env.yedek', 'ayar.ts', 'sepet.ts', 'kupon.ts'].map((f, i) => `<div class="file">${f} ${i < 3 && !S.ignored.includes(i === 0 ? 0 : i) ? '<span class="tag warn">sır?</span>' : ''}</div>`).join('')}</div>`;
+  return frame({ side, veil: S.secret === 'idle' ? '' : veil });
+}
+/* 5. Sunucular */
+const SERVERS = [
+  ['dev', 'Web arayüzü', 'npm run dev', '5173', 'globe'],
+  ['api', 'API', 'npm run api', '3000', 'code'],
+  ['test', 'Test izleyici', 'npm run test:watch', '', 'flask'],
+];
+const LOGS = {
+  dev: [['10:42:01', 'vite başlatılıyor…'], ['10:42:02', '✓ hazır (412 ms)', 'ok'], ['10:42:02', '➜ http://localhost:5173/'], ['10:44:18', 'src/sepet.ts değişti, sayfa yenilendi'], ['10:45:03', 'GET / 200'], ['10:45:03', 'GET /api/kupon 200']],
+  api: [['10:42:05', 'API dinliyor: 3000', 'ok'], ['10:45:03', 'GET /kupon 200 · 12 ms'], ['10:46:11', 'POST /sepet 201 · 31 ms']],
+  test: [['10:42:09', 'testler izleniyor…'], ['10:44:19', '✓ kupon.test.ts (4)', 'ok'], ['10:44:19', '✕ sepet.test.ts › kupon toplamı', 'err'], ['10:44:19', '  beklenen 180, gelen 200', 'err'], ['10:44:20', 'süreç 1 koduyla durdu', 'err']],
+};
+const STATE = { on: ['on', 'Çalışıyor'], off: ['', 'Kapalı'], err: ['err', 'Hata ile durdu'] };
+function servers() {
+  const count = (s) => Object.values(S.servers).filter(v => v === s).length;
+  const [id, name, cmd, port] = SERVERS.find(s => s[0] === S.pick);
+  const state = S.servers[id];
+  const cards = SERVERS.map(([i, n, c, p, ic]) => { const s = S.servers[i]; return `<div class="srv glass" role="button" tabindex="0" data-act="pick:${i}" aria-current="${i === S.pick}" style="cursor:pointer"><span class="ico ${s === 'off' ? '' : s}">${ICON[ic]}</span><span><b>${n}</b><small>${c}</small><span class="status ${STATE[s][0]}">${STATE[s][1]}${s === 'on' && p ? ' · :' + p : ''}</span></span>
+    ${s === 'on' ? btn(ICON.stop, `srv:${i}:off`, 'power', `aria-label="${n}: durdur"`) : btn(s === 'err' ? ICON.redo : ICON.play, `srv:${i}:on`, 'power go', `aria-label="${n}: başlat"`)}</div>`; }).join('');
+  const lines = state === 'off' ? '<p><time></time><span class="dim">Kapalı. Başlatınca çıktı burada akar.</span></p>'
+    : LOGS[id].filter(l => state === 'err' || l[2] !== 'err').filter(l => !S.errorsOnly || l[2] === 'err').map(([t, x, k = '']) => `<p class="${k}"><time>${t}</time><span>${x}</span></p>`).join('') || '<p><time></time><span class="dim">Hata yok.</span></p>';
+  const web = id === 'dev' && state === 'on';
+  const center = `<div class="hub"><aside class="glass"><div class="title"><h3>Sunucular</h3>${btn(ICON.plus, 'noop', 'icon', 'aria-label="Komut ekle"')}</div>
+    <div class="summary"><div><b style="color:var(--pw-green)">${count('on')}</b>çalışıyor</div><div><b style="color:var(--pw-red)">${count('err')}</b>hatalı</div><div><b>${count('off')}</b>kapalı</div></div>
+    ${cards}<div style="display:flex;gap:6px;margin-top:2px">${btn('Hepsini başlat', 'all:on', '', 'style="flex:1"')}${btn('Hepsini durdur', 'all:off', '', 'style="flex:1"')}</div>
+    <p class="dim" style="margin-top:auto;font-size:12px">package.json betiklerinden önerilir. Hiçbiri kendiliğinden başlamaz; proje kapanınca hepsi durur.</p></aside>
+    <main class="glass"><div class="bar2"><div style="flex:1"><h3>${name}</h3><code>${cmd}</code></div><span class="status ${STATE[state][0]}">${STATE[state][1]}${state === 'on' ? ' · 4 dk' : ''}</span>
+      ${web || (state === 'on' && port) ? btn(`localhost:${port}`, 'noop', 'chip') : ''}${btn('Yalnızca hatalar', 'errs', 'chip', `aria-pressed="${!!S.errorsOnly}"`)}
+      ${state === 'on' ? btn(ICON.redo + ' Yeniden başlat', 'noop') : btn(ICON.play + ' Başlat', `srv:${id}:on`, 'main')}</div>
+    <div class="split2 ${web ? '' : 'solo'}"><div class="log">${lines}</div>${web ? `<div class="thumb"><b>Canlı görünüm</b><div class="web"><header>Manav</header><div class="grid"><i style="background:#ffd9cf"></i><i style="background:#e2f2c4"></i><i style="background:#f8d3e6"></i><i style="background:#d6e6fb"></i></div><footer>Toplam <b>180 ₺</b></footer></div>${btn(ICON.eye + ' Önizlemede aç', 'noop', 'main')}</div>` : ''}</div>
+    ${state === 'err' ? `<div class="callout"><div style="flex:1"><b>sepet.test.ts başarısız</b><br><span class="dim">beklenen 180, gelen 200</span></div>${btn('Dosyaya git', 'noop')}${btn(ICON.send + ' Hatayı ajana gönder', 'noop', 'main')}</div>` : ''}</main></div>`;
+  return `${frame({ side: '', center: '' }).replace('<div class="center glass"></div>', center)}`;
+}
+/* 6. İstemler */
+const PROMPTS = [
+  ['wrench', 'Testi düzelt', 'Başarısız testin kaynağını bulur', 'Proje', 14, '{test} testi başarısız.\nÖnce nedenini açıkla, sonra testi değiştirmeden kodu düzelt.'],
+  ['eye', 'Kod incelemesi', 'Dosya değiştirmeden inceler', 'Benim', 31, 'Son değişiklikleri hata ve güvenlik açısından incele.\nHiçbir dosyayı değiştirme; bulguları önem sırasıyla yaz.'],
+  ['flask', 'Test yaz', 'Sınır durumlarıyla birim testi', 'Proje', 9, '{dosya} için birim testleri yaz.\nÖzellikle {durum} durumunu kapsa.'],
+  ['feather', 'Sadeleştir', 'Davranışı koruyarak', 'Benim', 6, '{dosya} dosyasını davranışı değiştirmeden sadeleştir.\nBitince testleri çalıştır.'],
+  ['book', 'Belgele', 'README bölümü yazar', 'Proje', 3, '{özellik} için README’ye kısa bir kullanım bölümü ekle.'],
+];
+const fill = (text) => text.replace(/\{([^}]+)\}/g, (_, v) => `<span class="slot ${S.values[v] ? 'full' : ''}" data-slot="${v}">${esc(S.values[v] || v)}</span>`);
+const esc = (t) => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function prompts() {
+  const shown = PROMPTS.map((p, i) => [p, i]).filter(([p]) => S.scope === 'Tümü' || p[3] === S.scope);
+  const [ic, name, , scope, , text] = PROMPTS[S.prompt];
+  const vars = [...text.matchAll(/\{([^}]+)\}/g)].map(m => m[1]);
+  const veil = S.closed ? '' : `<div class="sheet lib" role="dialog" aria-label="İstem kütüphanesi">
+    <div class="top"><label class="find">${ICON.search}<input type="text" id="q" placeholder="İstem ara…" aria-label="İstem ara"></label><span class="kbd">Esc</span>${btn(ICON.plus + ' Yeni istem', 'noop')}${btn(ICON.x, 'close', 'icon', 'aria-label="Kapat"')}</div>
+    <div class="filters">${['Tümü', 'Proje', 'Benim'].map(s => btn(s, 'scope:' + s, 'chip', `aria-pressed="${S.scope === s}"`)).join('')}<span style="flex:1"></span><span class="dim" style="font-size:12px">Proje istemleri ekiple paylaşılır: <code>.patchway/prompts.json</code></span></div>
+    <div class="cols"><div class="list">${shown.map(([[i_, n, d, , uses], i]) => `<button class="pr" data-act="prompt:${i}" data-name="${n.toLocaleLowerCase('tr')}" aria-current="${i === S.prompt}"><span class="ico">${ICON[i_]}</span><span><b>${n}</b><small>${d}</small></span><span class="uses">${uses}×</span></button>`).join('')}<p class="dim" id="none" hidden style="padding:10px">Eşleşen istem yok.</p></div>
+    <div class="detail"><div style="display:flex;gap:10px;align-items:center"><h3 style="flex:1">${name}</h3><span class="tag">${scope}</span>${btn('Düzenle', 'noop', 'bare')}</div>
+      <div class="paperbox">${fill(text)}</div>
+      ${vars.map(v => `<div class="field"><label for="v-${v}">${v}</label><input type="text" id="v-${v}" data-var="${v}" value="${esc(S.values[v] || '')}" placeholder="${v} yaz">${v === 'dosya' ? `<div style="display:flex;gap:6px;margin-top:6px">${['src/sepet.ts', 'src/kupon.ts', 'src/odeme.ts'].map(f => btn(f, `file:${f}`, 'chip')).join('')}</div>` : ''}</div>`).join('') || '<p class="dim">Bu istemde doldurulacak alan yok.</p>'}
+      <div class="send"><span class="dim">Ajan:</span>${[['c', 'C', 'Claude Code'], ['x', 'X', 'Codex'], ['g', 'A', 'Antigravity']].map(([c, l, n]) => btn(`<span class="av ${c}" style="width:18px;height:18px;border-radius:6px;font-size:10px;display:inline-grid;vertical-align:-4px">${l}</span> ${n}`, 'agent:' + n, 'chip', `aria-pressed="${S.agent === n}"`)).join('')}<span style="flex:1"></span>${btn('Kuyruğa ekle', 'noop')}${btn(ICON.send + ' Terminale yaz', 'close', 'main')}</div>
+      <p class="dim" style="font-size:12px;text-align:right">Metin terminale yazılır; Enter’a sen basarsın.</p></div></div></div>`;
+  return frame({ veil, head: btn('İstemler', 'reopen', 'pill') });
+}
+/* 7. Yan yana */
+const pane = (id, cls, head, body) => `<div class="pane ${cls} ${S.focus === id ? 'focus' : ''}" data-act="focus:${id}"><header>${head}${btn(ICON.max, 'zoom:' + id, 'icon', `aria-label="${S.zoom === id ? 'Küçült' : 'Büyüt'}"`)}${btn(ICON.x, 'noop', 'icon', 'aria-label="Kapat"')}</header>${body}</div>`;
+const filePane = (id, file, body, note) => pane(id, '', `<span class="av" style="background:#1d6fb8">TS</span><span class="grow"><b>${file}</b><small>${note}</small></span>`, body);
+const agentPane = (id, av, letter, name, task, state, label, text, ask = '') => pane(id, state === 'wait' ? 'wait' : '', `<span class="av ${av}">${letter}</span><span class="grow"><b>${name}</b><small>${task}</small></span><span class="status ${state}">${label}</span>`, `<pre>${text}</pre>${ask}`);
+function split() {
+  const P = {
+    code: filePane('code', 'sepet.ts', code, 'src · ajan değiştirdi'),
+    other: filePane('other', 'kupon.ts', `<pre><i>export const</i> KUPONLAR: Record&lt;string, number&gt; = {\n    HOSGELDIN: 0.1,\n    BAHAR: 0.15,\n};\n\n<i>export function</i> <s>oran</s>(kod: string) {\n    <i>return</i> KUPONLAR[kod] ?? 0;\n}</pre>`, 'src · yeni dosya'),
+    claude: agentPane('claude', 'c', 'C', 'Claude Code', 'Sepete kupon alanı ekle', 'on', 'Bitti', '> kupon alanı ekle\n\n● src/sepet.ts düzenlendi\n● src/kupon.ts oluşturuldu\n\n<span style="color:var(--pw-green)">✓ Görev bitti · +7 −3</span>'),
+    codex: agentPane('codex', 'x', 'X', 'Codex', 'Kupon testlerini yaz', 'wait', 'İzin bekliyor', '> kupon testlerini yaz\n\n● tests/kupon.test.ts hazırlandı', `<div class="ask"><span style="flex:1"><code>npm test</code> çalıştırmak istiyor</span>${btn('Terminale git', 'focus:codex', 'main')}</div>`),
+    agy: agentPane('agy', 'g', 'A', 'Antigravity', 'README’yi güncelle', 'load', 'Çalışıyor', '> README’ye kupon bölümü ekle\n\n● README.md okunuyor…'),
+  };
+  const LAYOUTS = [
+    ['one', 'Tek', ['code'], '1fr', '1fr', [[1, 1]]],
+    ['editor', 'İki dosya', ['code', 'other'], '1fr', '1fr', [[1, 1], [1, 1]]],
+    ['beside', 'Kod + ajan', ['code', 'claude'], '1.6fr 1fr', '1fr', [[1, 1], [1, 1]]],
+    ['agents', 'Kod + iki ajan', ['code', 'claude', 'codex'], '1fr 1fr', '1.3fr 1fr', [['1 / -1', '1'], ['1', '2'], ['2', '2']]],
+    ['four', 'Dörtlü', ['code', 'claude', 'codex', 'agy'], '1fr 1fr', '1fr 1fr', [['1', '1'], ['2', '1'], ['1', '2'], ['2', '2']]],
+  ];
+  const GLYPH = { one: ['1fr', '1fr', ['']], editor: ['1fr 1fr', '1fr', ['', '']], beside: ['2fr 1fr', '1fr', ['', '']], agents: ['1fr 1fr', '1fr 1fr', ['grid-column:1/-1', '', '']], four: ['1fr 1fr', '1fr 1fr', ['', '', '', '']] };
+  const [id, , ids] = LAYOUTS.find(l => l[0] === S.split);
+  let area;
+  if (S.zoom && ids.includes(S.zoom)) area = `<div class="panes">${P[S.zoom]}</div>`;
+  else if (id === 'one') area = `<div class="panes">${P.code}</div>`;
+  else if (id === 'editor' || id === 'beside') {
+    const a = id === 'editor' ? S.size.editor : S.size.beside;
+    area = `<div class="panes" id="panes" data-key="${id}" style="grid-template-columns:${a}fr 12px ${100 - a}fr">${P[ids[0]]}<div class="gutter" tabindex="0" role="separator" aria-orientation="vertical" aria-valuenow="${a}" aria-label="Genişliği ayarla"></div>${P[ids[1]]}${S.drag ? '<div class="drop"><span>Bırak: buraya yerleşsin</span></div>' : ''}</div>`;
+  } else {
+    const a = S.size[id];
+    const bottom = id === 'agents' ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;min-height:0">${P.claude}${P.codex}</div>` : '';
+    area = id === 'agents'
+      ? `<div class="panes" id="panes" data-key="agents" style="grid-template-rows:${a}fr 12px ${100 - a}fr">${P.code}<div class="gutter h" tabindex="0" role="separator" aria-orientation="horizontal" aria-valuenow="${a}" aria-label="Yüksekliği ayarla"></div>${bottom}</div>`
+      : `<div class="panes" style="grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px">${ids.map(i => P[i]).join('')}</div>`;
+  }
+  const bar = `<div class="layouts glass">${LAYOUTS.map(([i, n]) => { const [c, r, cells] = GLYPH[i]; return btn(`<span class="glyph" style="grid-template-columns:${c};grid-template-rows:${r}">${cells.map(s => `<i style="${s}"></i>`).join('')}</span>${n}`, 'split:' + i, '', `aria-pressed="${S.split === i && !S.zoom}"`); }).join('')}<span style="width:1px;height:20px;background:var(--pw-line);margin:0 4px"></span>${btn('Sürüklemeyi göster', 'drag', '', `aria-pressed="${!!S.drag}"`)}</div>`;
+  return frame({ side: '', center: '' }).replace('<div class="center glass"></div>', `<div class="work">${bar}${area}</div>`);
+}
+
+const PAGES = [
+  ['1 · Güncelleme', update, 'Yeni sürüm başlıkta küçük bir düğme olarak görünür; kendiliğinden hiçbir şey kurulmaz. Windows ve AppImage uygulama içinden güncellenir, macOS ve .deb indirme sayfasına gider.'],
+  ['2 · Yenilikler', news, 'Güncellemeden sonraki ilk açılışta bir kez görünür. Soldaki listeden ya da “Sonraki” ile gez.'],
+  ['3 · Temalar', themes, 'Bir tema kartına bas: bütün pencere değişir. Grupları, vurgu rengini ve doku gücünü dene.'],
+  ['4 · Sır taraması', secrets, 'Commit düğmesine basınca bulgu varsa bu pencere açılır; yoksa commit hemen yapılır. Bütün sırları bulacağı garanti edilemez.'],
+  ['5 · Sunucular', servers, 'Sunucuya tıkla, çıktısını gör. Başlat, durdur, hepsini başlat ve “Yalnızca hatalar” çalışır.'],
+  ['6 · İstemler', prompts, 'Alanlara yazdıkça metin canlı dolar. Arama ve süzgeçler çalışır.'],
+  ['7 · Yan yana', split, 'Düzen seç, aradaki tutamacı sürükle, bir bölmeyi büyüt. Bekleyen ajan sarı çerçevelidir.'],
+];
+function draw() {
+  const app = $('app');
+  app.dataset.theme = S.theme;
+  if (S.accent) { app.style.setProperty('--pw-go-a', S.accent); app.style.setProperty('--pw-go-b', S.accent); app.style.setProperty('--pw-on-go', '#fff'); app.style.setProperty('--pw-accent', `color-mix(in srgb, ${S.accent} 55%, var(--pw-text))`); }
+  else app.removeAttribute('style');
+  app.style.setProperty('--tex', S.tex);
+  app.innerHTML = PAGES[S.page][1]();
+  const open = app.querySelector('.news, .lib') ? S.page : null;
+  if (open !== null && open !== S.opened) app.querySelector('.news, .lib').classList.add('rise');
+  S.opened = open;
+  $('about').textContent = PAGES[S.page][2];
+  $('nav').innerHTML = '<b>Taslak v29</b>' + PAGES.map(([n], i) => btn(n, 'page:' + i, '', `aria-pressed="${i === S.page}"`)).join('');
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-act]'); if (!t) return;
+  const [act, a, b] = t.dataset.act.split(':');
+  if (act === 'page') { S.page = +a; S.closed = false; S.newsClosed = false; S.zoom = null; S.drag = false; if (S.page === 3) S.secret = 'list'; }
+  if (act === 'upd') S.update = a;
+  if (act === 'os') S.os = a;
+  if (act === 'auto') S.auto = !S.auto;
+  if (act === 'news') S.newsClosed = !S.newsClosed;
+  if (act === 'theme') S.theme = a;
+  if (act === 'accent') S.accent = a === 'null' ? null : a;
+  if (act === 'close') { if (S.page === 0) S.update = 'bar'; else if (S.page === 1) S.newsClosed = true; else if (S.page === 3) S.secret = 'idle'; else S.closed = true; }
+  if (act === 'reopen') S.closed = false;
+  if (act === 'ignore') S.ignored.push(+a);
+  if (act === 'sec') { if (a === 'reset') { S.ignored = []; S.secret = 'list'; } else S.secret = a; }
+  if (act === 'prompt') S.prompt = +a;
+  if (act === 'item') S.item = +a;
+  if (act === 'group') S.group = a;
+  if (act === 'tex') S.tex = a;
+  if (act === 'follow') S.follow = !S.follow;
+  const keep = document.querySelector('.gallery')?.scrollTop;
+  if (act === 'pick') S.pick = a;
+  if (act === 'errs') S.errorsOnly = !S.errorsOnly;
+  if (act === 'all') for (const k of Object.keys(S.servers)) S.servers[k] = a;
+  if (act === 'srv') { S.servers[a] = b; S.pick = a; }
+  if (act === 'scope') { S.scope = a; if (a !== 'Tümü' && PROMPTS[S.prompt][3] !== a) S.prompt = PROMPTS.findIndex(p => p[3] === a); }
+  if (act === 'file') S.values.dosya = a;
+  if (act === 'agent') S.agent = a;
+  if (act === 'split') { S.split = a; S.zoom = null; S.drag = false; }
+  if (act === 'focus') { S.focus = a; }
+  if (act === 'zoom') S.zoom = S.zoom === a ? null : a;
+  if (act === 'drag') { S.drag = !S.drag; if (S.drag && !['editor', 'beside'].includes(S.split)) S.split = 'beside'; S.zoom = null; }
+  draw();
+  const gallery = document.querySelector('.gallery'); if (gallery && keep) gallery.scrollTop = keep;
+});
+document.addEventListener('input', (e) => {
+  const v = e.target.dataset.var;
+  if (v) {
+    S.values[v] = e.target.value;
+    for (const slot of document.querySelectorAll(`[data-slot="${v}"]`)) { slot.textContent = e.target.value || v; slot.classList.toggle('full', !!e.target.value); }
+  }
+  if (e.target.id === 'q') {
+    const q = e.target.value.toLocaleLowerCase('tr');
+    let seen = 0;
+    for (const row of document.querySelectorAll('.pr')) { row.hidden = !row.dataset.name.includes(q); row.style.display = row.hidden ? 'none' : ''; seen += !row.hidden; }
+    document.getElementById('none').hidden = seen > 0;
+  }
+});
+const resize = (box, percent) => {
+  const key = box.dataset.key, value = Math.round(Math.min(78, Math.max(22, percent)));
+  S.size[key] = value;
+  box.style[key === 'agents' ? 'gridTemplateRows' : 'gridTemplateColumns'] = `${value}fr 12px ${100 - value}fr`;
+  box.querySelector('.gutter').setAttribute('aria-valuenow', value);
+};
+document.addEventListener('pointerdown', (e) => {
+  const gutter = e.target.closest('.gutter'); if (!gutter) return;
+  e.preventDefault();
+  const box = gutter.parentElement, tall = box.dataset.key === 'agents';
+  const move = (m) => { const r = box.getBoundingClientRect(); resize(box, tall ? (m.clientY - r.top) / r.height * 100 : (m.clientX - r.left) / r.width * 100); };
+  const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+  addEventListener('pointermove', move); addEventListener('pointerup', up);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.classList?.contains('gutter')) {
+    const step = { ArrowLeft: -4, ArrowUp: -4, ArrowRight: 4, ArrowDown: 4 }[e.key];
+    if (step) { e.preventDefault(); const box = e.target.parentElement; resize(box, S.size[box.dataset.key] + step); }
+  }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('div[data-act]')) { e.preventDefault(); e.target.click(); }
+});
+draw();
+</script>
+</body>
+</html>

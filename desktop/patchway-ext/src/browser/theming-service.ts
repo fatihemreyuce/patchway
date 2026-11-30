@@ -2,14 +2,14 @@ import { Event } from '@theia/core';
 import { injectable } from '@theia/core/shared/inversify';
 import { getThemes, MonacoThemeState, ThemeServiceWithDB } from '@theia/monaco/lib/browser/monaco-indexed-db';
 import { MonacoThemingService } from '@theia/monaco/lib/browser/monaco-theming-service';
-import { DARK_THEME, LIGHT_THEME } from './theme.js';
+import { THEMES, themeId } from '../common/themes.js';
 
 /*
  * Theia kayıtlı temaları tarayıcı veritabanında saklar ve açılışta geri yükler. Bu, Patchway
  * temalarının önceki sürümden kalan renklerini yenilerinin üstüne yazar. Patchway temaları koddan
  * kaydedildiği için veritabanındaki kopyaları kullanılmaz.
  */
-const OWN = new Set<string | undefined>([DARK_THEME.id, LIGHT_THEME.id]);
+const OWN = new Set<string | undefined>(THEMES.map(themeId));
 
 @injectable()
 export class PatchwayThemingService extends MonacoThemingService {

@@ -41,7 +41,7 @@ Paketler **imzasızdır**; ilk açılışta sistem bir kez uyarır:
 - **macOS:** uygulamayı bir kez açmayı dene, sonra **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç**.
 - **Linux:** AppImage için önce `chmod +x`; `libfuse2` gerekebilir. Yeni Ubuntu sürümlerinde `.deb` paketini kullan.
 
-Claude Code bağlantısı bilgisayarında `node`, Git özellikleri `git` ister. Otomatik güncelleme yoktur; yeni sürümü yeniden indirirsin. Bütün sürümler: [Releases](https://github.com/fatihemreyuce/patchway/releases).
+Claude Code bağlantısı bilgisayarında `node`, Git özellikleri `git` ister. Uygulama yeni sürümü bildirir; Windows ve AppImage paketleri içeriden güncellenir, macOS ve `.deb` için indirme sayfası açılır (0.1.x kullanıyorsan yeni sürümü bir kez elle kur). Bütün sürümler: [Releases](https://github.com/fatihemreyuce/patchway/releases).
 
 ## Neden Patchway?
 
@@ -92,6 +92,7 @@ Terminaldeki bir ajana “testi düzelt” dediğinde iş birkaç dosyaya yayıl
 
 - **Bekleyenler:** onay veya cevap bekleyen ajanlar üst çubukta; istersen sistem bildirimi ve ses.
 - **Yasak bölge:** dokunulmasını istemediğin dosya değişirse uyarır ve geri aldırır.
+- **Sır taraması:** commit’ten önce yeni satırlarda anahtar ve parola arar; değerleri gizleyerek gösterir. Her sırrı bulamayabilir.
 - **Kullanım:** Claude Code görevlerinde harcanan token sayısı.
 
 ### Birden çok ajan
@@ -114,6 +115,15 @@ Terminaldeki bir ajana “testi düzelt” dediğinde iş birkaç dosyaya yayıl
 | **Hakeme incelet** | Başka bir ajan görevin farkını inceler; bulgular satırlara işlenir |
 | **Başka ajana devret** | Görevi, değişen dosyaları ve test sonucunu rapor yapıp yeni ajana verir |
 
+### Günlük iş
+
+| Özellik | Ne yapar? |
+|---|---|
+| **Sunucular** | Proje betiklerini başlatır ve durdurur, çıktıyı gösterir, siteyi önizlemede açar, hatayı ajana gönderir |
+| **İstem kütüphanesi** | Sık görevleri `{boşluklu}` kaydeder; proje istemleri `patchway.prompts.json` ile paylaşılır |
+| **Yan yana görünüm** | İki dosya ya da iki veya dört ajan terminali aynı anda |
+| **12 tema** | Koyu, Açık, Kâğıt, Bakır, Ebru, Çini, Mavi Kopya, Karatahta, Kehribar, Riso Baskı, Gece Yarısı, Yüksek karşıtlık; vurgu rengi ve doku ayarı |
+
 ### Editör, önizleme ve diller
 
 <table>
@@ -130,7 +140,7 @@ Terminaldeki bir ajana “testi düzelt” dediğinde iş birkaç dosyaya yayıl
 - VS Code'un yerleşik dil eklentileri; TypeScript ve JavaScript için hata gösterme, tamamlama, tanıma gitme.
 - Gerçek terminal (Windows'ta PowerShell, Linux ve macOS'ta kendi kabuğun); sağda ajan sekmeleri.
 - Git paneli: GitHub ile giriş, depo oluşturma, ajanla commit mesajı, ajanın ve senin değişikliklerin ayrı gruplarda.
-- Açık ve koyu tema, tek ayar ekranı, ilk açılışta kısa tanıtım turu.
+- Tek ayar ekranı, ilk açılışta kısa tanıtım turu, güncellemeden sonra yenilikler ekranı.
 
 <sub>Görüntüler gerçek uygulamadan, örnek bir projeyle alındı; ajan olayları elle verildi.</sub>
 
@@ -274,6 +284,7 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 | `.patchway/blobs`, `snapshots` | Her görevin başındaki ve sonundaki proje dosyalarının **kopyaları** |
 | `.patchway/events.jsonl` | Görev metinleri, dosya yolları, komutlar (ilk 300 karakter), bildirimler, token sayıları ve ajanın son yanıtı |
 | `.patchway/decisions.json` | Tut ve geri al kararların |
+| `.patchway/sunucu-hatasi.md` | Ajana gönderilen sunucu çıktısı |
 | `.patchway/tests.jsonl` | Son 40 test çalıştırmasının sonucu ve çıktısının sonu |
 | `.patchway/guard.json`, `guard/` | Bekçi kuralları, bekleyen sorular ve **sorulan işlemlerin geçmişi** |
 | `.patchway/rules.md`, `rules.json`, `queue.json` | Proje kuralları, yazılacak dosyalar ve görev kuyruğu |
@@ -296,7 +307,7 @@ Ajanı kullanmak kendi aboneliğinden veya API hesabından harcama yapar.
 - Linux ve macOS desteği yenidir: yalnızca otomatik kısa denemeden geçer (uygulama, terminal, inceleme, bekçi, dil). Gerçek bilgisayarda elle deneyen olmadı.
 - macOS paketleri Apple tarafından onaylanmamıştır. Mac'te bazı `Option` kısayolları klavye düzenine göre çalışmayabilir.
 - Linux ve macOS'ta kısa terminal istemi yoktur; PowerShell betiğiyle kurulan ajanların kurulum komutu önerilmez.
-- Otomatik güncelleme ve kod imzalama yoktur. Hata ayıklayıcı yoktur.
+- Kod imzalama ve hata ayıklayıcı yoktur. Uygulama içi güncelleme yenidir; paket özeti aynı sürümden alındığı için bozuk indirmeye karşı korur, ele geçirilmiş bir sürüme karşı korumaz.
 - Çeviriler anadili konuşanlarca gözden geçirilmedi; komut paleti, gelişmiş ayarlar ve Theia'nın kendi pencerelerinde İngilizce metinler kalır.
 - Codex ve Antigravity görev başlangıcını ve bitişini kendisi bildirmez.
 
@@ -357,7 +368,7 @@ Kurallar için önce başarısız bir test yazılır, ardından uygulama gelir. 
 | İnceleme döngüsü, test karşılaştırması, Git paneli | ✅ Çalışıyor |
 | Çoklu ajan ve ajan denetimi | 🟡 Çalışıyor; gerçek ajanla doğrulama açık |
 | 11 arayüz dili | 🟡 Çalışıyor; çeviriler gözden geçirilmedi |
-| Windows, Linux ve macOS paketleri | 🟡 Yayımlandı (0.1.1); imzasız, temiz bilgisayarda denenmedi |
+| Windows, Linux ve macOS paketleri | 🟡 Yayımlandı (0.2.0); imzasız, temiz bilgisayarda denenmedi |
 | Hata ayıklama, WSL / SSH | ⚪ Planlanmadı |
 
 Güncel tasarım [`TDD.md`](TDD.md) dosyasındadır.

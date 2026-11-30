@@ -10,6 +10,10 @@ import { TestRunnerService } from './test-runner-service.js';
 import { DuelService } from './duel-service.js';
 import { DUEL_PATH } from '../common/protocol.js';
 import { MaintenanceService } from './maintenance-service.js';
+import { Servers, SERVERS_PATH } from '../common/protocol.js';
+import { ServerService } from './server-service.js';
+import { UPDATER_PATH } from '../common/protocol.js';
+import { UpdateService } from './update-service.js';
 
 export default new ContainerModule(bind => {
     bind(GitService).toSelf().inSingletonScope();
@@ -27,6 +31,15 @@ export default new ContainerModule(bind => {
     bind(TestRunnerService).toSelf().inSingletonScope();
     bind(ConnectionHandler).toDynamicValue(context =>
         new RpcConnectionHandler(TEST_RUNNER_PATH, () => context.container.get(TestRunnerService))).inSingletonScope();
+    // Her pencerenin kendi komutları vardır; bağlantı kapanınca durdurulurlar.
+    bind(ConnectionHandler).toDynamicValue(() => new RpcConnectionHandler<Servers>(SERVERS_PATH, client => {
+        const service = new ServerService();
+        client.onDidCloseConnection(() => service.dispose());
+        return service;
+    })).inSingletonScope();
+    bind(UpdateService).toSelf().inSingletonScope();
+    bind(ConnectionHandler).toDynamicValue(context =>
+        new RpcConnectionHandler(UPDATER_PATH, () => context.container.get(UpdateService))).inSingletonScope();
     bind(MaintenanceService).toSelf().inSingletonScope();
     bind(ConnectionHandler).toDynamicValue(context =>
         new RpcConnectionHandler(MAINTENANCE_PATH, () => context.container.get(MaintenanceService))).inSingletonScope();

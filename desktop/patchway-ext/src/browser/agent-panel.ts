@@ -6,6 +6,7 @@ import { inject, injectable, postConstruct } from '@theia/core/shared/inversify'
 import { TerminalService } from '@theia/terminal/lib/browser/base/terminal-service';
 import { TerminalWidget } from '@theia/terminal/lib/browser/base/terminal-widget';
 import { WorkspaceService } from '@theia/workspace/lib/browser';
+import { cells, windowStart } from '../common/layouts.js';
 import { Activity } from '../common/activity.js';
 import { Agent, AGENTS, installedAgents, matchesAgent, installCommand } from '../common/agents.js';
 import { PLATFORM } from '../common/platform.js';
@@ -22,6 +23,7 @@ import { WaitingEntry, WaitingService } from './waiting-service.js';
 
 /** Açık ajan sekmeleri proje bazında bu anahtarda saklanır. */
 const TABS = 'patchway.agent.tabs';
+const SPLIT = 'patchway.agents.split';
 
 /** Hazır bir istekle başlatılacak ajan; komutsuz olan boş terminaldir. */
 export interface Target { command?: string; name: string; logo?: string }
@@ -88,6 +90,17 @@ export class AgentPanel extends BaseWidget {
     /** Enter basılıyken hedeflenen satır. */
     protected pressed: HTMLButtonElement | undefined;
 
+    /** Aynı anda görünen sekme sayısı. */
+    protected split: 1 | 2 | 4 = 1;
+    /** Bölmeliyken tek başına büyütülen sekme. */
+    protected zoomed: Tab | undefined;
+    /** Görünen sekmelerin ilki. */
+    protected first = 0;
+    /** İki bölme alt altayken üsttekinin payı (yüzde). */
+    protected ratio = 50;
+    protected readonly panes = new Map<Tab, Widget>();
+    protected readonly gutter = new Widget();
+
     @postConstruct()
     protected init(): void {
         this.id = AgentPanel.ID;
@@ -120,6 +133,13 @@ export class AgentPanel extends BaseWidget {
         layout.addWidget(this.empty);
         this.buildChooser();
         this.manual.currentAgent = () => this.current?.command ? this.current.name : undefined;
+        this.buildGutter();
+        layout.addWidget(this.gutter);
+        this.storage.getData<number>(SPLIT, 1).then(saved => {
+            if (!this.isDisposed && (saved === 2 || saved === 4)) {
+                this.setSplit(saved);
+            }
+        });
         this.scan();
         this.storage.getData<Remembered[]>(TABS, []).then(saved => {
             this.previous = Array.isArray(saved) ? saved.filter(tab => typeof tab?.command === 'string') : [];
@@ -155,6 +175,120 @@ export class AgentPanel extends BaseWidget {
         }
     }
 
+    get tabCount(): number {
+        return this.tabs.length;
+    }
+
+    /** Bölme sayısını değiştirir; sekme sayısı azsa yalnızca olanlar görünür. */
+    setSplit(split: 1 | 2 | 4): void {
+        this.split = split;
+        this.zoomed = undefined;
+        this.storage.setData(SPLIT, split);
+        this.arrange();
+        this.resize();
+    }
+
+    /** Görünecek sekmeleri seçip ızgaraya yerleştirir. */
+    protected arrange(): void {
+        const current = this.current ? this.tabs.indexOf(this.current) : -1;
+        this.first = windowStart(this.tabs.length, this.split, current, this.first);
+        const zoom = this.zoomed && this.tabs.includes(this.zoomed) ? this.zoomed : undefined;
+        const shown = !this.current ? [] : zoom ? [zoom] : this.tabs.slice(this.first, this.first + this.split);
+        const grid = this.split > 1 && !zoom && shown.length > 1;
+        const place = cells(shown.length);
+        const rows = (place.at(-1)?.row ?? 0) + 1;
+        const stacked = grid && shown.length === 2;
+        this.node.toggleAttribute('data-split', grid);
+        this.node.style.gridTemplateColumns = grid && shown.length > 2 ? 'minmax(0, 1fr) minmax(0, 1fr)' : grid ? 'minmax(0, 1fr)' : '';
+        this.node.style.gridTemplateRows = !grid ? ''
+            : stacked ? `auto auto minmax(0, ${this.ratio}fr) 8px auto minmax(0, ${100 - this.ratio}fr)`
+                : `auto ${'auto minmax(0, 1fr) '.repeat(rows)}`;
+        this.gutter.setHidden(!stacked);
+        this.gutter.node.style.gridRow = '4';
+        this.gutter.node.setAttribute('aria-valuenow', String(this.ratio));
+        for (const tab of this.tabs) {
+            const index = shown.indexOf(tab);
+            const visible = index >= 0;
+            const pane = this.panes.get(tab)!;
+            tab.terminal.setHidden(!visible);
+            // Büyütülmüş sekmenin başlığı küçültme düğmesi için kalır.
+            pane.setHidden(!visible || !(grid || zoom));
+            for (const node of [pane.node, tab.terminal.node]) {
+                node.toggleAttribute('data-active', grid && tab === this.current);
+                node.style.gridColumn = grid && visible ? String(place[index].column) : '';
+            }
+            if (grid && visible) {
+                const row = 2 + place[index].row * (stacked ? 3 : 2);
+                pane.node.style.gridRow = String(row);
+                tab.terminal.node.style.gridRow = String(row + 1);
+            } else {
+                pane.node.style.gridRow = tab.terminal.node.style.gridRow = '';
+            }
+            const zoomButton = pane.node.querySelector<HTMLButtonElement>('.pw-agent-zoom')!;
+            const label = zoom ? tr('Küçült') : tr('Büyüt');
+            zoomButton.title = label;
+            zoomButton.setAttribute('aria-label', label);
+            zoomButton.firstElementChild!.className = `codicon codicon-${zoom ? 'screen-normal' : 'screen-full'}`;
+        }
+    }
+
+    /** Bölmenin başlığı: ajan, durumu ve büyütme düğmesi. */
+    protected buildPane(tab: Tab): Widget {
+        const pane = new Widget();
+        pane.addClass('pw-agent-pane');
+        const zoom = this.button(tr('Büyüt'), () => {
+            this.zoomed = this.zoomed === tab ? undefined : tab;
+            this.display(tab);
+        });
+        zoom.className = 'pw-agent-zoom';
+        zoom.appendChild(this.icon('screen-full'));
+        pane.node.append(tab.logo ? this.logo(tab.logo) : this.icon('terminal'), this.element('b', '', tab.name), this.element('small', ''), zoom);
+        pane.node.addEventListener('mousedown', event => {
+            if (!(event.target as HTMLElement).closest('button')) {
+                event.preventDefault();
+                this.display(tab);
+            }
+        });
+        // Terminalin içine tıklanınca o sekme seçili olur.
+        tab.terminal.node.addEventListener('focusin', () => this.current !== tab && this.display(tab));
+        return pane;
+    }
+
+    protected buildGutter(): void {
+        const node = this.gutter.node;
+        this.gutter.addClass('pw-agent-gutter');
+        node.tabIndex = 0;
+        node.setAttribute('role', 'separator');
+        node.setAttribute('aria-orientation', 'horizontal');
+        node.setAttribute('aria-label', tr('Yüksekliği ayarla'));
+        this.gutter.setHidden(true);
+        const set = (value: number) => {
+            this.ratio = Math.round(Math.min(80, Math.max(20, value)));
+            this.arrange();
+            this.resize();
+        };
+        node.addEventListener('keydown', event => {
+            const step = event.key === 'ArrowUp' ? -5 : event.key === 'ArrowDown' ? 5 : 0;
+            if (step) {
+                event.preventDefault();
+                set(this.ratio + step);
+            }
+        });
+        node.addEventListener('pointerdown', event => {
+            event.preventDefault();
+            node.setPointerCapture(event.pointerId);
+            const top = this.bar.node.getBoundingClientRect().bottom;
+            const height = this.node.getBoundingClientRect().bottom - top;
+            const move = (at: PointerEvent) => set((at.clientY - top) / height * 100);
+            const up = () => {
+                node.removeEventListener('pointermove', move);
+                node.removeEventListener('pointerup', up);
+            };
+            node.addEventListener('pointermove', move);
+            node.addEventListener('pointerup', up);
+        });
+    }
+
     get hasTerminal(): boolean {
         return !!this.current || this.tabs.length > 0;
     }
@@ -165,6 +299,18 @@ export class AgentPanel extends BaseWidget {
         if (tab) {
             this.display(tab);
             tab.terminal.sendText(text);
+        }
+    }
+
+    /** Metni o ajanın açık sekmesine yazar; sekmesi yoksa ajanı başlatır. Enter'a basılmaz. */
+    async deliver(target: Target, text: string): Promise<void> {
+        const same = (tab: Tab) => tab.command === target.command;
+        const tab = this.current && same(this.current) ? this.current : this.tabs.filter(same).at(-1);
+        if (tab) {
+            this.display(tab);
+            tab.terminal.sendText(text);
+        } else {
+            await this.hand(target, text);
         }
     }
 
@@ -190,6 +336,14 @@ export class AgentPanel extends BaseWidget {
             const busy = tab.activity.busy(now);
             tab.waiting &&= !busy;
             const state = this.asking.has(tab) ? 'waiting' : busy ? 'busy' : tab.waiting ? 'waiting' : '';
+            const pane = this.panes.get(tab)!.node;
+            const status = pane.querySelector('small')!;
+            const text = state === 'busy' ? tr('Çalışıyor') : state === 'waiting' ? tr('Seni bekliyor') : '';
+            if (status.textContent !== text) {
+                status.textContent = text;
+            }
+            pane.dataset.state = state;
+            tab.terminal.node.dataset.state = state;
             if (tab.button.dataset.state !== state) {
                 tab.button.dataset.state = state;
                 tab.button.firstElementChild!.setAttribute('title',
@@ -598,6 +752,9 @@ export class AgentPanel extends BaseWidget {
             this.tabs.push(tab);
             this.open.appendChild(button);
             terminal.disposed.connect(() => this.remove(tab));
+            const pane = this.buildPane(tab);
+            this.panes.set(tab, pane);
+            (this.layout as PanelLayout).addWidget(pane);
             (this.layout as PanelLayout).addWidget(terminal);
             this.display(tab);
             if (command) {
@@ -620,8 +777,12 @@ export class AgentPanel extends BaseWidget {
             const active = other === tab;
             other.button.toggleAttribute('data-active', active);
             other.button.firstElementChild!.setAttribute('aria-selected', String(active));
-            other.terminal.setHidden(!active);
         }
+        // Büyütme yalnızca o sekme seçiliyken sürer.
+        if (this.zoomed && this.zoomed !== tab) {
+            this.zoomed = undefined;
+        }
+        this.arrange();
         this.updateMark();
         if (!tab) {
             this.draw();
@@ -637,6 +798,13 @@ export class AgentPanel extends BaseWidget {
     protected remove(tab: Tab): void {
         this.tabs.splice(this.tabs.indexOf(tab), 1);
         tab.button.remove();
+        this.panes.get(tab)?.dispose();
+        this.panes.delete(tab);
+        // Seçili olmayan bir bölme kapandıysa kalanlar yeniden dizilir.
+        if (this.current !== tab && !this.isDisposed) {
+            this.arrange();
+            this.resize();
+        }
         if (this.current === tab && !this.isDisposed) {
             this.display(this.tabs.at(-1));
         }
@@ -644,9 +812,9 @@ export class AgentPanel extends BaseWidget {
 
     /** Gizliyken boyutu ölçülemeyen terminal görünür olunca yeniden yerleşir. */
     protected resize(): void {
-        const terminal = this.current?.terminal;
-        if (terminal) {
-            window.requestAnimationFrame(() => terminal.isDisposed || terminal.update());
+        const visible = this.tabs.filter(tab => !tab.terminal.isHidden).map(tab => tab.terminal);
+        if (visible.length) {
+            window.requestAnimationFrame(() => visible.forEach(terminal => terminal.isDisposed || terminal.update()));
         }
     }
 

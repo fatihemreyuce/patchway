@@ -3,7 +3,7 @@
 | Alan | Karar |
 |---|---|
 | Ürün adı | **Patchway** |
-| Durum | Windows uygulaması; Linux ve macOS derlemeleri otomatik denenir; 0.1.1 sürümü yayımlandı (29 Kasım 2026) |
+| Durum | Windows uygulaması; Linux ve macOS derlemeleri otomatik denenir; 0.2.0 hazırlanıyor (30 Kasım 2026) |
 | Dağıtım hedefi | GitHub Releases: Windows (NSIS), Linux (AppImage, deb), macOS Apple Silicon ve Intel (dmg); hepsi imzasız |
 | Temel | Eclipse Theia 1.77, TypeScript, Electron |
 | Lisans | Apache-2.0, açık kaynak |
@@ -97,6 +97,14 @@ Türkçe metin anahtardır (`tr('…')`); tablolar `common/i18n` altındadır. B
 - Terminal: gerçek PowerShell; sade istem, açık temada kontrast düzeltmesi.
 - Git paneli: depo başlatma, GitHub ile giriş, depo oluşturma veya bağlama, ajanla commit mesajı, ajan ve kullanıcı değişikliklerinin ayrı gösterimi, dal, geçmiş, onayla push, yalnızca ileri sarma ile çekme.
 
+### Günlük iş araçları
+
+- **Temalar:** `common/themes.ts` tek kaynaktır; Theia tema renkleri, gövde CSS değişkenleri ve dokular buradan üretilir. Koyu ve Açık'ın gövde renkleri `tokens.css` içinde kalır. Metin ve kod renklerinin okunurluğu birim testiyle ölçülür.
+- **Sır taraması:** yalnızca seçilen dosyaların eklenen satırları yerelde taranır; arayüze gizlenmiş değer ve parmak izi döner. Bulgu commit'i durdurur, kullanıcı onayıyla geçilir. Tarama yapılamazsa commit yapılmaz.
+- **Sunucular:** komut ayrık bir gözetçi süreçle başlar; gözetçinin girişi kapanınca (durdurma, pencere kapanması veya uygulamanın ölmesi) süreç ağacı biter. Kullanıcının eklediği komutlar depoya yazılmaz.
+- **İstemler:** proje istemleri kök klasördeki `patchway.prompts.json` dosyasında, kişisel olanlar tarayıcı deposundadır. Metin terminale tek satır yazılır, Enter'a basılmaz.
+- **Güncelleme:** GitHub'daki son sürüm sorulur; indirme yalnızca GitHub adreslerinden yapılır ve `SHA256SUMS.txt` ile doğrulanır. Kurulum kullanıcı onayı olmadan başlamaz.
+
 ## 6. Mimari
 
 | Bileşen | Sorumluluk |
@@ -144,7 +152,7 @@ Otomatik denemelerde gerçek ajan çalıştırılmaz. İlk ölçümler [docs/olc
 
 | Konu | Not |
 |---|---|
-| Yayımlama | `v*` etiketi taslak sürüm hazırlar, elle yayımlanır; kod imzalama ve otomatik güncelleme yok |
+| Yayımlama | `v*` etiketi taslak sürüm hazırlar, elle yayımlanır; kod imzalama yok |
 | Hata ayıklayıcı | Eklenmedi; menü maddeleri gizli |
 | Diğer ajanlar için hook | Codex ve Antigravity görev sınırını kendisi bildirmiyor |
 | Çeviriler | Anadili konuşanlarca gözden geçirilmedi; Theia ve editörün kendi metinleri kısmen İngilizce |

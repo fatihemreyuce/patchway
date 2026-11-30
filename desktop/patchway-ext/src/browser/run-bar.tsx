@@ -21,6 +21,7 @@ import { TasksWidget } from './tasks-widget.js';
 import { TestService } from './test-service.js';
 import { TestResult } from './test-view.js';
 import { tr } from '../common/i18n.js';
+import { ServerModel } from './server-model.js';
 
 export const TOGGLE_THEME = { id: 'patchway.theme.toggle', category: 'Patchway', label: tr('Açık ve koyu temayı değiştir') };
 
@@ -43,6 +44,7 @@ export class RunBar extends ReactWidget {
     @inject(SettingsView) protected readonly settingsView: SettingsView;
     @inject(TeamView) protected readonly teamView: TeamView;
     @inject(FileService) protected readonly fileService: FileService;
+    @inject(ServerModel) protected readonly servers: ServerModel;
     /** Açık proje bir web projesi. */
     protected web = false;
     @inject(SendToAgent) protected readonly agent: SendToAgent;
@@ -62,6 +64,7 @@ export class RunBar extends ReactWidget {
             }
         }));
         this.toDispose.push(this.git.onDidChange(() => this.update()));
+        this.toDispose.push(this.servers.onDidChange(() => this.update()));
         this.toDispose.push(this.shell.onDidChangeActiveWidget(() => this.update()));
         // Paneller kısayolla da açılıp kapanır; basılı görünüm bunu izler.
         const timer = window.setInterval(() => this.refreshPanels(), 600);
@@ -188,6 +191,23 @@ export class RunBar extends ReactWidget {
                 this.teamView.close();
                 await this.commands.executeCommand(OPEN_PREVIEW.id);
             })}><span className="codicon codicon-open-preview" aria-hidden="true" /><span className="pw-label">{tr('Önizleme')}</span></button>}
+            {this.tasks.root && <button className="pw-extra" title={tr('Sunucular')} aria-label={this.servers.running ? `${tr('Sunucular')}, ${this.servers.running} ${tr('sunucu çalışıyor')}` : tr('Sunucular')} onClick={() => this.act(async () => {
+                this.settingsView.close();
+                this.teamView.close();
+                await this.commands.executeCommand('patchway.servers.open');
+            })}>
+                <span className="codicon codicon-server-process" aria-hidden="true" /><span className="pw-label">{tr('Sunucular')}</span>
+                {this.servers.running > 0 && <span className="pw-badge" aria-hidden="true">{this.servers.running}</span>}
+            </button>}
+            <button className="pw-extra" title={tr('İstem kütüphanesi')} onClick={() => this.act(async () => {
+                this.settingsView.close();
+                this.teamView.close();
+                await this.commands.executeCommand('patchway.prompts.open');
+            })}><span className="codicon codicon-book" aria-hidden="true" /><span className="pw-label">{tr('İstemler')}</span></button>
+            {this.tasks.root && <button className="pw-extra" title={tr('Düzen: yan yana görünüm')} aria-label={tr('Düzen')}
+                onClick={() => this.act(() => this.commands.executeCommand('patchway.layouts.open'))}>
+                <span className="codicon codicon-layout" aria-hidden="true" /><span className="pw-label">{tr('Düzen')}</span>
+            </button>}
             {ready && (command || suggestion) && <span className="pw-sep" />}
             {ready && (command
                 ? <React.Fragment>

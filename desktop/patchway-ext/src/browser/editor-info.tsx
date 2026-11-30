@@ -10,6 +10,7 @@ import * as monaco from '@theia/monaco-editor-core';
 import { tr } from '../common/i18n.js';
 import { WaitingService } from './waiting-service.js';
 import { WaitingView } from './waiting-view.js';
+import { UpdateModel } from './update-model.js';
 
 /** Başlığın sağındaki bilgiler: imlecin yeri, dosyanın dili, sorunlar ve bildirimler. */
 @injectable()
@@ -24,6 +25,8 @@ export class EditorInfo extends ReactWidget {
     @inject(WaitingService) protected readonly agents: WaitingService;
     @inject(WaitingView) protected readonly waitingView: WaitingView;
 
+    @inject(UpdateModel) protected readonly updates: UpdateModel;
+
     protected readonly listening = new DisposableCollection();
     protected waiting = 0;
 
@@ -32,6 +35,7 @@ export class EditorInfo extends ReactWidget {
         this.id = EditorInfo.ID;
         this.toDispose.push(this.listening);
         this.toDispose.push(this.agents.onDidChange(() => this.update()));
+        this.toDispose.push(this.updates.onDidChange(() => this.update()));
         this.toDispose.push(this.editors.onCurrentEditorChanged(() => this.follow()));
         this.toDispose.push(this.problems.onDidChangeMarkers(() => this.update()));
         this.toDispose.push(this.notifications.onUpdated(event => {
@@ -61,7 +65,11 @@ export class EditorInfo extends ReactWidget {
         const { errors, warnings } = this.problems.getProblemStat();
         const count = this.agents.items.length;
         const label = count ? tr('{0} ajan bekliyor', count) : tr('Bekleyenler');
+        const version = this.updates.offered;
         return <React.Fragment>
+            {version && <button className="pw-update-pill" onClick={() => this.commands.executeCommand('patchway.update.open')}>
+                <span className="codicon codicon-arrow-down" aria-hidden="true" /><span>{tr('Yeni sürüm {0}', version)}</span>
+            </button>}
             <button className="pw-waiting-button" data-count={count || undefined} title={label} aria-label={label}
                 onClick={() => this.waitingView.toggle()}>
                 <span className={`codicon codicon-${count ? 'bell-dot' : 'comment-discussion'}`} aria-hidden="true" />

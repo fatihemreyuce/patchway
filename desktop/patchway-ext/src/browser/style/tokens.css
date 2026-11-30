@@ -7,6 +7,7 @@ body {
   --pw-hover: rgba(255, 255, 255, .07); --pw-pick: rgba(255, 255, 255, .12);
   --pw-add: rgba(38, 196, 140, .17); --pw-del: rgba(244, 96, 116, .17);
   --pw-green: #4fe0a8; --pw-red: #ff8d9d; --pw-warn: #ffc861;
+  --pw-go-a: #2864dc; --pw-go-b: #0a877c; --pw-on-go: #fff;
 }
 body.vs {
   --pw-base: #e6ecfa; --pw-sky-a: #8fb4ff; --pw-sky-b: #8ae6da; --pw-sky-c: #ffc2ae; --pw-sky-d: #c3c6ff; --pw-sky: 85%;

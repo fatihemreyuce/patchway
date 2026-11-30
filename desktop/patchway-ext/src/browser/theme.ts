@@ -1,4 +1,5 @@
 import { tr } from '../common/i18n.js';
+import { ThemeDef, themeId, THEMES } from '../common/themes.js';
 // "Cam ve derinlik": yüzeyler saydamdır, rengi arkadaki zemin ve cam paneller verir (bkz. style/glass.css).
 /** Saydam yüzey; açılır pencereler dışındaki bütün zeminler budur. */
 const CLEAR = '#00000000';
@@ -86,3 +87,22 @@ function theme(id: string, label: string, type: 'dark' | 'light', p: Palette) {
 
 export const DARK_THEME = theme('patchway', tr('Patchway Koyu'), 'dark', DARK);
 export const LIGHT_THEME = theme('patchway-light', tr('Patchway Açık'), 'light', LIGHT);
+
+/** Malzeme temalarının editör ve terminal renkleri tema tanımından türetilir. */
+function palette({ type, colors: c }: ThemeDef): Palette {
+    const dark = type === 'dark';
+    const base = dark ? [c.line.slice(0, 7), c.red, c.green, c.warn, c.call, c.keyword, c.string, c.text]
+        : [c.text, c.red, c.green, c.warn, c.call, c.keyword, c.string, c.dim];
+    const bright = [c.dim, c.red, c.green, c.warn, c.call, c.keyword, c.string, dark ? '#ffffff' : c.text];
+    return {
+        editor: c.pop, pop: c.pop, line: c.line, text: c.text, dim: c.dim, faint: c.dim,
+        accent: c.accent, fill: c.text, onFill: c.pop, select: `${c.accent}40`, pick: c.pick, hover: c.hover,
+        // Fark zemini düz renktir; kod renklerinin okunurluğu bu renklerle ölçülür.
+        add: c.add, del: c.del, green: c.green, red: c.red,
+        keyword: c.keyword, string: c.string, number: c.accent, call: c.call, type: c.warn, comment: c.dim,
+        ansi: [...base, ...bright],
+    };
+}
+
+export const ALL_THEMES = [DARK_THEME, LIGHT_THEME, ...THEMES.filter(def => def.group !== 'classic')
+    .map(def => theme(themeId(def), `Patchway ${def.name}`, def.type, palette(def)))];
